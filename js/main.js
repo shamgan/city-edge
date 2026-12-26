@@ -112,7 +112,7 @@ async function mission() {
     await build(TEXT.best); G.pts.site = MAX.site[G.outcome]; G.stage = 'why'; save(); }
   else await build(TEXT.best, true);
   if (G.stage === 'why') { const r = await pickReasons(MAX.reason, sfx, G.miss, save); G.pts.why = r.pts; if (r.pts === MAX.reason[0] * 2) concept('גורמי מיקום'); G.stage = 'follow'; save(); }
-  if (G.stage === 'follow') { sound.ring(); await call('mayor', TEXT.mayor, TEXT.followCall); const r = await pickFollow(sfx, G.miss, save); G.pts.follow = MAX.follow[r]; if (!r) concept('נגישות'); bus(); const p = W.PLOTS.D, f = tall() ? 1.25 : 1; await cam.flyTo([p.x + 74 * f, 13, p.z + 66 * f], [p.x + 24, 9, p.z - 2], 2400, tall() ? 64 : 46); await wait(2400); await call('mayor', TEXT.mayor, [fill(TEXT.outro[0])]); G.care = await pickCare(() => sound.tap()); await call('mayor', TEXT.mayor, [fill(TEXT.outro[1])]); G.stage = 'done'; save(); }
+  if (G.stage === 'follow') { sound.ring(); await call('mayor', TEXT.mayor, TEXT.followCall); P.place(W.PLOTS.D.stop[0] + 4.85, W.PLOTS.D.stop[1] + 34, Math.PI); /* our car waits at the plot, across the road: the traffic lives around it, and the bus lane is free */ const r = await pickFollow(sfx, G.miss, save); G.pts.follow = MAX.follow[r]; if (!r) concept('נגישות'); bus(); const p = W.PLOTS.D, f = tall() ? 1.25 : 1; await cam.flyTo([p.x + 74 * f, 13, p.z + 66 * f], [p.x + 24, 9, p.z - 2], 2400, tall() ? 64 : 46); await wait(2400); await call('mayor', TEXT.mayor, [fill(TEXT.outro[0])]); G.care = await pickCare(() => sound.tap()); await call('mayor', TEXT.mayor, [fill(TEXT.outro[1])]); G.stage = 'done'; save(); }
   await finish();
 }
 // the new line: a bus comes down the intercity road past the factory, towards the camera

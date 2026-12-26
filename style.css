@@ -25,7 +25,7 @@ h1,h2{font-family:Karantina,Rubik,sans-serif;font-weight:700;margin:0;line-heigh
 #enter input{flex:1;font:600 18px Rubik,sans-serif;color:var(--ink);background:#fff;border:0;border-radius:10px;padding:10px 14px;min-height:50px;user-select:text;-webkit-user-select:text}#enter input::placeholder{color:#64767b}
 #start{white-space:nowrap;min-height:50px}.more{display:flex;gap:8px;flex-wrap:wrap}.more button{font-size:15px;padding:8px 14px}
 #bar{height:5px;border-radius:3px;background:rgba(255,255,255,.2);margin:10px 0 8px;overflow:hidden}#bar i{display:block;height:100%;width:3%;background:var(--sun);transition:width .3s}body:not(.loading) #bar{visibility:hidden;margin:3px 0}
-#cred{font-size:13px;color:#b9c8cb}#cred summary{cursor:pointer;min-height:24px}#cred p{margin:4px 0 0;max-width:70ch;line-height:1.4;text-align:left}
+#use:empty{display:none}#cred{font-size:13px;color:#b9c8cb}#cred summary{cursor:pointer;min-height:24px}#cred p{margin:4px 0 0;max-width:70ch;line-height:1.4;text-align:left}
 
 /* driving */
 #hud{position:fixed;inset:0;pointer-events:none}#hud>*{position:absolute;pointer-events:auto}
