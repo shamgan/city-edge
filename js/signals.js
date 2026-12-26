@@ -1,0 +1,32 @@
+// Traffic lights: one pole on every corner, with a head beside the stop line for one road and, on an arm over the lanes,
+// a second head for drivers coming from across the junction. They can be knocked over (crash builder: items, pose). (owner: vehicles agent)
+import * as T from '../vendor/three.module.min.js';
+import { XS, ZS } from './city.js';
+import { DIRS } from './traffic.js';
+import { live } from './veh-share.js';
+import { useBake } from './light-look.js';
+const Q = 7.35, NEAR = 3.25, FAR = 5.35, ARM = 4.35; // corner distance, height of the two heads, arm length
+const HEADS = [[0, NEAR, .17, 0], [-.17, FAR, -ARM, -Math.PI / 2]]; // local x, y, z, turn: +z faces the road of the near head
+export class Signals {
+  constructor(scene, tr) {
+    this.tr = tr; live.signals = this; this.items = []; this.base = []; this.ap = [];
+    for (let i = 0; i < 8; i++) for (let j = 0; j < 6; j++) for (let d = 0; d < 4; d++) { const [dx, dz] = DIRS[d], e = (d + 1) % 4, comes = q => { const a = i - DIRS[q][0], b = j - DIRS[q][1]; return a >= 0 && b >= 0 && a < 8 && b < 6; }; if (!comes(d) && !comes(e)) continue; const x = XS[i] - dx * Q - dz * Q, z = ZS[j] - dz * Q + dx * Q, h = Math.atan2(-dx, -dz); // near side, on the right of whoever travels in direction d
+      this.items.push({ t: 'signal', x, z, h, y: .14, r: .14, m: 140, up: true }); this.base.push(new T.Matrix4().compose(new T.Vector3(x, .14, z), new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), h), new T.Vector3(1, 1, 1))); this.ap.push([i, j, d, e, comes(d), comes(e)]); }
+    const n = this.items.length, g = this.build(), pm = new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .25 }), m = this.p = new T.InstancedMesh(g, pm, n); pm.onBeforeCompile = s => useBake(s, '.0'); pm.customProgramCacheKey = () => 'signals'; m.castShadow = m.receiveShadow = true;
+    const lg = new T.PlaneGeometry(.92, .92), lm = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, // lamp disc with LED dots, plus a soft glow when lit
+      vertexShader: 'attribute vec4 iC; varying vec4 vC; varying vec2 vU; varying float vD; void main(){ vC=iC; vU=uv*2.-1.; vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.); vD=-p.z; gl_Position=projectionMatrix*p; }',
+      fragmentShader: 'varying vec4 vC; varying vec2 vU; varying float vD; void main(){ float r=length(vU)*.46; float px=max(fwidth(r),.0015), disc=1.-smoothstep(.145-px,.145+px,r); vec2 q=fract(vU*.46/.023)-.5; float dots=mix(1.,.62+.75*(1.-smoothstep(.2,.5,length(q))),clamp(1.-px/.012,0.,1.)); float core=mix(.75,1.,1.-r/.15); vec3 c=mix(vC.rgb*(.75+.25*vU.y+.35*smoothstep(.5,.0,length(vU-vec2(-.1,.14))*3.)),vC.rgb*dots*core*1.12+.10,vC.a); float gl=vC.a*pow(max(0.,1.-r/.46),3.)*(.35+min(.5,vD*.012)); gl_FragColor=vec4(c*disc+vC.rgb*gl*(1.-disc),disc); }' });
+    const L = this.l = new T.InstancedMesh(lg, lm, n * 6); L.iC = new T.InstancedBufferAttribute(new Float32Array(n * 24), 4); L.iC.setUsage(T.DynamicDrawUsage); lg.setAttribute('iC', L.iC); L.renderOrder = 4; for (const q of [m, L]) { q.frustumCulled = false; q.count = 0; q.instanceMatrix.setUsage(T.DynamicDrawUsage); scene.add(q); } m.name = 'signals'; L.name = 'signal-lamps';
+    this.lens = []; const one = new T.Vector3(1, 1, 1), up = new T.Vector3(0, 1, 0); for (const [x, y, z, a] of HEADS) for (let k = 0; k < 3; k++) { const f = new T.Vector3(x, y, z).addScaledVector(new T.Vector3(Math.sin(a), 0, Math.cos(a)), .118); f.y += .35 - k * .35; this.lens.push(new T.Matrix4().compose(f, new T.Quaternion().setFromAxisAngle(up, a), one)); } this.M = new T.Matrix4();
+  }
+  build() { const P = [], N = [], C = [], add = (g, c, m) => { g = g.toNonIndexed(); if (m) g.applyMatrix4(m); const p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(n.getX(i), n.getY(i), n.getZ(i)); C.push(...c); } }, GR = [.36, .38, .39], BK = [.018, .019, .02], WH = [.72, .72, .70]; const box = (w, h, d, x, y, z, c, m) => add(new T.BoxGeometry(w, h, d).translate(x, y, z), c, m);
+    add(new T.CylinderGeometry(.075, .105, FAR + .35, 8, 1, true).translate(0, (FAR + .35) / 2, 0), GR); add(new T.CylinderGeometry(.15, .17, .32, 8).translate(0, .16, 0), GR); add(new T.CylinderGeometry(.045, .07, ARM + .1, 6, 1, true).rotateX(-Math.PI / 2).translate(0, FAR + .22, -ARM / 2 - .02), GR); box(.05, .05, 1.1, 0, FAR - .12, -.42, GR, new T.Matrix4().makeRotationX(0)); 
+    for (const [x, y, z, a] of HEADS) { const m = new T.Matrix4().makeRotationY(a).setPosition(x, y, z), b = (...q) => box(...q, m); b(.36, 1.12, .2, 0, 0, 0, BK); b(.64, 1.42, .025, 0, 0, -.06, WH); b(.58, 1.36, .03, 0, 0, -.054, BK); for (let k = 0; k < 3; k++) { const yy = .35 - k * .35; b(.34, .02, .2, 0, yy + .165, .19, BK); b(.02, .2, .16, -.165, yy + .07, .17, BK); b(.02, .2, .16, .165, yy + .07, .17, BK); } }
+    box(.16, .16, .1, 0, 1.12, -.12, [.75, .55, .06]); // push button for people on foot
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); return g; }
+  pose(k, M) { this.base[k].copy(M); } // where the foot of pole k is now; housing and lamps follow, and go dark when items[k].up is false
+  step() {}
+  draw(cam) { const e = cam.matrixWorld.elements, cx = e[12], cz = e[14], fx = -e[8], fz = -e[10]; let n = 0, l = 0; const ON = [[1, .09, .04], [1, .60, .04], [.08, 1, .50]], OFF = [[.085, .014, .01], [.085, .05, .008], [.008, .06, .035]];
+    this.items.forEach((o, k) => { const b = this.base[k], dx = b.elements[12] - cx, dz = b.elements[14] - cz, d = Math.hypot(dx, dz); if (d > 190 || (d > 45 && dx * fx + dz * fz < d * .3)) return; this.p.setMatrixAt(n++, b); const [i, j, d1, d2, u1, u2] = this.ap[k]; for (let h = 0; h < 2; h++) { const s = o.up && (h ? u2 : u1) ? this.tr.state(i, j, h ? d2 : d1) : '', on = s === 'red' ? 0 : s === 'yellow' ? 1 : s === 'green' ? 2 : -1; for (let q = 0; q < 3; q++) { this.l.setMatrixAt(l, this.M.multiplyMatrices(b, this.lens[h * 3 + q])); const c = (q === on ? ON : OFF)[q]; this.l.iC.setXYZW(l++, c[0], c[1], c[2], q === on ? 1 : 0); } } });
+    this.p.count = n; this.l.count = l; this.p.instanceMatrix.needsUpdate = this.l.instanceMatrix.needsUpdate = this.l.iC.needsUpdate = true; }
+}
