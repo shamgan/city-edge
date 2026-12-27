@@ -33,7 +33,7 @@ function drawRibbon(pts, time) {
 }
 
 // ---- main loop ----
-let last = 0, time = 0, hudT = 0, frames = 0, ft = 0, low = 0, factoryOn = false, emitT = 0, flare = 0, flareAt = [0, 0], running = true;
+let held = 0, last = 0, time = 0, hudT = 0, frames = 0, ft = 0, low = 0, factoryOn = false, emitT = 0, flare = 0, flareAt = [0, 0], running = true;
 const marks = () => Object.entries(W.PLOTS).map(([k, p]) => ({ t: { A: 'א', B: 'ב', C: 'ג', D: 'ד' }[k], k, name: TEXT.short[k], x: p.stop[0], z: p.stop[1], done: G.pts[k] !== null, on: k === G.target }));
 const CH = [[14, -22, 40], [14, -13, 33]]; // chimney tops of the factory
 export function update(dt) {
@@ -43,6 +43,7 @@ export function update(dt) {
   sound.car({ v: P.speed, thr: driving && !input.freeze ? input.gas : 0, skid: driving ? Math.min(1, +P.skid || 0) : 0, scrape: W.crash.scrape || 0, shore, live: driving, off: !P.onRoad() });
   if (driving) W.focus(P.x + Math.sin(P.h) * 38, P.z + Math.cos(P.h) * 38); else W.focus(cam.l.x, cam.l.z, Math.max(95, Math.min(250, c.distanceTo(cam.l) * 1.1)));
   if (beam.visible) beam.material.opacity = (.55 + Math.sin(time * 4) * .14) * Math.max(0, Math.min(1, (Math.hypot(c.x - beam.position.x, c.z - beam.position.z) - 9) / 16)); // fades as we drive in
+  if (driving && !input.freeze && input.brake && Math.abs(P.speed) < .2) { held += dt; if (held > 1.2) { held = -30; if (document.body.classList.contains('keys')) tip(U.revTip, 2600); } } else if (!input.brake) held = Math.max(0, held);
   hudT -= dt; if (driving && hudT <= 0) { hudT = .066; hudStep(); } drawRibbon(driving ? path : null, time);
   if (driving && !input.freeze && G.target) { const s = W.PLOTS[G.target].stop, d = Math.hypot(P.x - s[0], P.z - s[1]); laws.near = d < 38; if (d < 60 && !done() && !G.slow) { G.slow = 1; tip(U.slow, 4000); } for (const k of KS) { const q = W.PLOTS[k].stop; if (G.pts[k] === null && G.arrive && Math.hypot(P.x - q[0], P.z - q[1]) < 8.5) { G.arrive(k); break; } } } else laws.near = false;
 }

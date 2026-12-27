@@ -7,17 +7,17 @@ export const wait = ms => new Promise(r => setTimeout(r, ms));
 const el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; };
 
 // ---- input ----
-export const input = { steer: 0, gas: 0, brake: 0, hand: 0, freeze: true };
+export const input = { steer: 0, gas: 0, brake: 0, rev: 0, hand: 0, freeze: true };
 export function bindInput(onHorn) {
-  const K = {}, st = { k: 0, t: 0 }; const keys = () => { st.k = (K.ArrowLeft || K.KeyA ? 1 : 0) - (K.ArrowRight || K.KeyD ? 1 : 0); input.gas = K.ArrowUp || K.KeyW || gas.on ? 1 : 0; input.brake = K.ArrowDown || K.KeyS || br.on ? 1 : 0; input.hand = K.Space ? 1 : 0; input.steer = st.k || st.t; };
-  const gas = { on: 0 }, br = { on: 0 };
-  addEventListener('keydown', e => { if (/^(INPUT)$/.test(e.target.tagName)) return; if (/Arrow|Space/.test(e.code) && !input.freeze) e.preventDefault(); if (e.code === 'KeyH' && !e.repeat) onHorn(); if (!K[e.code] && /Arrow|Key[WASD]/.test(e.code)) document.body.classList.add('keys'); K[e.code] = 1; keys(); }); addEventListener('keyup', e => { K[e.code] = 0; keys(); }); addEventListener('blur', () => { for (const k in K) K[k] = 0; gas.on = br.on = 0; st.t = 0; keys(); });
+  const K = {}, st = { k: 0, t: 0 }; const keys = () => { st.k = (K.ArrowLeft || K.KeyA ? 1 : 0) - (K.ArrowRight || K.KeyD ? 1 : 0); input.gas = K.ArrowUp || K.KeyW || gas.on ? 1 : 0; input.brake = K.ArrowDown || K.KeyS || br.on ? 1 : 0; input.rev = K.KeyR || rv.on ? 1 : 0; input.hand = K.Space ? 1 : 0; input.steer = st.k || st.t; };
+  const gas = { on: 0 }, br = { on: 0 }, rv = { on: 0 };
+  addEventListener('keydown', e => { if (/^(INPUT)$/.test(e.target.tagName)) return; if (/Arrow|Space/.test(e.code) && !input.freeze) e.preventDefault(); if (e.code === 'KeyH' && !e.repeat) onHorn(); if (!K[e.code] && /Arrow|Key[WASDR]/.test(e.code)) document.body.classList.add('keys'); K[e.code] = 1; keys(); }); addEventListener('keyup', e => { K[e.code] = 0; keys(); }); addEventListener('blur', () => { for (const k in K) K[k] = 0; gas.on = br.on = rv.on = 0; st.t = 0; keys(); });
   addEventListener('pointerdown', e => { if (e.pointerType === 'touch') document.body.classList.remove('keys'); });
   if (matchMedia('(pointer:fine)').matches && !matchMedia('(any-pointer:coarse)').matches) document.body.classList.add('keys');
-  for (const [id, o] of [['#gas', gas], ['#brake', br]]) { const b = $(id); const set = v => { o.on = v; b.classList.toggle('on', !!v); keys(); }; b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); set(1); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, () => set(0)); b.addEventListener('contextmenu', e => e.preventDefault()); }
+  for (const [id, o] of [['#gas', gas], ['#brake', br], ['#rev', rv]]) { const b = $(id); const set = v => { o.on = v; b.classList.toggle('on', !!v); keys(); }; b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); set(1); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, () => set(0)); b.addEventListener('contextmenu', e => e.preventDefault()); }
   const s = $('#stick'), n = s.firstElementChild; let id = null, cx = 0; const mv = e => { const r = s.offsetWidth / 2 - 12, dx = Math.max(-r, Math.min(r, e.clientX - cx)), v = dx / r; n.style.transform = `translateX(${dx}px)`; st.t = -Math.sign(v) * Math.pow(Math.abs(v), 1.35); keys(); };
   s.addEventListener('pointerdown', e => { e.preventDefault(); id = e.pointerId; s.setPointerCapture(id); const b = s.getBoundingClientRect(); cx = b.left + b.width / 2; mv(e); }); s.addEventListener('pointermove', e => { if (e.pointerId === id) mv(e); }); for (const q of ['pointerup', 'pointercancel']) s.addEventListener(q, () => { id = null; st.t = 0; n.style.transform = ''; keys(); }); $('#horn').addEventListener('pointerdown', onHorn);
-  return () => { gas.on = br.on = 0; st.t = 0; n.style.transform = ''; for (const k in K) K[k] = 0; keys(); $('#gas').classList.remove('on'); $('#brake').classList.remove('on'); };
+  return () => { gas.on = br.on = rv.on = 0; st.t = 0; n.style.transform = ''; for (const k in K) K[k] = 0; keys(); $('#gas').classList.remove('on'); $('#brake').classList.remove('on'); $('#rev').classList.remove('on'); };
 }
 
 // ---- map ----
