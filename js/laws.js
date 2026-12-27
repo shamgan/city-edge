@@ -1,7 +1,7 @@
 // Traffic laws: watches the player's driving and keeps the driving points. Fair by design:
 // first offence of the softer rules is a warning, nothing counts right after the start, after a crash or in reverse.
-import { XS, ZS, HALF } from './city.js?v=6f9e428';
-import { LAWS as R, TEXT } from './content.js?v=6f9e428';
+import { XS, ZS, HALF } from './city.js?v=cad5f17';
+import { LAWS as R, TEXT } from './content.js?v=cad5f17';
 const D = [[1, 0], [0, 1], [-1, 0], [0, -1]], near = (l, v) => l.reduce((b, q) => Math.abs(q - v) < Math.abs(b - v) ? q : b);
 const dirOf = h => ((Math.round((Math.PI / 2 - h) / (Math.PI / 2)) % 4) + 4) % 4; // 0 east, 1 south, 2 west, 3 north
 export class Laws {

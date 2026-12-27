@@ -1,6 +1,6 @@
 // What every mission with stops, a notebook, a chain and a choice of two actions shares. R = its texts, X = its points.
-import { $, show, wait, el, call, press, arrival, stepName, face, tip, fileBoxes, pickCare } from './ui.js?v=6f9e428';
-import { tall } from './camera.js?v=6f9e428';
+import { $, show, wait, el, call, press, arrival, stepName, face, tip, fileBoxes, pickCare } from './ui.js?v=cad5f17';
+import { tall } from './camera.js?v=cad5f17';
 export const KS = ['A', 'B', 'C', 'D'];
 export const hm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.round(m % 60)).padStart(2, '0')}`;
 const mins = t => { const [h, m] = t.split(':'); return h * 60 + +m; };
@@ -65,11 +65,11 @@ export function tools(K, R, X) {
     if (G.stage === 'why') { G.pts.why = await chain(); G.stage = 'site'; K.save(); }
     if (G.stage === 'site') { // every choice is kept at once: after a reload the game goes on from it
       if (!G.first) { await say(R.decideCall); G.first = await decide(null); K.save(); if (G.first !== R.best) await m.build(G.first); }
-      if (G.first === R.best) K.concept(R.extra); else {
+      if (G.first === R.best) { if (!m.balance) K.concept(R.extra); } else {
         if (!G.second) { await say(R.wrongCall[half(G.first) ? 'one' : 'none']); G.second = await decide(G.first); G.outcome = G.second === R.best ? 'second' : 'moved'; K.save(); if (G.outcome === 'moved') await m.build(G.second); }
         if (G.outcome === 'moved') await say(R.fixCall); }
       await m.build(R.best); G.pts.site = X.site[G.outcome === 'moved' && half(G.second) ? 'part' : G.outcome]; G.stage = 'end'; K.save(); }
-    m.built(); await say([R.outro[0]]); m.last(); await say([R.outro[1]], 0); G.care = await pickCare(() => sound.tap(), R.care); await say(R.bye, 0); G.stage = 'done'; K.save(); await m.leave(); await K.finish();
+    m.built(); await say([R.outro[0]]); if (m.balance && await m.balance()) { K.concept(R.extra); K.save(); } m.last(); await say([R.outro[1]], 0); G.care = await pickCare(() => sound.tap(), R.care); await say(R.bye, 0); G.stage = 'done'; K.save(); await m.leave(); await K.finish();
   }
 
   return { extra, cut, fade, note, chips, arrive, board, look, reveal, risk, result, ending };

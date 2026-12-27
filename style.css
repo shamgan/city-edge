@@ -88,11 +88,14 @@ body.follow #file{display:none}#gauge{right:var(--r);top:calc(var(--t) + 78px);w
 /* a phone held sideways: boards use the width, the result stands beside the road */
 @media(orientation:landscape) and (max-height:480px){.panel.wide{width:calc(100% - 20px)}.wide .graphs{grid-template-columns:repeat(4,1fr)}.wide .opts{grid-template-columns:1fr 1fr;align-items:start}.wide .nl.sm{grid-template-columns:1fr 1fr;margin-bottom:8px}.nl:not(.sm){grid-template-columns:1fr 1fr}.chain{gap:12px}.chain li{padding-block:4px}.chain li+li:after{top:-11px}.chain li:before{top:2px;font-size:28px}#res{inset-inline:12px auto;width:min(46%,400px);bottom:10px;margin:0}#res strong{font-size:32px}#res div{margin-top:4px}}
 @media(orientation:portrait){body:not(.keys) #tip{top:calc(var(--t) + 246px)}}
-@media(orientation:portrait) and (max-height:760px){body:not(.keys) #tip{top:calc(var(--t) + 224px);font-size:13.5px;padding:5px 10px;line-height:1.3;max-width:94vw}}
+@media(orientation:portrait) and (max-height:760px){body:not(.keys) #tip{top:calc(var(--t) + 246px);font-size:13.5px;padding:5px 10px;line-height:1.3;max-width:94vw}}
 .curve{position:relative;direction:ltr;margin:0 auto;max-width:560px}.curve svg{display:block;width:100%;height:auto}.curve .ax{fill:none;stroke:#bcd0d4;stroke-width:1.6}.curve .gr{stroke:rgba(255,255,255,.16);stroke-width:1}.curve .ln{fill:none;stroke:var(--sun);stroke-width:4;stroke-linecap:round}.curve text{fill:#bcd0d4;font:600 11.5px Rubik}.curve .n{text-anchor:end}.curve .t{font-size:12.5px;fill:var(--sand);direction:rtl;text-anchor:end}.curve .t.e{text-anchor:start}
 .curve button{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:var(--coral);border:3px solid #fff;font-weight:800;font-size:18px;min-height:0;padding:0}.curve .ok{background:var(--teal)}.curve .no{background:#6f7c80}#ask .chip.txt b{font-size:14.5px}
 @media(orientation:landscape) and (max-height:480px){.curve{max-width:330px}}
 #labels .long{white-space:normal;width:max-content;max-width:min(250px,62vw);font-size:15px;line-height:1.3;letter-spacing:0;text-align:center}
+
+/* two answers for every line */
+.two{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px}.two li{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;background:rgba(255,255,255,.08);border-radius:10px;padding:6px 12px 6px 6px}.two span{font-weight:600;font-size:15.5px;line-height:1.3}.two button{min-width:66px;min-height:46px;padding:6px 8px;border-radius:9px;background:rgba(255,255,255,.14);font-weight:700;font-size:15.5px}.two .ok{background:var(--teal)}.two .no{background:#59686d;text-decoration:line-through}.two button:disabled:not(.ok):not(.no){opacity:.45}
 
 /* opening screen: a road junction seen from above. Four blocks are the four games; --rd road width, --ra roundabout, --nm name, --hk hook */
 #title{--road:#46555b;--rd:14px;--ra:96px;--nm:31px;--hk:15px;--dash:rgba(255,255,255,.8);position:fixed;inset:0;overflow:hidden auto;touch-action:pan-y;background:linear-gradient(180deg,rgba(11,27,32,.52) 0,rgba(11,27,32,.52) 14%,rgba(11,27,32,.76) 24%,rgba(11,27,32,.94) 60%)}

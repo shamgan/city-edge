@@ -1,9 +1,9 @@
 // The player's other cars, built in code: a family car (mission 2) and a used pickup with a load (mission 3). Loaded on demand by main.js.
 // Same interface as loadCar() in vehicles.js: { root, lean, wheels, mats }, plus box (for crashes) and passenger (hidden until somebody gets in).
 // Local space: +x = left side, +y = up, +z = front, metres. The axles stand where the sports car has them, so the driving stays the same.
-import * as T from '../vendor/three.module.min.js?v=6f9e428';
-import { Soup } from './veh-body.js?v=6f9e428';
-import { posed, crowdData } from './veh-crowd.js?v=6f9e428';
+import * as T from '../vendor/three.module.min.js?v=cad5f17';
+import { Soup } from './veh-body.js?v=cad5f17';
+import { posed, crowdData } from './veh-crowd.js?v=cad5f17';
 
 const FA = 1.485, RA = 1.315, R = .36, ARCH = .425, SW = [0, 0];
 const lerp = (a, b, t) => a + (b - a) * t, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), abs = Math.abs;

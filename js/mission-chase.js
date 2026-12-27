@@ -1,12 +1,12 @@
 // Mission 4, "המרדף": poison in a stream. Find where it came in, where it goes, follow the lorry to the factory that sent it,
 // see who is hurt; choose two actions that stop it. Words: content-chase.js. Places: chase-world.js. Loaded by main.js on demand.
-import { CHASE as R, CHASE_MAX as X } from './content-chase.js?v=6f9e428';
-import { $, show, wait, el, call, press, tip, drawPlace, usePlace } from './ui.js?v=6f9e428';
-import { tall } from './camera.js?v=6f9e428';
-import { KS, fly, tools } from './mission-kit.js?v=6f9e428';
-import { buildChase } from './chase-world.js?v=6f9e428';
-import { VX } from './chase-valley.js?v=6f9e428';
-import { roadCars } from './chase-road.js?v=6f9e428';
+import { CHASE as R, CHASE_MAX as X } from './content-chase.js?v=cad5f17';
+import { $, show, wait, el, call, press, tip, drawPlace, usePlace } from './ui.js?v=cad5f17';
+import { tall } from './camera.js?v=cad5f17';
+import { KS, fly, tools } from './mission-kit.js?v=cad5f17';
+import { buildChase } from './chase-world.js?v=cad5f17';
+import { VX } from './chase-valley.js?v=cad5f17';
+import { roadCars } from './chase-road.js?v=cad5f17';
 
 const YELLOW = [.86, .55, .03], EAST = 0, SOUTH = 1, NORTH = 3; // directions of the streets, as in traffic.js
 // the way of the lorry through the city: straight unless a junction is listed here; it stops beside the factory
@@ -76,7 +76,7 @@ export function chase(K) {
   function step4(dt) {
     const r = run4, c = r.c; r.now = (r.now || 0) + dt; if (c.seg && !c.wreck && !c.body) r.seg = c.seg.t ? [c.seg.i, c.seg.j, c.seg.d, 20] : [c.seg.i, c.seg.j, c.seg.d, Math.min(74, Math.max(14, c.s + 4))];
     const d = Math.hypot(c.x - P.x, c.z - P.z), me = on(LINE, P.x, P.z), l = on(LINE, c.x, c.z).s - me.s, passed = l < -5, gap = Math.max(d, l), moving = c.v > 4.5;
-    c.vip.pace = passed ? 1 : gap < 20 ? 1.12 : gap < 60 ? 1 : gap < 100 ? .7 : gap < 150 ? .38 : .06; const zone = passed || (gap < 15 && moving) ? 'near' : gap > 85 ? 'far' : 'ok', g = $('#gauge'); g.className = zone; g.style.setProperty('--g', passed ? 3 : Math.min(96, gap < 15 && !moving ? 17 : gap / 1.45)); const b = g.lastElementChild; if (b.textContent !== Z.zone[zone]) b.textContent = Z.zone[zone];
+    c.vip.pace = passed ? 1 : gap < 20 ? 1.12 : gap < 60 ? 1 : gap < 100 ? .7 : gap < 150 ? .38 : .06; const zone = passed || (gap < 15 && moving) ? 'near' : gap > 85 ? 'far' : 'ok', g = $('#gauge'); g.className = zone; g.style.setProperty('--g', passed ? 3 : Math.min(96, gap < 15 && !moving ? 17 : gap / 1.45)); const b = g.lastElementChild; if (b.textContent !== Z.zone[zone]) b.textContent = Z.zone[zone]; if (zone === 'ok' && [Z.near, Z.passed, Z.far].includes($('#tip').textContent)) { tip.off(); $('#tip').textContent = ''; } // the message goes as soon as the gauge says that the distance is good
     if (cam.mode !== 'chase' || again) return; r.bad = zone === 'near' ? r.bad + dt : 0; if (r.bad > 1.6) say(passed ? 'passed' : 'near', 9, 3000, 'warn'); if (zone === 'far') say('far', 14); if (c.seg && !c.seg.t && c.tn && c.tn.turn && 98 - c.s < 46 && r.turn !== c.seg) { r.turn = c.seg; say('turn', 3); } if (c.idle > 1.4 && !c.vip.done && gap < 70) say('red', 25); if (c.vip.done && !r.said.end) { r.said.end = 1; tip(Z.end, 5000, 'ok'); }
     if (c.body || c.wreck) { r.hit = (r.hit || 0) + dt; if (r.hit > 6) lost4('hit'); } else { r.out = me.d > 24 || gap > 190 ? (r.out || 0) + dt : 0; if (!c.on || r.out > 7 || (c.idle > 50 && !c.vip.done)) lost4('lost'); } // a missed turn costs no points: the cameras find the lorry again
   }
@@ -86,6 +86,12 @@ export function chase(K) {
     const { p, f, ft, end } = board(R.curveTitle, R.curveSub), c = el('div', { className: 'curve' }), Y = t => (t < 3 ? .05 : t < 5 ? .05 + .87 * (.5 - .5 * Math.cos((t - 3) / 2 * Math.PI)) : .30 + .62 * Math.exp(-(t - 5) / 1.5)), px = t => 34 + t * 32.5, py = v => 168 - v * 148, good = R.curve.findIndex(q => q[1]); let tries = G.miss.follow === undefined ? 0 : 1;
     c.innerHTML = `<svg viewBox="0 0 306 196" aria-hidden="true"><path d="M34 18V168H298" class="ax"/>${[.25, .5, .75].map(v => `<path d="M34 ${py(v)}H298" class="gr"/>`).join('')}<path class="ln" d="M${Array.from({ length: 65 }, (_, i) => `${px(i / 8).toFixed(1)} ${py(Y(i / 8)).toFixed(1)}`).join('L')}"/>${R.hours.map((h, i) => `<text x="${px(i * 2) + 9}" y="184" class="n">${h}</text>`).join('')}<text x="36" y="11" class="t">${R.curveAxes[0]}</text><text x="296" y="195" class="t e">${R.curveAxes[1]}</text></svg>`; p.append(c, f, ft);
     const pts = await new Promise(r => { const bs = R.curve.map(([t, ok, why], i) => { const b = el('button', { textContent: 'אבג'[i] }); b.style.left = px(t) / 3.06 + '%'; b.style.top = py(Y(t)) / 1.96 + '%'; b.setAttribute('aria-label', `נקודה ${'אבג'[i]}, בשעה ${String((22 + t) % 24).padStart(2, '0')}:00`); if (G.miss.follow === i) { b.className = 'no'; b.disabled = true; f.textContent = why; } b.onclick = () => { tries++; K.sfx(ok); b.className = ok ? 'ok' : 'no'; b.disabled = true; if (ok || tries > 1) { bs.forEach((q, j) => { q.disabled = true; if (j === good) q.className = 'ok'; }); f.textContent = R.curveWhy; r(ok ? X.graph[tries - 1] : X.graph[2]); } else { f.textContent = why; G.miss.follow = i; K.save(); f.scrollIntoView({ block: 'nearest' }); } }; c.append(b); return b; }); }); await end(); return pts;
+  }
+
+  // after the decision: its results are sorted by the two parts of the definition. True if there was no mistake
+  async function balance() {
+    const B = R.balance, { p, f, ft, end } = board(B.title, B.sub), l = el('ul', { className: 'two' }); p.append(l, f, ft); let left = B.items.length, bad = 0;
+    await new Promise(r => { for (const [t, side] of B.items) { const row = el('li', {}, el('span', { textContent: t })), bs = B.sides.map((name, i) => el('button', { textContent: name })); bs.forEach((b, i) => { b.setAttribute('aria-label', `${B.sides[i]}: ${t}`); b.onclick = () => { K.sfx(i === side); if (i !== side) { bad++; b.className = 'no'; b.disabled = true; f.textContent = B.hint[side]; f.scrollIntoView({ block: 'nearest' }); return; } f.textContent = ''; b.className = 'ok'; bs.forEach(q => { q.disabled = true; }); if (!--left) r(); }; }); row.append(...bs); l.append(row); } }); f.textContent = B.done; await end(); return !bad;
   }
 
   // at the factory: the graph is the proof for what the driver said; G.miss.graph = it was done
@@ -112,7 +118,7 @@ export function chase(K) {
         K.setTarget(k); await K.leg(!i); if (k === 'C') { show($('#gauge'), false); document.body.classList.remove('follow'); } await arrive(k); await look(k, { view, act, spots, done: after }); if (k === 'B') U.block.hide(); }
       G.stage = 'follow'; K.save();
     } else await fade('', null, R.stops.D.name, async () => { await load(); await valley(); if (G.stage === 'end') await build(R.best, true); else await cam.flyTo(...fly(view.D(), 10)); });
-    await ending('chief', { graph: () => (G.miss.graph ? G.pts.follow : graph()), build, built: () => {}, last: () => { cam.flyTo(...fly(pick([at2(20, 24, 196), at2(-34, 0, 130), 54], [at2(24, 34, 206), at2(-32, -4, 130), 62]), 4200)); }, leave: () => { P.place(...U.south(60)); } });
+    await ending('chief', { graph: () => (G.miss.graph ? G.pts.follow : graph()), build, balance, built: () => {}, last: () => { cam.flyTo(...fly(pick([at2(20, 24, 196), at2(-34, 0, 130), 54], [at2(24, 34, 206), at2(-32, -4, 130), 62]), 4200)); }, leave: () => { P.place(...U.south(60)); } });
   }
   return { stages: ['follow', 'why', 'site'], early: p => p === 'follow' && !!G.miss.graph, risk, keys: KS, order: true, unseen: k => (at === 'valley') === (k === 'C'), noMap: () => at === 'valley', quiet: k => k === 'C', stop, here, path, run, notes: () => note(null),
     step: (dt, t) => { if (!V) return; V.step(dt, t); if (at === 'valley') cars.step(); talk(); V.lorry.follow(W.traffic.vip, t, run4 && !run4.c.vip.done && cam.mode === 'chase'); if (run4 && at === 'city') step4(dt); },
