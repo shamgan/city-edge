@@ -1,6 +1,6 @@
 // What every mission with stops, a notebook, a chain and a choice of two actions shares. R = its texts, X = its points.
-import { $, show, wait, el, call, press, arrival, face, tip, fileBoxes, pickCare } from './ui.js?v=8799cc4';
-import { tall } from './camera.js?v=8799cc4';
+import { $, show, wait, el, call, press, arrival, face, tip, fileBoxes, pickCare } from './ui.js?v=8372e1a';
+import { tall } from './camera.js?v=8372e1a';
 export const KS = ['A', 'B', 'C', 'D'];
 export const hm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.round(m % 60)).padStart(2, '0')}`;
 const mins = t => { const [h, m] = t.split(':'); return h * 60 + +m; };

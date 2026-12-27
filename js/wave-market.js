@@ -1,5 +1,5 @@
 // The market of mission 3: fourteen stalls on the strip between the railway and the new neighbourhood. (owner: world builder)
-import { Geo, L, P, rnd, pick, rod, laundry, drum, Signs, person, setClip, CONC, WOOD, WHITE, STEEL, DARK, CLOTHS } from './wave-kit.js?v=8799cc4';
+import { Geo, L, P, rnd, pick, rod, laundry, drum, Signs, person, setClip, CONC, WOOD, WHITE, STEEL, DARK, CLOTHS } from './wave-kit.js?v=8372e1a';
 const RECT = [431, 187, 450, 240], XW = 434.4, XE = 445.4, Y = .13;
 const KIND = [['fruit', 'pots', 'clothes', 'fruit', 'spice', 'fruit', 'clothes'], ['veg', 'phones', 'clothes', 'shoes', 'fruit', 'build', 'veg']]; // west row, east row, from north to south
 const FRUIT = [[.90, .42, .08], [.86, .12, .08], [.95, .78, .14], [.46, .66, .16], [.52, .14, .30], [.72, .80, .24]], CL = [[[.80, .18, .14], WHITE], [[.12, .42, .58], WHITE], [[.94, .66, .16], [.80, .30, .14]], [[.18, .50, .32], WHITE], [[.56, .24, .46], [.95, .85, .6]]];

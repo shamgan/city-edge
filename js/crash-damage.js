@@ -1,6 +1,6 @@
 // Damage on the player's car: panels really move, paint is scraped off, lamps go out, the windscreen cracks. (owner: crash agent)
 // Every shift depends only on the untouched shape, so parts that meet stay together, and repair() copies the untouched shape back.
-import { clamp, smooth } from './crash-phys.js?v=8799cc4';
+import { clamp, smooth } from './crash-phys.js?v=8372e1a';
 const h3 = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
 // smooth noise, 0..1
 function noise(x, y, z) { const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), f = x - i, g = y - j, h = z - k, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g), w = h * h * (3 - 2 * h), m = (a, b, t) => a + (b - a) * t; return m(m(m(h3(i, j, k), h3(i + 1, j, k), u), m(h3(i, j + 1, k), h3(i + 1, j + 1, k), u), v), m(m(h3(i, j, k + 1), h3(i + 1, j, k + 1), u), m(h3(i, j + 1, k + 1), h3(i + 1, j + 1, k + 1), u), v), w); }
@@ -51,7 +51,7 @@ export class Damage {
   // paint only: something slid along here
   scrape(x, z, half, add) { this.touched = true; for (const o of this.parts) { if (!o.d || o.lamp) continue; const q = o.p0, n = o.p.count, r = half + .34; let any = 0; for (let i = 0; i < n; i++) { const k = i * 3, a = q[k] - x, c = q[k + 2] - z, d = a * a + c * c; if (d > r * r || q[k + 1] > .95) continue; const w = (1 - Math.sqrt(d) / r) * (q[k + 1] < .25 ? .5 : 1); o.d.array[i] = Math.min(.95, o.d.array[i] + w * add); any = 1; } if (any) o.d.needsUpdate = true; } }
   lamps(x, z, r) { for (const o of this.parts) if (o.lamp) { const q = o.p0; let any = 0; for (let i = 0; i < o.p.count; i++) if (Math.hypot(q[i * 3] - x, q[i * 3 + 2] - z) < r) { o.d.array[i] = 1; any = 1; } if (any) o.d.needsUpdate = true; } }
-  glass(x, reach) { const c = this.crack.value; if (reach > c[2]) { if (!c[2]) { c[0] = clamp(x, -.45, .45); c[1] = .95; c[3] = 1 + Math.floor(Math.random() * 40); } c[2] = reach; this.touched = true; } }
+  glass(x, reach) { const c = this.crack.value; if (reach > c[2]) { if (!c[2]) { c[0] = clamp(x, -.45, .45); c[1] = this.car.glassZ || .95; c[3] = 1 + Math.floor(Math.random() * 40); } c[2] = reach; this.touched = true; } }
 
   flush() { for (const o of this.parts) if (o.bent) { o.bent = false; if (!o.rough) this.normals(o); } } // once per frame, however many hits it had
   // turn the stored normals by as much as their faces turned

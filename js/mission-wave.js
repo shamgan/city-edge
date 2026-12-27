@@ -1,10 +1,10 @@
 // Mission 3, "הגל": from a village to the big city. See why people leave, where they live, what they live on and what gives way; choose two investments.
 // Words: content-wave.js. Places: wave-world.js, built only when this mission is chosen. Loaded by main.js on demand.
-import { WAVE as R, WAVE_MAX as X } from './content-wave.js?v=8799cc4';
-import { wait, el, call, press, drawPlace, usePlace } from './ui.js?v=8799cc4';
-import { ease, tall } from './camera.js?v=8799cc4';
-import { KS, fly, tools } from './mission-kit.js?v=8799cc4';
-import { buildWave } from './wave-world.js?v=8799cc4';
+import { WAVE as R, WAVE_MAX as X } from './content-wave.js?v=8372e1a';
+import { wait, el, call, press, drawPlace, usePlace } from './ui.js?v=8372e1a';
+import { ease, tall } from './camera.js?v=8372e1a';
+import { KS, fly, tools } from './mission-kit.js?v=8372e1a';
+import { buildWave } from './wave-world.js?v=8372e1a';
 
 const EX = 410, LANE = 406.8, HOME = () => new Date().getFullYear();
 
@@ -76,7 +76,7 @@ export function wave(K) {
     K.stop(); K.hud(false); const n = K.done(), first = !n;
     if (G.stage === 'survey') {
       await fade(n > 2 ? '18:40' : n ? '09:50' : '06:10', null, first ? R.place : R.stops[KS[n]].name, async () => { await load(); V.hood.grow(1); if (first) { await village(); V.village.workers(30); V.village.tractor(0); P.place(...V.village.start); const s = Math.sin(P.h), c = Math.cos(P.h), x = P.x + s * 1.9 - c * 1.75, z = P.z + c * 1.9 + s * 1.75; V.village.nila([x, z, Math.atan2(P.x + s * 6.6 - c * 4 - x, P.z + c * 6.6 + s * 4 - z)]); await cam.flyTo([P.x + s * 6.6 - c * 4, 1.9, P.z + c * 6.6 + s * 4], [P.x - s * 2, tall() ? 1.5 : innerHeight < 480 ? -.4 : .9, P.z - c * 2], 10, tall() ? 66 : 48); } else { await city(n > 2); south(n === 1 ? V.hood.stop[1] - 150 : n === 2 ? V.hood.stop[1] : V.power.stop[1] - 150); await cam.behind(10); } });
-      if (first) { await call('nila', R.passenger, R.intro.map(K.fill)); V.village.nila(null); await cam.behind(1300); }
+      if (first) { await call('nila', R.passenger, R.intro.map(K.fill)); V.village.nila(null); W.car.passenger.visible = true; await cam.behind(1300); } else W.car.passenger.visible = true;
       for (const [i, k] of KS.entries()) { if (G.pts[k] !== null) continue;
         if (k === 'B' && n < 1) await fade('06:40', '09:50', R.trip, async () => { await city(false); south(V.hood.stop[1] - 150); await cam.behind(10); }); else if (k === 'C' && n < 2) await cam.behind(1500); else if (k === 'D' && n < 3) await fade('10:20', '18:40', R.jump, async () => { await city(true); south(V.power.stop[1] - 150); await cam.behind(10); });
         K.setTarget(k); await K.leg(!i); await arrive(k); await look(k, { view, act, spots, open: q => { if (q === 'B') V.hood.grow(0); } }); }

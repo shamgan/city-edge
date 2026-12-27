@@ -1,7 +1,7 @@
 // כל הטקסטים של המשחק. אפשר לערוך כאן בלי לגעת בקוד.
 // {name} שם השחקן, {plot} שם המגרש, {m} מטרים, {n} מספר, {v} מהירות, {max} המהירות המותרת.
-import { RUSH } from './content-rush.js?v=8799cc4';
-import { WAVE } from './content-wave.js?v=8799cc4';
+import { RUSH } from './content-rush.js?v=8372e1a';
+import { WAVE } from './content-wave.js?v=8372e1a';
 export const textOf = id => ({ rush: RUSH, wave: WAVE }[id] || TEXT); // הטקסטים של כל משימה
 export const TEXT = {
   uses: { // שימושי קרקע: שם וצבע במפה

@@ -1,7 +1,7 @@
 // The lights of the evening, loaded with the first W.evening(k > 0): lamp heads with a halo, a map of the light on the ground
 // (street lamps and shop windows, read by every material), headlights and tail lights, and districts without power.
-import * as T from '../vendor/three.module.min.js?v=8799cc4';
-import { bake, hdr, lk, look, POWER, mapView } from './light-look.js?v=8799cc4';
+import * as T from '../vendor/three.module.min.js?v=8372e1a';
+import { bake, hdr, lk, look, POWER, mapView } from './light-look.js?v=8372e1a';
 
 const HEAD = { lamp: [7.02, 1.9, 5.6, 21, 1], lantern: [3.5, .5, 3, 11, .7] }; // height, arm, spread, reach, strength
 const WARM = [1, .66, .34], ADD = { transparent: true, depthWrite: false, toneMapped: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor };
@@ -56,7 +56,7 @@ export function makeEve({ W, r, scene }) {
     draw(cam) { // lights of the cars
       u.px.value = r.domElement.height; const e = cam.matrixWorld.elements, g = cars.geometry, b = beams.geometry; let n = 0; const far = W.phone ? 260 : 420;
       const one = (x, y, z, h, len, w, tall, brake) => { const s = Math.sin(h), c = Math.cos(h), l = len / 2 + .02, a = w * .5 - .24, yh = y + (tall ? .85 : .68), yt = y + (tall ? 1.05 : .86); for (const k of [-1, 1]) { put(g, n * 4 + (k > 0 ? 1 : 0), [x + s * l + c * a * k, yh, z + c * l - s * a * k, .95], [1, .93, .80, h]); put(g, n * 4 + (k > 0 ? 3 : 2), [x - s * l + c * a * k, yt, z - c * l - s * a * k, brake ? .8 : .5], [brake ? 1 : .62, .035, .02, h + Math.PI]); } put(b, n, [x + s * l, y + .07, z + c * l, h], [tall ? 17 : 15, 1, 0, 0]); n++; };
-      const p = W.player; if (W.car?.root?.visible !== false) one(p.x, p.y || 0, p.z, p.h, 4.66, 1.84, false, window.input?.brake > .1 || Math.abs(p.speed || 0) < .4);
+      const p = W.player; if (W.car?.root?.visible !== false) one(p.x, p.y || 0, p.z, p.h, W.car.len || 4.66, W.car.wide || 1.84, false, window.input?.brake > .1 || Math.abs(p.speed || 0) < .4);
       for (const c of W.traffic.cars) if (c.on && n < NC && Math.hypot(c.x - e[12], c.z - e[14]) < (c.rush ? 700 : far)) one(c.x, c.y || 0, c.z, c.h, c.len, c.w * 2 || 1.84, c.long, (c.a || 0) < -.6 || c.v < .3);
       sent(g, n * 4); sent(b, n);
     } };

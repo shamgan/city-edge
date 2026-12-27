@@ -1,8 +1,8 @@
 // Crashes: contacts of the player's car and of every car it has hit, damage, debris, knocked-over objects. (owner: crash agent)
-import { KINDS } from './vehicles.js?v=8799cc4';
-import { clamp, smooth, C, S, boxBox, boxCircle, solve, push, soft, tyres } from './crash-phys.js?v=8799cc4';
-import { Fx } from './crash-fx.js?v=8799cc4';
-import { Damage } from './crash-damage.js?v=8799cc4';
+import { KINDS } from './vehicles.js?v=8372e1a';
+import { clamp, smooth, C, S, boxBox, boxCircle, solve, push, soft, tyres } from './crash-phys.js?v=8372e1a';
+import { Fx, BITS } from './crash-fx.js?v=8372e1a';
+import { Damage } from './crash-damage.js?v=8372e1a';
 const R = Math.random, abs = Math.abs, hyp = Math.hypot, turn = a => Math.atan2(Math.sin(a), Math.cos(a));
 const MASS = [[11, 2.5, 12000], [6, 2.42, 9000], [4.7, 1.94, 2200], [0, 1.84, 1300]]; // length from, width, kg; a car's own w (half width) and KINDS mass win
 const TOUCH = 3, GAP = 1.2; // closing speed that counts as a crash (m/s), quiet time that ends an incident (s)
@@ -141,12 +141,13 @@ export class Crash {
   effects(P, dt) {
     const fx = this.fx, cam = this.W.cam.position; this.puffT -= dt; const puff = this.puffT <= 0; if (puff) this.puffT = this.W.phone ? .07 : .045;
     const wheels = (o, w, f, r, tw, a, fr) => { const s = Math.sin(o.h), c = Math.cos(o.h), v = c2(o), k = v > .5 ? .11 / v : 0, sx = k ? -o.vz * k : c * .11, sz = k ? o.vx * k : -s * .11; for (let i = 0; i < 4; i++) { const q = i < 2 ? f : -r, l = i & 1 ? -tw : tw, x = o.x + s * q + c * l, z = o.z + c * q - s * l; fx.skid(w[i], x, z, sx, sz, i < 2 ? fr : a); if (puff && a > .45 && i >= 2 && v > 4) fx.puff(x, P.ground(x, z) + .15, z, o.vx * .25 + (R() - .5), .5 + R() * .5, o.vz * .25 + (R() - .5), .35, 1.5 + R(), .7 + R() * .5, a * .20, ...SMOKE); } };
-    const v = c2(P), side = clamp((P.slip - 1.3) * .22, 0, .8), lock = P.brk && P.bk > .8 && v > 9 ? .34 : 0, hand = P.hand && v > 2 ? .62 : 0; wheels(P, this.wheels, P.a, P.b, .96, P.tip > .01 ? 0 : Math.max(side, lock, hand), Math.max(side, lock)); // braking marks are lighter than sliding marks
+    const v = c2(P), side = clamp((P.slip - 1.3) * .22, 0, .8), lock = P.brk && P.bk > .8 && v > 9 ? .34 : 0, hand = P.hand && v > 2 ? .62 : 0; wheels(P, this.wheels, P.a, P.b, P.half, P.tip > .01 ? 0 : Math.max(side, lock, hand), Math.max(side, lock)); // braking marks are lighter than sliding marks
 for (const b of this.bodies) { const m = c2(b), a = m > 1 ? clamp(b.slip * .16 + (m > 3 ? .30 : 0), 0, .8) : 0; wheels(b, b.wl, b.a, b.b, b.hw - .14, a, a); }
     if (this.steam > .35 && puff && R() < Math.min(.9, this.steam * .6)) { const s = Math.sin(P.h), c = Math.cos(P.h), l = (R() - .5) * .9, f = 1.35 + R() * .5, d = this.steam > 1 ? .55 : .8; fx.puff(P.x + s * f + c * l, P.y + .85, P.z + c * f - s * l, P.vx * .35 + (R() - .5) * .5, 1.2 + R() * .8, P.vz * .35 + (R() - .5) * .5, .3, 1.7 + R(), 1.3 + R() * .9, .20 + .10 * this.steam, d, d, d); } if (this.steam > .5) this.steam = Math.max(.5, this.steam - dt * .012);
     fx.step(dt, cam.x, cam.z);
   }
-  repair() { const P = this.W.player; this.dmg.repair(); this.steam = this.crush = 0; P.hl = 2.18; P.oz = .24; }
+  repair() { const P = this.W.player; this.dmg.repair(); this.steam = this.crush = 0; Object.assign(P, P.size); }
+  wear(car) { this.dmg = new Damage(car); const c = car.mats.paint.color; BITS.red = [c.r, c.g, c.b]; this.repair(); } // the player got another car
   // a clean street as well: no wrecks, fragments or marks
   clear() { this.repair(); while (this.bodies.length) this.drop(this.bodies[0], 0); this.fx.clear(); this.W.props.reset(); this.shake = this.slowT = this.scrape = 0; this.slow = 1; }
 }

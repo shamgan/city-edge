@@ -1,16 +1,16 @@
 // Game loop and the "factory" mission.
-import * as T from '../vendor/three.module.min.js?v=8799cc4';
-import { createWorld } from './world.js?v=8799cc4';
-import { buildFactory } from './city.js?v=8799cc4';
-import { stepWorld } from './step.js?v=8799cc4';
-import { Rig, ease, tall } from './camera.js?v=8799cc4';
-import { Laws } from './laws.js?v=8799cc4';
-import { Sound } from './audio.js?v=8799cc4';
-import { TEXT, MAX, textOf } from './content.js?v=8799cc4';
-import { rush } from './mission-rush.js?v=8799cc4';
-import { drawCert, weakest, faults } from './cert.js?v=8799cc4';
-import * as mats from './materials.js?v=8799cc4';
-import { $, show, wait, input, bindInput, drawBase, route, minimap, bigMap, call, press, arrival, notebook, fileBoxes, chooseSite, pickReasons, pickFollow, pickCare, tip, goal, el } from './ui.js?v=8799cc4';
+import * as T from '../vendor/three.module.min.js?v=8372e1a';
+import { createWorld } from './world.js?v=8372e1a';
+import { buildFactory } from './city.js?v=8372e1a';
+import { stepWorld } from './step.js?v=8372e1a';
+import { Rig, ease, tall } from './camera.js?v=8372e1a';
+import { Laws } from './laws.js?v=8372e1a';
+import { Sound } from './audio.js?v=8372e1a';
+import { TEXT, MAX, textOf } from './content.js?v=8372e1a';
+import { rush } from './mission-rush.js?v=8372e1a';
+import { drawCert, weakest, faults } from './cert.js?v=8372e1a';
+import * as mats from './materials.js?v=8372e1a';
+import { $, show, wait, input, bindInput, drawBase, route, minimap, bigMap, call, press, arrival, notebook, fileBoxes, chooseSite, pickReasons, pickFollow, pickCare, tip, goal, el } from './ui.js?v=8372e1a';
 
 const KEY = 'city-edge-2', U = TEXT.ui, KS = ['A', 'B', 'C', 'D'], fill = t => t.replaceAll('{name}', G.name);
 let M = null; // the running mission: where its stops are, what the HUD says, how it runs
@@ -172,6 +172,7 @@ const LOCK = '<svg viewBox="0 0 24 24"><path d="M6 10V7a6 6 0 0 1 12 0v3h2v12H4V
 let chosen = 'factory', ready = () => {};
 function home() {
   $('#title .t p').textContent = TEXT.sub; const l = $('#miss'); l.replaceChildren(...Object.entries(TEXT.missions).map(([k, m]) => { const b = el('button', { type: 'button' }, el('b', { textContent: m.name })), e = el('em'); if (!m.open) e.innerHTML = LOCK; e.append(m.st); b.append(e, el('span', { textContent: m.line }), el('i', { textContent: m.learn })); b.setAttribute('aria-pressed', k === chosen); b.onclick = () => { chosen = k; for (const q of l.querySelectorAll('button')) q.setAttribute('aria-pressed', q === b); ready(); }; return el('li', {}, b); }));
+  { const a = $('#mail'), to = ['1002376832', 'educ.org.il'].join('@'); a.textContent = to; a.href = `mailto:${to}?subject=${encodeURIComponent('עיר על הקצה: עדכון על המשחק')}`; } // put together here, so that address collectors do not find it in the page
   $('#prize span').textContent = TEXT.cert.prize; try { localStorage.removeItem('city-edge-certs'); } catch (e) { /* the game used to keep certificates here */ }
 }
 async function boot() {
@@ -201,6 +202,15 @@ async function boot() {
 const kit = { zone: z => { W.city.zones.push(z); drawBase(W.city.zones, W.city.suburb.roads); }, G, sound, input, done, concept, save, fill, sfx, hud, drive, stop, leg, setTarget, ask, askBtn, noBtn, labels, relabel: () => relabel && relabel(), question, holdBtn, shift, finish, get W() { return W; }, get P() { return P; }, get cam() { return cam; }, get laws() { return laws; } };
 // mission 3 brings its own places: they are fetched only when it is chosen
 const st0 = t => { $('#prize span').textContent = t; };
-async function begin() { sound.start(); show($('#title'), false); if (G.mission === 'wave') { const f = show($('#fade')); f.classList.add('on'); try { M = (await import('./mission-wave.js?v=8799cc4')).wave(kit); } catch (e) { console.error(e); f.classList.remove('on'); show(f, false); show($('#title')); st0(U.noNet); return; } } else M = G.mission === 'rush' ? rush(kit) : factory; save(); M.run(); }
+// the red sports car belongs to mission 1; the others are fetched with their mission, together with a car that fits the story
+async function begin() {
+  sound.start(); show($('#title'), false);
+  if (G.mission !== 'factory') {
+    const f = show($('#fade')); f.classList.add('on');
+    try { const [own, wave] = await Promise.all([import('./veh-own.js?v=8372e1a'), G.mission === 'wave' ? import('./mission-wave.js?v=8372e1a') : null]); own.swap(W, G.mission === 'wave' ? own.pickup() : own.family()); sound.motor = W.car.motor; if (!wave) W.car.passenger.visible = true; M = wave ? wave.wave(kit) : rush(kit); }
+    catch (e) { console.error(e); f.classList.remove('on'); show(f, false); show($('#title')); st0(U.noNet); return; }
+  } else M = factory;
+  save(); M.run();
+}
 if (location.hash === '#dev') window.dev = { G, get path() { return path; }, get W() { return W; }, get P() { return P; }, get cam() { return cam; }, get laws() { return laws; }, update, begin, input, halt: () => { running = false; }, setTarget, result, sound, skip: () => { skip = true; $('#arrive .go').click(); } };
 boot();

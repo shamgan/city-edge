@@ -1,6 +1,6 @@
 // Traffic vehicles built in code: a smooth lofted body (cross-sections along the car) plus one painted detail map per kind.
 // Local space: +x = left side, +y = up, +z = front, metres, wheels standing on y = 0. (owner: vehicles agent)
-import * as T from '../vendor/three.module.min.js?v=8799cc4';
+import * as T from '../vendor/three.module.min.js?v=8372e1a';
 
 // ---- numbers of each kind --------------------------------------------------------------------------------------------
 // top = height of the centre line, belt = height of the window base, both [z, y] from tail to nose; w = half width; wb = axles; r = wheel radius
@@ -19,7 +19,7 @@ export const SPEC = [
 // ---- geometry ----------------------------------------------------------------------------------------------------------
 const lerp = (a, b, t) => a + (b - a) * t, cl = (v, a, b) => Math.max(a, Math.min(b, v));
 const curve = (p, z) => { if (z <= p[0][0]) return p[0][1]; for (let i = 1; i < p.length; i++) if (z <= p[i][0]) { const a = p[i - 1], b = p[i], t = (z - a[0]) / (b[0] - a[0] || 1); return lerp(a[1], b[1], t); } return p[p.length - 1][1]; };
-class Soup { constructor() { this.p = []; this.u = []; this.a = []; }
+export class Soup { constructor() { this.p = []; this.u = []; this.a = []; }
   v(p, u, a) { this.p.push(p[0], p[1], p[2]); this.u.push(u[0], u[1]); this.a.push(a[0], a[1], a[2], a[3]); }
   tri(A, B, C, ua, ub, uc, a) { this.v(A, ua, a); this.v(B, ub, a); this.v(C, uc, a); }
   quad(A, B, C, D, uv, a = [0, 0, 0, 0]) { const f = typeof uv === 'function' ? uv : () => uv, e = (p, q) => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]) < 1e-5; if (!e(A, B) && !e(B, C) && !e(A, C)) this.tri(A, B, C, f(A), f(B), f(C), a); if (!e(A, C) && !e(C, D) && !e(A, D)) this.tri(A, C, D, f(A), f(C), f(D), a); }
