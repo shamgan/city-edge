@@ -1,6 +1,6 @@
 // Damage on the player's car: panels really move, paint is scraped off, lamps go out, the windscreen cracks. (owner: crash agent)
 // Every shift depends only on the untouched shape, so parts that meet stay together, and repair() copies the untouched shape back.
-import { clamp, smooth } from './crash-phys.js?v=4a0fd75';
+import { clamp, smooth } from './crash-phys.js?v=b7f1d0e';
 const h3 = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
 // smooth noise, 0..1
 function noise(x, y, z) { const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), f = x - i, g = y - j, h = z - k, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g), w = h * h * (3 - 2 * h), m = (a, b, t) => a + (b - a) * t; return m(m(m(h3(i, j, k), h3(i + 1, j, k), u), m(h3(i, j + 1, k), h3(i + 1, j + 1, k), u), v), m(m(h3(i, j, k + 1), h3(i + 1, j, k + 1), u), m(h3(i, j + 1, k + 1), h3(i + 1, j + 1, k + 1), u), v), w); }

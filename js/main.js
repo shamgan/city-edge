@@ -1,17 +1,16 @@
 // Game loop and the "factory" mission.
-import * as T from '../vendor/three.module.min.js?v=4a0fd75';
-import { createWorld } from './world.js?v=4a0fd75';
-import { buildFactory } from './city.js?v=4a0fd75';
-import { stepWorld } from './step.js?v=4a0fd75';
-import { Rig, ease, tall } from './camera.js?v=4a0fd75';
-import { Laws } from './laws.js?v=4a0fd75';
-import { Sound } from './audio.js?v=4a0fd75';
-import { TEXT, MAX, textOf } from './content.js?v=4a0fd75';
-import { rush } from './mission-rush.js?v=4a0fd75';
-import { drawCert, weakest, faults } from './cert.js?v=4a0fd75';
-import * as certs from './certs.js?v=4a0fd75';
-import * as mats from './materials.js?v=4a0fd75';
-import { $, show, wait, input, bindInput, drawBase, route, minimap, bigMap, call, press, arrival, notebook, fileBoxes, chooseSite, pickReasons, pickFollow, pickCare, tip, goal, el } from './ui.js?v=4a0fd75';
+import * as T from '../vendor/three.module.min.js?v=b7f1d0e';
+import { createWorld } from './world.js?v=b7f1d0e';
+import { buildFactory } from './city.js?v=b7f1d0e';
+import { stepWorld } from './step.js?v=b7f1d0e';
+import { Rig, ease, tall } from './camera.js?v=b7f1d0e';
+import { Laws } from './laws.js?v=b7f1d0e';
+import { Sound } from './audio.js?v=b7f1d0e';
+import { TEXT, MAX, textOf } from './content.js?v=b7f1d0e';
+import { rush } from './mission-rush.js?v=b7f1d0e';
+import { drawCert, weakest, faults } from './cert.js?v=b7f1d0e';
+import * as mats from './materials.js?v=b7f1d0e';
+import { $, show, wait, input, bindInput, drawBase, route, minimap, bigMap, call, press, arrival, notebook, fileBoxes, chooseSite, pickReasons, pickFollow, pickCare, tip, goal, el } from './ui.js?v=b7f1d0e';
 
 const KEY = 'city-edge-2', U = TEXT.ui, KS = ['A', 'B', 'C', 'D'], fill = t => t.replaceAll('{name}', G.name);
 let M = null; // the running mission: where its stops are, what the HUD says, how it runs
@@ -133,23 +132,31 @@ export function result() { // geography 85 + driving 15; a total never ends in 9
 }
 async function finish() { // photo of the city as the player left it
   hud(false); const [at, look, fov, foc] = M.photo(), ph = document.createElement('canvas'); ph.width = 1080; ph.height = 760; const r = W.r, c = W.cam; cam.mode = 'still'; const was = running; running = false; r.setPixelRatio(1); r.setSize(1620, 1140, false); c.aspect = 1620 / 1140; c.fov = fov; c.updateProjectionMatrix(); c.position.set(...at); c.lookAt(...look); W.focus(...foc); const far = W.far; W.far = 420; W.render(); ph.getContext('2d').drawImage(r.domElement, 0, 0, 1080, 760); W.far = far; cam.fov = 0; W.resize(); last = performance.now(); if (was) running = true; else { running = true; requestAnimationFrame(loop); } // the old loop is still queued: never start a second one
-  const d = result(); const kept = certs.keep(d, ph); store.set(KEY, null); sound.win(); d.kept = kept.ok ? 'התעודה נשמרה במכשיר הזה. אתם מחליטים אם לשתף אותה.' + (kept.dropped ? ' ' + TEXT.archive.dropped : '') : TEXT.archive.noStore; await openCert(d, ph, true);
+  const d = result(); store.set(KEY, null); sound.win(); await openCert(d, ph);
 }
 // the certificate takes the height that the buttons leave; on a very small screen the page scrolls
 function fitCert() { const c = $('#cert'); if (c.hidden) return; const side = innerWidth > innerHeight; $('#certC').style.maxHeight = side ? '' : `${Math.max(300, c.clientHeight - $('#cert .act').offsetHeight - 34)}px`; }
-function openCert(d, photo, end) { return new Promise(async r => { await drawCert($('#certC'), d, photo); $('#save').dataset.name = d.name; show($('#cert')); show($('#again')).textContent = end ? 'להמשיך לנהוג בעיר' : TEXT.archive.back; show($('#toCerts'), !!end); $('#fresh').dataset.name = d.name; $('#fresh').dataset.mission = d.mission; $('#again').focus(); $('#again').onclick = () => { show($('#cert'), false); if (end) freeDrive(); r(); }; $('#toCerts').onclick = async () => { show($('#cert'), false); await certs.archive(openCert); await openCert(d, photo, end); }; const bad = faults(d); requestAnimationFrame(fitCert); $('#cert .act p').textContent = [end && d.kept, bad && TEXT.laws.list + bad + '.', d.weak === 'full' ? '' : TEXT.archive.next + textOf(d.mission).improve[d.weak]].filter(Boolean).join(' '); }); }
-function freeDrive() { laws.on = false; W.resize(); setTarget(null); goal(U.free, U.freeSub); path = null; show($('#file'), false); show($('#home')); $('#pts').textContent = ''; drive(); }
-async function saver() { const b = $('#save'), blob = () => new Promise(r => $('#certC').toBlob(r, 'image/png')); let dl = null; if (window.claude && window.claude.use) { show(b, false); dl = await window.claude.use('downloads').catch(() => null); if (!dl) return; show(b); } b.onclick = async () => { const data = await blob(), filename = `תעודה ${b.dataset.name || ''}.png`; try { if (dl) await dl.save({ filename, data }); else { const a = el('a', { href: URL.createObjectURL(data), download: filename }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } } catch (e) { b.textContent = 'לא נשמר, אפשר לצלם מסך'; } }; }
+// the certificate goes out as a picture: straight to WhatsApp, mail and so on, or into the device. The game does not keep it
+let file = null; const canShare = () => { try { return !!(file && navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) { return false; } };
+async function openCert(d, photo) {
+  const c = $('#certC'), T = TEXT.cert; await drawCert(c, d, photo); const blob = await new Promise(r => c.toBlob(r, 'image/png')); file = new File([blob], `תעודה ${d.name}.png`, { type: 'image/png' }); const sh = canShare(); // the picture is ready before the click: a phone shares only at once
+  show($('#share'), sh); $('#share').textContent = T.share; $('#save').className = sh ? 'alt' : 'go'; $('#save').textContent = T.save; $('#again').textContent = T.again; $('#fresh').textContent = T.fresh; $('#fresh').dataset.name = d.name; $('#fresh').dataset.mission = d.mission;
+  const bad = faults(d); $('#cert .act p').replaceChildren(el('b', { textContent: sh ? T.tip : T.tipSave }), ' ' + [bad && TEXT.laws.list + bad + '.', d.weak === 'full' ? '' : T.next + textOf(d.mission).improve[d.weak]].filter(Boolean).join(' '));
+  show($('#cert')); requestAnimationFrame(fitCert); (sh ? $('#share') : $('#save')).focus({ preventScroll: true }); $('#toCert').onclick = () => { stop(); openCert(d, photo); }; await new Promise(r => { $('#again').onclick = r; }); show($('#cert'), false); freeDrive();
+}
+function save_() { const a = el('a', { href: URL.createObjectURL(file), download: file.name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+function saver() { $('#save').onclick = save_; $('#share').onclick = async () => { try { await navigator.share({ files: [file], title: file.name.replace('.png', '') }); } catch (e) { if (e.name !== 'AbortError') save_(); /* this phone cannot share it: it is saved instead */ } }; }
+function freeDrive() { laws.on = false; W.resize(); setTarget(null); goal(U.free, U.freeSub); path = null; show($('#file'), false); show($('#home')); show($('#toCert')); $('#pts').textContent = ''; drive(); }
 
 // ---- start screen ----
 const LOCK = '<svg viewBox="0 0 24 24"><path d="M6 10V7a6 6 0 0 1 12 0v3h2v12H4V10zm3 0h6V7a3 3 0 0 0-6 0z"/></svg>';
 let chosen = 'factory', ready = () => {};
 function home() {
-  $('#title .t p').textContent = TEXT.sub; const l = $('#miss'); l.replaceChildren(...Object.entries(TEXT.missions).map(([k, m]) => { const b = el('button', { type: 'button' }, el('b', { textContent: m.name })), e = el('em'); const top = certs.best(k); if (!m.open) e.innerHTML = LOCK; e.append(top ? `${TEXT.archive.best}: ${top.score}` : m.st); b.append(e, el('span', { textContent: m.line }), el('i', { textContent: m.learn })); b.setAttribute('aria-pressed', k === chosen); b.onclick = () => { chosen = k; for (const q of l.querySelectorAll('button')) q.setAttribute('aria-pressed', q === b); ready(); }; return el('li', {}, b); }));
-  const n = certs.list().length; $('#myCerts').textContent = TEXT.archive.btn + (n ? ` (${n})` : '');
+  $('#title .t p').textContent = TEXT.sub; const l = $('#miss'); l.replaceChildren(...Object.entries(TEXT.missions).map(([k, m]) => { const b = el('button', { type: 'button' }, el('b', { textContent: m.name })), e = el('em'); if (!m.open) e.innerHTML = LOCK; e.append(m.st); b.append(e, el('span', { textContent: m.line }), el('i', { textContent: m.learn })); b.setAttribute('aria-pressed', k === chosen); b.onclick = () => { chosen = k; for (const q of l.querySelectorAll('button')) q.setAttribute('aria-pressed', q === b); ready(); }; return el('li', {}, b); }));
+  $('#prize span').textContent = TEXT.cert.prize; try { localStorage.removeItem('city-edge-certs'); } catch (e) { /* the game used to keep certificates here */ }
 }
 async function boot() {
-  { const m = store.get(KEY + '-mission'); if (m && TEXT.missions[m]?.open) chosen = m; store.set(KEY + '-mission', null); } home(); $('#myCerts').onclick = async () => { await certs.archive(openCert); home(); }; const bar = $('#bar i'), nm = $('#name'), st = $('#start'); const ok = ready = () => { const open = TEXT.missions[chosen].open; st.disabled = !W || !open || !nm.value.trim(); if (W) st.textContent = open ? 'יוצאים לדרך' : TEXT.missions[chosen].st; }; nm.oninput = ok; const again = store.get(KEY + '-name'); if (again) { nm.value = again; store.set(KEY + '-name', null); }
+  { const m = store.get(KEY + '-mission'); if (m && TEXT.missions[m]?.open) chosen = m; store.set(KEY + '-mission', null); } home(); const bar = $('#bar i'), nm = $('#name'), st = $('#start'); const ok = ready = () => { const open = TEXT.missions[chosen].open; st.disabled = !W || !open || !nm.value.trim(); if (W) st.textContent = open ? 'יוצאים לדרך' : TEXT.missions[chosen].st; }; nm.oninput = ok; const again = store.get(KEY + '-name'); if (again) { nm.value = again; store.set(KEY + '-name', null); }
   try { W = await createWorld($('#view'), p => { bar.style.width = p * 100 + '%'; }); } catch (e) { console.error(e); st.textContent = 'לא נטען'; $('#title .t p').textContent = 'המכשיר הזה לא הצליח לטעון את העיר בתלת־ממד. נסו לרענן, או לפתוח בכרום מעודכן.'; return; }
   P = W.player; cam = new Rig(W); laws = new Laws(W); guides(); drawBase(W.city.zones, W.city.suburb ? W.city.suburb.roads : []); if (W.city.limits) P.limits = W.city.limits; if (W.city.suburb) P.town = W.city.suburb; $('#file span').textContent = U.file; fileBoxes(0);
   { ghost = buildFactory(W.mat); mats.ghost(ghost); ghost.castShadow = false; ghost.visible = false; ghost.renderOrder = 4; W.scene.add(ghost); }
@@ -161,7 +168,8 @@ async function boot() {
   for (const c of W.traffic.cars) c.on = false; P.step(.016, input, []); addEventListener('resize', () => { W.resize(); frameLean(); if (relabel && !$('#drone').hidden) relabel(); fitCert(); }); document.body.classList.remove('loading'); ok(); if (/fps/.test(location.hash)) { fps = el('div', { style: 'position:fixed;bottom:0;left:0;z-index:9;background:#000;padding:2px 8px;font-size:13px' }); document.body.append(fps); } last = performance.now(); requestAnimationFrame(loop); saver();
   const old = store.get(KEY); if (old && old.name && old.stage !== 'done') { nm.value = old.name; ok(); const b = show($('#resume')); b.textContent = `להמשיך את "${TEXT.missions[old.mission || 'factory'].name}" של ${old.name}`; b.onclick = () => { Object.assign(G, { mission: old.mission || 'factory', care: old.care, name: old.name, pts: old.pts, first: old.first, outcome: old.outcome, second: old.second || null, miss: old.miss || {}, stage: old.stage, concepts: old.concepts }); [laws.pts, laws.log, laws.warned] = old.drive; fileBoxes(done()); begin(); }; }
   $('#enter').onsubmit = e => { e.preventDefault(); if (st.disabled) return; G.mission = chosen; G.name = nm.value.trim(); nm.blur(); begin(); };
-  $('#mute').onclick = () => { sound.mute(sound.on); $('#mute').classList.toggle('off', !sound.on); $('#mute').setAttribute('aria-label', sound.on ? 'השתקה' : 'הפעלת צליל'); };
+  // sound on or off: a button on the start screen, while driving and in the drone view, and the M key; the choice is kept until the page closes
+  { const all = [...document.querySelectorAll('.snd')], draw = () => { for (const b of all) { b.classList.toggle('off', !sound.on); b.lastElementChild.textContent = U.sound[sound.on ? 0 : 1]; b.setAttribute('aria-pressed', !sound.on); } }, flip = () => { sound.mute(sound.on); store.set(KEY + '-mute', sound.on ? null : 1); draw(); }; for (const b of all) b.onclick = flip; if (store.get(KEY + '-mute')) sound.mute(true); draw(); addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat && !/^INPUT$/.test(e.target.tagName)) flip(); }); }
   $('#map').onclick = async () => { if (input.freeze) return; stop(); const free = G.stage === 'done'; const pick = !free && !M.order, t = await bigMap(P, free ? [] : marks(), pick, G.mission === 'rush'); if (t) setTarget(marks().find(m => m.t === t).k); input.freeze = false; };
   $('#file').onclick = async () => { if (M.notes) { if (input.freeze || !done()) return; stop(); await M.notes(); input.freeze = false; return; } const l = KS.filter(k => G.pts[k] !== null); if (input.freeze || !l.length) return; stop(); for (const k of l) await notebook(k, l.length, false); input.freeze = false; };
   $('#fresh').onclick = () => { store.set(KEY, null); store.set(KEY + '-name', $('#fresh').dataset.name || G.name); store.set(KEY + '-mission', $('#fresh').dataset.mission || G.mission); location.reload(); };
@@ -170,5 +178,5 @@ async function boot() {
 // what a mission in another file may use
 const kit = { zone: z => { W.city.zones.push(z); drawBase(W.city.zones, W.city.suburb.roads); }, G, sound, input, done, concept, save, fill, sfx, hud, drive, stop, leg, setTarget, ask, askBtn, noBtn, labels, relabel: () => relabel && relabel(), question, holdBtn, shift, finish, get W() { return W; }, get P() { return P; }, get cam() { return cam; }, get laws() { return laws; } };
 function begin() { sound.start(); show($('#title'), false); M = G.mission === 'rush' ? rush(kit) : factory; save(); M.run(); }
-if (location.hash === '#dev') window.dev = { G, get path() { return path; }, get W() { return W; }, get P() { return P; }, get cam() { return cam; }, get laws() { return laws; }, update, begin, input, halt: () => { running = false; }, setTarget, result, certs, sound, skip: () => { skip = true; $('#arrive .go').click(); } };
+if (location.hash === '#dev') window.dev = { G, get path() { return path; }, get W() { return W; }, get P() { return P; }, get cam() { return cam; }, get laws() { return laws; }, update, begin, input, halt: () => { running = false; }, setTarget, result, sound, skip: () => { skip = true; $('#arrive .go').click(); } };
 boot();
