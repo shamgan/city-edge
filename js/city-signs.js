@@ -1,7 +1,7 @@
 // Every readable sign of the city lives in one drawn texture: shop signs, street names, direction signs,
 // posters, and what is painted on the road. Two draw calls: signs on walls and posts, decals on the asphalt.
 // All names are invented. Hebrew is drawn by the browser (direction rtl), so it can never come out reversed.
-import * as T from '../vendor/three.module.min.js?v=1cbe0b4';
+import * as T from '../vendor/three.module.min.js?v=6f9e428';
 
 const N = 2048, AT = {}; // AT[name] = [x, y, w, h] in pixels of the 2048 sheet
 // key, name, second line, background, text colour, font (0 plain, 1 display), icon of the hanging sign

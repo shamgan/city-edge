@@ -1,16 +1,16 @@
 // Game loop and the "factory" mission.
-import * as T from '../vendor/three.module.min.js?v=1cbe0b4';
-import { createWorld } from './world.js?v=1cbe0b4';
-import { buildFactory } from './city.js?v=1cbe0b4';
-import { stepWorld } from './step.js?v=1cbe0b4';
-import { Rig, ease, tall } from './camera.js?v=1cbe0b4';
-import { Laws } from './laws.js?v=1cbe0b4';
-import { Sound } from './audio.js?v=1cbe0b4';
-import { TEXT, MAX, textOf } from './content.js?v=1cbe0b4';
-import { rush } from './mission-rush.js?v=1cbe0b4';
-import { drawCert, weakest, faults } from './cert.js?v=1cbe0b4';
-import * as mats from './materials.js?v=1cbe0b4';
-import { $, show, wait, input, bindInput, drawBase, route, minimap, bigMap, call, press, arrival, notebook, fileBoxes, chooseSite, pickReasons, pickFollow, pickCare, tip, goal, el, stepName } from './ui.js?v=1cbe0b4';
+import * as T from '../vendor/three.module.min.js?v=6f9e428';
+import { createWorld } from './world.js?v=6f9e428';
+import { buildFactory } from './city.js?v=6f9e428';
+import { stepWorld } from './step.js?v=6f9e428';
+import { Rig, ease, tall } from './camera.js?v=6f9e428';
+import { Laws } from './laws.js?v=6f9e428';
+import { Sound } from './audio.js?v=6f9e428';
+import { TEXT, MAX, textOf } from './content.js?v=6f9e428';
+import { rush } from './mission-rush.js?v=6f9e428';
+import { drawCert, weakest, faults } from './cert.js?v=6f9e428';
+import * as mats from './materials.js?v=6f9e428';
+import { $, show, wait, input, bindInput, drawBase, route, minimap, bigMap, call, press, arrival, notebook, fileBoxes, chooseSite, pickReasons, pickFollow, pickCare, tip, goal, el, stepName } from './ui.js?v=6f9e428';
 
 const KEY = 'city-edge-2', U = TEXT.ui, KS = ['A', 'B', 'C', 'D'], fill = t => t.replaceAll('{name}', G.name);
 let M = null; // the running mission: where its stops are, what the HUD says, how it runs
@@ -24,7 +24,7 @@ const done = () => KS.filter(k => G.pts[k] !== null).length, concept = c => { if
 const PART = { site: MAX.site.first, why: MAX.reason[0] * 2, follow: MAX.follow[0] };
 function lost() { // [name, lost, out of, reached]
   const at = M.stages.indexOf(G.stage), past = at >= 0 ? at : G.stage === 'survey' ? 0 : M.stages.length, names = (textOf(G.mission).parts || TEXT.lost.parts), top = MAX.survey[0];
-  return [['stops', KS.reduce((n, k) => n + (G.pts[k] !== null ? top - G.pts[k] : G.miss[k] ? top - MAX.survey[1] : 0), 0), top * 4, 1], ...M.stages.map((p, i) => [p, i < past ? PART[p] - G.pts[p] : i === past ? M.risk(p) : 0, PART[p], i < past || (i === past && G.stage !== 'survey')])].map(([p, ...r]) => [names[p], ...r]).concat([[TEXT.lost.drive, MAX.drive - laws.pts, MAX.drive, 1]]);
+  return [['stops', KS.reduce((n, k) => n + (G.pts[k] !== null ? top - G.pts[k] : G.miss[k] ? top - MAX.survey[1] : 0), 0), top * 4, 1], ...M.stages.map((p, i) => { const fin = i < past || !!M.early?.(p); return [p, fin ? PART[p] - G.pts[p] : i === past ? M.risk(p) : 0, PART[p], fin || (i === past && G.stage !== 'survey')]; })].map(([p, ...r]) => [names[p], ...r]).concat([[TEXT.lost.drive, MAX.drive - laws.pts, MAX.drive, 1]]);
 }
 let lostN = -1; function drawLost() {
   if (!M || !laws) return; const T = TEXT.lost, n = G.stage === 'done' ? -1 : lost().reduce((a, r) => a + r[1], 0); if (n === lostN) return; lostN = n; const f = t => t.replace('{n}', n).replace('{m}', 100 - n), b = $('#pts'); show(b, n >= 0); show($('#lost2'), n >= 0); if (n < 0) { document.body.style.removeProperty('--lost'); return; }
@@ -217,7 +217,7 @@ async function begin() {
   sound.start(); oops(''); show($('#title'), false);
   if (G.mission !== 'factory') {
     const f = show($('#fade')); f.classList.add('on');
-    try { const id = G.mission, [own, late] = await Promise.all([import('./veh-own.js?v=1cbe0b4'), id === 'wave' ? import('./mission-wave.js?v=1cbe0b4') : id === 'chase' ? import('./mission-chase.js?v=1cbe0b4') : null]); own.swap(W, id === 'wave' ? own.pickup() : own.family(id === 'chase')); sound.motor = W.car.motor; if (id !== 'wave') W.car.passenger.visible = true; M = late ? late[id](kit) : rush(kit); }
+    try { const id = G.mission, [own, late] = await Promise.all([import('./veh-own.js?v=6f9e428'), id === 'wave' ? import('./mission-wave.js?v=6f9e428') : id === 'chase' ? import('./mission-chase.js?v=6f9e428') : null]); own.swap(W, id === 'wave' ? own.pickup() : own.family(id === 'chase')); sound.motor = W.car.motor; if (id !== 'wave') W.car.passenger.visible = true; M = late ? late[id](kit) : rush(kit); }
     catch (e) { console.error(e); f.classList.remove('on'); show(f, false); show($('#title')); oops(U.noNet); return; }
   } else M = factory;
   save(); M.run();

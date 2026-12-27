@@ -1,8 +1,8 @@
 // Loose street objects: instanced drawing, a lookup grid, and what happens when a car knocks one over. (owner: crash agent)
-import * as T from '../vendor/three.module.min.js?v=1cbe0b4';
-import { Geo } from './city.js?v=1cbe0b4';
-import { PROPS } from './propgeo.js?v=1cbe0b4';
-import { clamp } from './crash-phys.js?v=1cbe0b4';
+import * as T from '../vendor/three.module.min.js?v=6f9e428';
+import { Geo } from './city.js?v=6f9e428';
+import { PROPS } from './propgeo.js?v=6f9e428';
+import { clamp } from './crash-phys.js?v=6f9e428';
 const CELL = 12, key = (x, z) => Math.floor(x / CELL) * 4096 + Math.floor(z / CELL), R = Math.random;
 const M = new T.Matrix4(), Q = new T.Quaternion(), V = new T.Vector3(), U = new T.Vector3(), N = new T.Vector3(), ONE = new T.Vector3(1, 1, 1), UP = new T.Vector3(0, 1, 0);
 

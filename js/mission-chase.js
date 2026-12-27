@@ -1,12 +1,12 @@
 // Mission 4, "המרדף": poison in a stream. Find where it came in, where it goes, follow the lorry to the factory that sent it,
 // see who is hurt; choose two actions that stop it. Words: content-chase.js. Places: chase-world.js. Loaded by main.js on demand.
-import { CHASE as R, CHASE_MAX as X } from './content-chase.js?v=1cbe0b4';
-import { $, show, wait, el, call, press, tip, drawPlace, usePlace } from './ui.js?v=1cbe0b4';
-import { tall } from './camera.js?v=1cbe0b4';
-import { KS, fly, tools } from './mission-kit.js?v=1cbe0b4';
-import { buildChase } from './chase-world.js?v=1cbe0b4';
-import { VX } from './chase-valley.js?v=1cbe0b4';
-import { roadCars } from './chase-road.js?v=1cbe0b4';
+import { CHASE as R, CHASE_MAX as X } from './content-chase.js?v=6f9e428';
+import { $, show, wait, el, call, press, tip, drawPlace, usePlace } from './ui.js?v=6f9e428';
+import { tall } from './camera.js?v=6f9e428';
+import { KS, fly, tools } from './mission-kit.js?v=6f9e428';
+import { buildChase } from './chase-world.js?v=6f9e428';
+import { VX } from './chase-valley.js?v=6f9e428';
+import { roadCars } from './chase-road.js?v=6f9e428';
 
 const YELLOW = [.86, .55, .03], EAST = 0, SOUTH = 1, NORTH = 3; // directions of the streets, as in traffic.js
 // the way of the lorry through the city: straight unless a junction is listed here; it stops beside the factory
@@ -48,7 +48,7 @@ export function chase(K) {
   const act = {
     async water(t) { K.ask(t.act); const s = U.spots, q = [s.grove, s.fields, s.homes]; await reveal(t.tags.map(([n, v], i) => ({ at: q[i], b: el('button', { className: 'hid', textContent: `${n}: ?` }), open: `${n}: ${v}` }))); await wait(2200); chips(t.tags.map(([n, v]) => [n + ':', v, 'txt'])); },
     async soil(t) { // the ground opens: two years pass under the puddle
-      await wait(1300); U.block.set(0); await cam.flyTo(...fly(pick(U.block.view, U.block.tall), 2600)); const c = el('b', { className: 'time' }), r = el('input', { type: 'range', min: 0, max: 100, step: 1, value: 0 }); c.style.cssText = 'font-size:34px;direction:rtl;min-width:0;line-height:1'; r.setAttribute('aria-label', t.act); extra.replaceChildren(c, el('div', { className: 'clock' }, el('span', { textContent: t.then }), r, el('span', { textContent: t.today }))); K.ask(t.act);
+      await wait(1300); U.block.set(0); await cam.flyTo(...fly(pick(U.block.view, U.block.tall), 2600)); const c = el('b', { className: 'time' }), r = el('input', { type: 'range', min: 0, max: 100, step: 1, value: 0 }); c.style.cssText = 'font-size:34px;direction:rtl;min-width:0;line-height:1;flex:1 0 100%'; r.setAttribute('aria-label', t.act); extra.replaceChildren(c, el('div', { className: 'clock' }, el('span', { textContent: t.then }), r, el('span', { textContent: t.today }))); K.ask(t.act);
       let since = 0; const set = () => { const v = +r.value / 100, m = Math.round(v * 24); c.textContent = m ? t.time[1].replace('{n}', m) : t.time[0]; r.setAttribute('aria-valuetext', c.textContent); U.block.set(v); since = v > .94 ? since || performance.now() : 0; }; r.oninput = set; set(); r.focus({ preventScroll: true });
       await new Promise(done => { const i = setInterval(() => { if (since && performance.now() - since > 1300) { clearInterval(i); done(); } }, 100); }); r.disabled = true; r.value = 100; set();
     },
@@ -59,11 +59,10 @@ export function chase(K) {
   const after = k => { if (k !== 'B') return; const t0 = performance.now(), go = () => { const e = Math.min(1, (performance.now() - t0) / 2200); U.block.set(1 + e * .28); if (e < 1) requestAnimationFrame(go); }; go(); };
 
   // ---- the lorry leaves the place where the waste was dumped ----
-  async function seen() {
-    cars.stop();
+  async function seen() { // back from the forecast to this morning: the lorry leaves the puddle
     const c = W.traffic.prop(YELLOW), [x, z] = U.dump, l = [[x + 4, z - 1], [x + 14, z + 6], [U.rx(z + 12) - 4, z + 11], [U.rx(z + 2) + 1, z + 3], [U.rx(z - 16) + 1.9, z - 15], [U.rx(z - 90) + 1.9, z - 90]], d = [0]; for (let i = 1; i < l.length; i++) d.push(d[i - 1] + Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]));
     const put = s => { let i = 1; while (i < l.length - 1 && d[i] < s) i++; const k = Math.min(1, (s - d[i - 1]) / (d[i] - d[i - 1])), a = l[i - 1], b = l[i], q = Math.atan2(b[0] - a[0], b[1] - a[1]); c.x = a[0] + (b[0] - a[0]) * k; c.z = a[1] + (b[1] - a[1]) * k; c.h += Math.atan2(Math.sin(q - c.h), Math.cos(q - c.h)) * .07; c.y = .06; c.spin += .2; }; c.h = 1; c.v = 6; put(0);
-    P.place(...U.north(z + 34)); await cam.flyTo([U.rx(z + 24) + 7, 4.2, z + 27], [x + 10, 1, z + 2], 10, tall() ? 70 : 50); const t0 = performance.now(); let on = true; const go = () => { const t = (performance.now() - t0) / 1000; put(Math.min(d[d.length - 1], t * 5 + t * t * .9)); if (on) requestAnimationFrame(go); }; go(); sound.rumble(2.4); await wait(3600); await call('yael', R.passenger, Z.call.map(K.fill)); on = false;
+    await fade('', null, R.toDay, async () => { cars.stop(); put(0); P.place(...U.north(z + 34)); await cam.flyTo([U.rx(z + 24) + 7, 4.2, z + 27], [x + 10, 1, z + 2], 10, tall() ? 70 : 50); }); const t0 = performance.now(); let on = true; const go = () => { const t = (performance.now() - t0) / 1000; put(Math.min(d[d.length - 1], t * 2 + t * t * .14)); /* slowly, so that it is still in view while Yael speaks about it */ if (on) requestAnimationFrame(go); }; go(); sound.rumble(2.4); await wait(1500); await call('yael', R.passenger, Z.call.map(K.fill)); on = false;
   }
 
   // ---- the chase ----
@@ -89,6 +88,9 @@ export function chase(K) {
     const pts = await new Promise(r => { const bs = R.curve.map(([t, ok, why], i) => { const b = el('button', { textContent: 'אבג'[i] }); b.style.left = px(t) / 3.06 + '%'; b.style.top = py(Y(t)) / 1.96 + '%'; b.setAttribute('aria-label', `נקודה ${'אבג'[i]}, בשעה ${String((22 + t) % 24).padStart(2, '0')}:00`); if (G.miss.follow === i) { b.className = 'no'; b.disabled = true; f.textContent = why; } b.onclick = () => { tries++; K.sfx(ok); b.className = ok ? 'ok' : 'no'; b.disabled = true; if (ok || tries > 1) { bs.forEach((q, j) => { q.disabled = true; if (j === good) q.className = 'ok'; }); f.textContent = R.curveWhy; r(ok ? X.graph[tries - 1] : X.graph[2]); } else { f.textContent = why; G.miss.follow = i; K.save(); f.scrollIntoView({ block: 'nearest' }); } }; c.append(b); return b; }); }); await end(); return pts;
   }
 
+  // at the factory: the graph is the proof for what the driver said; G.miss.graph = it was done
+  async function proof() { await call('yael', R.passenger, R.proofCall.map(K.fill)); G.pts.follow = await graph(); G.miss.graph = 1; K.save(); await call('yael', R.passenger, R.backCall.map(K.fill)); }
+
   // ---- the chosen actions; five years later the colour of the water shows what they did ----
   const has = (pair, k) => pair.split('+').includes(k), clean = () => { for (const k of ['watch', 'flush', 'move']) U.show(k, false); V.plant.treat(false); U.stream(1); };
   const put = k => (k === 'treat' ? V.plant.treat(true) : U.show(k, true)), later = pair => U.stream(R.results[pair][1], has(pair, 'move') ? -200 : -62);
@@ -101,18 +103,18 @@ export function chase(K) {
 
   // ---- the whole mission ----
   async function run() {
-    K.stop(); K.hud(false); const n = K.done(), first = !n;
+    K.stop(); K.hud(false); const n = K.done(), first = !n, plant = n === 3 && !G.miss.graph; // plant: the game goes on at the factory, before the graph
     if (G.stage === 'survey') {
-      await fade('', null, first ? R.place : n === 2 ? R.toCity : R.stops[KS[n]].name, async () => { await load(); if (n === 2) { await city(); start4(); await cam.behind(10); } else { await valley(); P.place(...(first ? U.start : n === 1 ? U.north(U.stops.A[1]) : U.back)); cars.start(n === 3 ? 1 : -1); if (first) { const s = Math.sin(P.h), c = Math.cos(P.h); await cam.flyTo([P.x + s * 7 + c * 3.4, 1.9, P.z + c * 7 - s * 3.4], [P.x - s, tall() ? 1.5 : innerHeight < 480 ? -.4 : .9, P.z - c], 10, tall() ? 62 : 46); } else await cam.behind(10); } });
+      await fade('', null, first ? R.place : n === 2 ? R.toCity : R.stops[KS[plant ? 2 : n]].name, async () => { await load(); if (plant) { await city(); P.place(408.2, 60, 0); await cam.flyTo(...fly(view.C(), 10)); } else if (n === 2) { await city(); start4(); await cam.behind(10); } else { await valley(); P.place(...(first ? U.start : n === 1 ? U.north(U.stops.A[1]) : U.back)); cars.start(n === 3 ? 1 : -1); if (first) { const s = Math.sin(P.h), c = Math.cos(P.h); await cam.flyTo([P.x + s * 7 + c * 3.4, 1.9, P.z + c * 7 - s * 3.4], [P.x - s, tall() ? 1.5 : innerHeight < 480 ? -.4 : .9, P.z - c], 10, tall() ? 62 : 46); } else await cam.behind(10); } });
       if (first) { await call('yael', R.passenger, R.intro.map(K.fill)); await cam.behind(1300); }
       for (const [i, k] of KS.entries()) { if (G.pts[k] !== null) continue;
-        if (k === 'B' && n < 1) await cam.behind(1500); else if (k === 'C' && n < 2) { await seen(); await fade('', null, R.toCity, async () => { await city(); start4(); await cam.behind(10); }); } else if (k === 'D' && n < 3) { await fade('', null, R.toValley, async () => { run4 = null; await valley(); P.place(...U.back); cars.start(1); await cam.behind(10); }); }
+        if (k === 'B' && n < 1) await cam.behind(1500); else if (k === 'C' && n < 2) { await seen(); await fade('', null, R.toCity, async () => { await city(); start4(); await cam.behind(10); }); } else if (k === 'D' && (n < 3 || plant)) { await proof(); await fade('', null, R.toValley, async () => { run4 = null; await valley(); P.place(...U.back); cars.start(1); await cam.behind(10); }); }
         K.setTarget(k); await K.leg(!i); if (k === 'C') { show($('#gauge'), false); document.body.classList.remove('follow'); } await arrive(k); await look(k, { view, act, spots, done: after }); if (k === 'B') U.block.hide(); }
       G.stage = 'follow'; K.save();
     } else await fade('', null, R.stops.D.name, async () => { await load(); await valley(); if (G.stage === 'end') await build(R.best, true); else await cam.flyTo(...fly(view.D(), 10)); });
-    await ending('chief', { graph, build, built: () => {}, last: () => { cam.flyTo(...fly(pick([at2(20, 24, 196), at2(-34, 0, 130), 54], [at2(24, 34, 206), at2(-32, -4, 130), 62]), 4200)); }, leave: () => { P.place(...U.south(60)); } });
+    await ending('chief', { graph: () => (G.miss.graph ? G.pts.follow : graph()), build, built: () => {}, last: () => { cam.flyTo(...fly(pick([at2(20, 24, 196), at2(-34, 0, 130), 54], [at2(24, 34, 206), at2(-32, -4, 130), 62]), 4200)); }, leave: () => { P.place(...U.south(60)); } });
   }
-  return { stages: ['follow', 'why', 'site'], risk, keys: KS, order: true, unseen: k => (at === 'valley') === (k === 'C'), noMap: () => at === 'valley', quiet: k => k === 'C', stop, here, path, run, notes: () => note(null),
+  return { stages: ['follow', 'why', 'site'], early: p => p === 'follow' && !!G.miss.graph, risk, keys: KS, order: true, unseen: k => (at === 'valley') === (k === 'C'), noMap: () => at === 'valley', quiet: k => k === 'C', stop, here, path, run, notes: () => note(null),
     step: (dt, t) => { if (!V) return; V.step(dt, t); if (at === 'valley') cars.step(); talk(); V.lorry.follow(W.traffic.vip, t, run4 && !run4.c.vip.done && cam.mode === 'chase'); if (run4 && at === 'city') step4(dt); },
     name: k => (k === 'C' && run4 ? Z.name : R.stops[k].at || R.stops[k].name), short: k => (k === 'C' && run4 ? Z.name : R.stops[k].name), goal: k => (k === 'C' ? Z.goal : R.stops[k].goal),
     photo: () => [at2(30, 40, 214), at2(-28, 0, 96), 50, [VX - 10, 130, 150]],

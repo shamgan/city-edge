@@ -1,11 +1,11 @@
 // Traffic: two-phase lights, lanes, junction rules, human-like driving, reactions to crashes. (owner: vehicles agent)
-import * as T from '../vendor/three.module.min.js?v=1cbe0b4';
-import { XS, ZS, HALF } from './city.js?v=1cbe0b4';
-import { KINDS, COLORS } from './vehicles.js?v=1cbe0b4';
-import { Fleet } from './veh-draw.js?v=1cbe0b4';
-import { SPEC } from './veh-body.js?v=1cbe0b4';
-import { live } from './veh-share.js?v=1cbe0b4';
-import { Rush } from './veh-rush.js?v=1cbe0b4';
+import * as T from '../vendor/three.module.min.js?v=6f9e428';
+import { XS, ZS, HALF } from './city.js?v=6f9e428';
+import { KINDS, COLORS } from './vehicles.js?v=6f9e428';
+import { Fleet } from './veh-draw.js?v=6f9e428';
+import { SPEC } from './veh-body.js?v=6f9e428';
+import { live } from './veh-share.js?v=6f9e428';
+import { Rush } from './veh-rush.js?v=6f9e428';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), R = Math.random, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]]; // east, south, west, north
 const G = 11, SEG = 120 - 2 * G, LAT = [1.65, 4.85], LINE = 10.7, NOSE = 2.3; // straight pieces start 11 m from a junction's centre; lane centres; stop line; player's half length
