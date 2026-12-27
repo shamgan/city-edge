@@ -1,6 +1,6 @@
 // Traffic vehicles built in code: a smooth lofted body (cross-sections along the car) plus one painted detail map per kind.
 // Local space: +x = left side, +y = up, +z = front, metres, wheels standing on y = 0. (owner: vehicles agent)
-import * as T from '../vendor/three.module.min.js?v=e6c9cc1';
+import * as T from '../vendor/three.module.min.js?v=1cbe0b4';
 
 // ---- numbers of each kind --------------------------------------------------------------------------------------------
 // top = height of the centre line, belt = height of the window base, both [z, y] from tail to nose; w = half width; wb = axles; r = wheel radius
