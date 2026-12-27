@@ -1,11 +1,11 @@
 // Traffic: two-phase lights, lanes, junction rules, human-like driving, reactions to crashes. (owner: vehicles agent)
-import * as T from '../vendor/three.module.min.js?v=994614e';
-import { XS, ZS, HALF } from './city.js?v=994614e';
-import { KINDS, COLORS } from './vehicles.js?v=994614e';
-import { Fleet } from './veh-draw.js?v=994614e';
-import { SPEC } from './veh-body.js?v=994614e';
-import { live } from './veh-share.js?v=994614e';
-import { Rush } from './veh-rush.js?v=994614e';
+import * as T from '../vendor/three.module.min.js?v=c4c9351';
+import { XS, ZS, HALF } from './city.js?v=c4c9351';
+import { KINDS, COLORS } from './vehicles.js?v=c4c9351';
+import { Fleet } from './veh-draw.js?v=c4c9351';
+import { SPEC } from './veh-body.js?v=c4c9351';
+import { live } from './veh-share.js?v=c4c9351';
+import { Rush } from './veh-rush.js?v=c4c9351';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), R = Math.random, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]]; // east, south, west, north
 const G = 11, SEG = 120 - 2 * G, LAT = [1.65, 4.85], LINE = 10.7, NOSE = 2.3; // straight pieces start 11 m from a junction's centre; lane centres; stop line; player's half length
@@ -43,6 +43,7 @@ export class Traffic {
   lorry(i, j, d, t, way, end, colour) { const c = this.vip || this.cars.find(q => q.kd === 5); c.vip = { way, end, pace: 1, done: false }; this.vip = c; c.c = colour; c.on = true; c.body = c.dent = null; c.hazard = c.hz = 0; c.stun = 0; c.lk = 1; this.start(c, i, j, d, t); c.v = 7; c.idle = 0; c.y = 0; c.pitch = c.roll = 0; return c; }
   // the same lorry, moved by a mission
   prop(colour) { const c = this.vip || this.cars.find(q => q.kd === 5); this.vip = c; c.vip = { hand: 1 }; c.c = colour; c.on = true; c.body = c.dent = null; c.wreck = 0; c.seg = null; return c; }
+  hand(kd, move) { const c = this.cars.find(q => q.kd === kd && !q.vip && !q.temp && !q.rush && !q.body); if (!c) return null; c.vip = { hand: 1, move }; c.on = false; c.seg = null; c.body = c.dent = null; c.wreck = 0; c.y = .07; return c; } // a car that another module drives
   free4() { const c = this.vip; if (c) { c.vip = null; c.on = false; c.seg = null; this.vip = null; } }
   next(c) { if (c.vip) { const s = c.seg, nd = c.vip.way[s.i2 + ',' + s.j2] ?? s.d; c.nd = nd; c.tn = this.bend(c, s.i2, s.j2, s.d, nd); return; } const s = c.seg, d = s.d, S = this.ok(c, s.i2, s.j2, d), L = this.ok(c, s.i2, s.j2, left(d)), Q = this.ok(c, s.i2, s.j2, right(d)); let nd; if (c.long) nd = S ? d : Q ? right(d) : L ? left(d) : back(d); else if (c.lk) nd = S && (!Q || R() < .7) ? d : Q ? right(d) : left(d); else nd = S && (!L || R() < .72) ? d : L ? left(d) : right(d); c.nd = nd; c.tn = this.bend(c, s.i2, s.j2, d, nd); }
   bend(c, i, j, d, nd) { const [dx, dz] = DIRS[d], [ex, ez] = DIRS[nd], o = LAT[c.lk], q = nd === right(d) ? (c.lk ? (c.long ? 2.2 : 3.35) : .9) : o, X = XS[i], Z = ZS[j]; // right turns swing out a little, so that nobody cuts the corner of the pavement
@@ -76,7 +77,7 @@ export class Traffic {
     const obs = []; for (const c of act) if (c.on) obs.push(c); const P = { x: px, z: pz, h: pl.h, len: 4.7, w: .98, v: 0, vx: pl.vx, vz: pl.vz, me: 1 }; obs.push(P); if (Math.hypot(pl.vx, pl.vz) > 2) obs.push({ ...P, x: px + pl.vx * .7, z: pz + pl.vz * .7, soon: 1 }); for (const w of live.crossing) obs.push({ x: w.x, z: w.z, h: 0, len: .7, w: .35, vx: w.wx, vz: w.wz, man: 1 });
     const o1 = {};
     for (const c of act) {
-      if (c.vip && c.vip.hand) { this.lamps(c, dt); continue; } if (c.rush) continue; if (c.temp && !c.body && (!c.on || Math.hypot(c.x - px, c.z - pz) > 290 || (c.s > 60 && !this.rush.seen(c.x, c.z, 120) && Math.hypot(c.x - px, c.z - pz) > 70))) { this.rush.give(c); continue; }
+      if (c.vip && c.vip.hand) { if (c.vip.move) c.vip.move(c, dt, pl); this.lamps(c, dt); continue; } if (c.rush) continue; if (c.temp && !c.body && (!c.on || Math.hypot(c.x - px, c.z - pz) > 290 || (c.s > 60 && !this.rush.seen(c.x, c.z, 120) && Math.hypot(c.x - px, c.z - pz) > 70))) { this.rush.give(c); continue; }
       if (this.rush.on && !c.temp && !c.body && this.rush.spare(c)) { if (!c.on) continue; if (!this.rush.seen(c.x, c.z, 260)) { c.on = false; c.x = 0; c.z = -9999; continue; } }
       if (c.body) { c.wreck = .01; c.lamps = 8; this.lamps(c, dt); continue; } // thrown by a crash: crash.js moves it
       if (!c.vip && (!c.on || Math.hypot(c.x - px, c.z - pz) > 290)) { this.spawn(c, px, pz, this.warm ? 110 : 40, 270); if (!c.on) continue; }

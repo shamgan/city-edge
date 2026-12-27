@@ -1,19 +1,19 @@
 // Assembles the scene and renders it.
-import * as T from '../vendor/three.module.min.js?v=994614e';
-import { cityMaterial, loadSurfaces, SUN } from './materials.js?v=994614e';
-import { cityBaker, bake, bakeOnly, nightSign } from './light-look.js?v=994614e';
-import { makeDay } from './light-day.js?v=994614e';
-import { loadLeaves, wind } from './light-trees.js?v=994614e';
-import { Post } from './light-post.js?v=994614e';
-import { buildCity, buildFactory, PLOTS } from './city.js?v=994614e';
-import { makeSky, makeSea, makeTrees, Smoke } from './nature.js?v=994614e';
-import { loadCar } from './vehicles.js?v=994614e';
-import { Grid, Player } from './player.js?v=994614e';
-import { Traffic } from './traffic.js?v=994614e';
-import { Signals } from './signals.js?v=994614e';
-import { People } from './people.js?v=994614e';
-import { Props } from './props.js?v=994614e';
-import { Crash } from './crash.js?v=994614e';
+import * as T from '../vendor/three.module.min.js?v=c4c9351';
+import { cityMaterial, loadSurfaces, SUN } from './materials.js?v=c4c9351';
+import { cityBaker, bake, bakeOnly, nightSign } from './light-look.js?v=c4c9351';
+import { makeDay } from './light-day.js?v=c4c9351';
+import { loadLeaves, wind } from './light-trees.js?v=c4c9351';
+import { Post } from './light-post.js?v=c4c9351';
+import { buildCity, buildFactory, PLOTS } from './city.js?v=c4c9351';
+import { makeSky, makeSea, makeTrees, Smoke } from './nature.js?v=c4c9351';
+import { loadCar } from './vehicles.js?v=c4c9351';
+import { Grid, Player } from './player.js?v=c4c9351';
+import { Traffic } from './traffic.js?v=c4c9351';
+import { Signals } from './signals.js?v=c4c9351';
+import { People } from './people.js?v=c4c9351';
+import { Props } from './props.js?v=c4c9351';
+import { Crash } from './crash.js?v=c4c9351';
 
 const nextFrame = () => new Promise(r => setTimeout(r, 0));
 const tex = u => new Promise((ok, no) => new T.TextureLoader().load(u, ok, undefined, no));

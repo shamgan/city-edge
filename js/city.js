@@ -1,14 +1,14 @@
 // The city: road grid, land-use blocks, buildings, street furniture and colliders.
 // x = east, z = south, metres. The sea is to the west, the intercity road and railway to the east.
 // Pieces: city-geo.js (shapes), city-kit.js (buildings), city-signs.js (Hebrew signs), city-street.js (kerb to kerb), city-edge.js (beach, fields, hills).
-import * as T from '../vendor/three.module.min.js?v=994614e';
-import { L, rnd, setSeed, pick } from './materials.js?v=994614e';
-import { Geo } from './city-geo.js?v=994614e';
-import { makeKit, W, STEEL, CREAM } from './city-kit.js?v=994614e';
-import { makeSigns, SignGeo } from './city-signs.js?v=994614e';
-import { streetSide, roads, busStops } from './city-street.js?v=994614e';
-import { edges, flags } from './city-edge.js?v=994614e';
-import { buildSuburb, buildChanges, LIMITS } from './city-suburb.js?v=994614e';
+import * as T from '../vendor/three.module.min.js?v=c4c9351';
+import { L, rnd, setSeed, pick } from './materials.js?v=c4c9351';
+import { Geo } from './city-geo.js?v=c4c9351';
+import { makeKit, W, STEEL, CREAM } from './city-kit.js?v=c4c9351';
+import { makeSigns, SignGeo } from './city-signs.js?v=c4c9351';
+import { streetSide, roads, busStops } from './city-street.js?v=c4c9351';
+import { edges, flags } from './city-edge.js?v=c4c9351';
+import { buildSuburb, buildChanges, LIMITS } from './city-suburb.js?v=c4c9351';
 export { Geo };
 
 export const XS = [-430, -310, -190, -70, 50, 170, 290, 410];

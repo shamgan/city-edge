@@ -1,10 +1,10 @@
 // Mission 3, "הגל": from a village to the big city. See why people leave, where they live, what they live on and what gives way; choose two investments.
 // Words: content-wave.js. Places: wave-world.js, built only when this mission is chosen. Loaded by main.js on demand.
-import { WAVE as R, WAVE_MAX as X } from './content-wave.js?v=994614e';
-import { wait, el, call, press, drawPlace, usePlace } from './ui.js?v=994614e';
-import { ease, tall } from './camera.js?v=994614e';
-import { KS, fly, tools } from './mission-kit.js?v=994614e';
-import { buildWave } from './wave-world.js?v=994614e';
+import { WAVE as R, WAVE_MAX as X } from './content-wave.js?v=c4c9351';
+import { wait, el, call, press, drawPlace, usePlace } from './ui.js?v=c4c9351';
+import { ease, tall } from './camera.js?v=c4c9351';
+import { KS, fly, tools } from './mission-kit.js?v=c4c9351';
+import { buildWave } from './wave-world.js?v=c4c9351';
 
 const EX = 410, LANE = 406.8, HOME = () => new Date().getFullYear();
 

@@ -1,18 +1,19 @@
 // The stream valley of mission 4: a stream between fields and an old neighbourhood, the place where waste was dumped, and a
 // block cut out of the ground that shows where the poison goes. Local coordinates: (0, 0) here is (2600, 0) in the world.
 // North (-z) is upstream, south (+z) is downstream. The road runs beside the stream, on its eastern side.
-import { T, Geo, L, P, rnd, pick, strip, ridge, rod, wire, win, drum, laundry, bench, plantPot, place, Signs, person, setClip, clamp, lerp, CONC, WOOD, WHITE, STEEL, DARK, TIN, CLOTHS } from './wave-kit.js?v=994614e';
-import { house, hills } from './wave-village.js?v=994614e';
-import { buildFactory } from './city.js?v=994614e';
-import { CHASE as R } from './content-chase.js?v=994614e';
+import { T, Geo, L, P, rnd, pick, strip, ridge, rod, wire, win, drum, laundry, bench, plantPot, place, Signs, person, setClip, clamp, lerp, CONC, WOOD, WHITE, STEEL, DARK, TIN, CLOTHS } from './wave-kit.js?v=c4c9351';
+import { house, hills } from './wave-village.js?v=c4c9351';
+import { buildFactory } from './city.js?v=c4c9351';
+import { CHASE as R } from './content-chase.js?v=c4c9351';
+import { SOUTH, NORTH, FROM_S, FROM_N, pace, buildRoad, tuft } from './chase-road.js?v=c4c9351';
 export const VX = 2600;
 
 export const sx = z => -34 + 9 * Math.sin(z / 62) + 4 * Math.sin(z / 27 + 1), rx = z => 2 + 7 * Math.sin(z / 85 + .6); // middle of the stream, middle of the road
-const slope = z => Math.atan2(rx(z - 1) - rx(z + 1), -2), BANK = 8, HW = 3.7, DUMP = -62, Y = .07; // heading of the road towards the north
+const slope = z => Math.atan2(rx(z - 1) - rx(z + 1), -2), BANK = 8, HW = 3.7, DUMP = -62, Y = .07, G0 = -1040, G1 = 1500; /* the ground from north to south */ // heading of the road towards the north
 
 // ---- water: clean above the point where the poison comes in, brown and oily below it ----
 function water(phone) {
-  const n = phone ? 6 : 8, Z = []; for (let z = -560; z <= 560; z += Math.abs(z) < 300 ? 5 : 20) Z.push(z); const p = [], u = [], ix = []; Z.forEach((z, i) => { for (let k = 0; k <= n; k++) { const a = k / n * 2 - 1; p.push(sx(z) + a * 5.6, -.8, z); u.push(a, z); if (i && k) { const q = i * (n + 1) + k; ix.push(q - n - 2, q - 1, q, q - n - 2, q, q - n - 1); } } });
+  const n = phone ? 6 : 8, Z = []; for (let z = G0; z <= G1; z += Math.abs(z) < 300 ? 5 : z > NORTH && z < SOUTH ? 10 : 20) Z.push(z); const p = [], u = [], ix = []; Z.forEach((z, i) => { for (let k = 0; k <= n; k++) { const a = k / n * 2 - 1; p.push(sx(z) + a * 5.6, -.8, z); u.push(a, z); if (i && k) { const q = i * (n + 1) + k; ix.push(q - n - 2, q - 1, q, q - n - 2, q, q - n - 1); } } });
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); g.setAttribute('normal', new T.Float32BufferAttribute(new Float32Array(p.length).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex(ix);
   const U = { uT: { value: 0 }, uP: { value: 1 }, uZ: { value: DUMP } }, m = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .13, metalness: .0, envMapIntensity: 1.15 });
   m.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n varying vec2 vW2; varying vec2 vS;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vW2=position.xz; vS=uv;');
@@ -33,24 +34,24 @@ export function buildValley(C, group) {
   const box = (x0, z0, x1, z1, h = 4) => col.push({ x0: x0 + VX, z0, x1: x1 + VX, z1, h });
   // ---- the ground, with a channel for the stream ----
   const GR = [.84, .92, .62], up = (l, t, ...q) => { const k = g.p.length / 3; for (const [x, y, z] of q) { g.p.push(x, y, z); g.n.push(0, 1, 0); g.u.push(x / 12.8, -z / 12.8); g.l.push(l); g.c.push(...t); } g.i.push(k, k + 1, k + 2, k, k + 2, k + 3); };
-  { const Z = []; for (let z = -560; z <= 560; z += Math.abs(z) < 300 ? 8 : 26) Z.push(z); const F = [[BANK, 0], [6.6, -.28], [5.3, -.95], [3.6, -1.7]]; Z.push(560);
+  { const Z = []; for (let z = G0; z < G1; z += Math.abs(z) < 300 ? 8 : z > NORTH && z < SOUTH ? 12 : 26) Z.push(z); const F = [[BANK, 0], [6.6, -.28], [5.3, -.95], [3.6, -1.7]]; Z.push(G1);
     for (let i = 1; i < Z.length; i++) { const a = Z[i - 1], b = Z[i]; if (b - a < 1) continue; const A = sx(a), B = sx(b); up(L.grass, GR, [-900, 0, b], [B - BANK, 0, b], [A - BANK, 0, a], [-900, 0, a]); up(L.grass, GR, [B + BANK, 0, b], [900, 0, b], [900, 0, a], [A + BANK, 0, a]);
       for (const e of [-1, 1]) for (let k = 1; k < F.length; k++) { const [p, y0] = F[k - 1], [q, y1] = F[k], t = [[.66, .76, .44], [.62, .50, .34], [.40, .32, .24]][k - 1], l = k === 1 ? L.grass : L.dirt; const V = [[A + e * p, y0, a], [B + e * p, y0, b], [B + e * q, y1, b], [A + e * q, y1, a]]; e > 0 ? g.face(V[3], V[2], V[1], V[0], l, t) : g.face(V[0], V[1], V[2], V[3], l, t); } }
-    for (const [x0, z0, x1, z1] of [[-3000, -3000, 3000, -560], [-3000, 560, 3000, 3000], [-3000, -560, -900, 560], [900, -560, 3000, 560]]) g.flat(x0, z0, x1, z1, 0, L.grass, GR); }
-  hills(C, group, (x, z) => (Math.abs(x) < 120 && Math.abs(z) < 300) || Math.abs(x - sx(z)) < 14, 125);
+    for (const [x0, z0, x1, z1] of [[-3000, -3000, 3000, G0], [-3000, G1, 3000, 3500], [-3000, G0, -900, G1], [900, G0, 3000, G1]]) g.flat(x0, z0, x1, z1, 0, L.grass, GR); }
+  hills(C, group, (x, z) => (Math.abs(x) < 128 && z > NORTH && z < SOUTH) || Math.abs(x - sx(z)) < 14, 125, 1.9, 225);
   const W = water(phone); group.add(W.mesh);
   // ---- the road ----
-  const RD = []; for (let z = 330; z >= -330; z -= 4) RD.push([rx(z), z]); strip(g, RD, 11, .03, L.dirt, [1.12, 1.02, .84]); strip(g, RD, 7.4, .055, L.asphalt, [1.06, 1.05, 1.02]); for (const e of [-3.45, 3.45]) strip(g, RD, .13, .07, P, WHITE, e); for (let i = 0; i < RD.length - 1; i += 3) strip(g, RD.slice(i, i + 2), .13, .07, P, WHITE);
+  const RD = []; for (let z = SOUTH; z >= NORTH; z -= 5) RD.push([rx(z), z]); strip(g, RD, 11, .03, L.dirt, [1.12, 1.02, .84]); strip(g, RD, 7.4, .055, L.asphalt, [1.06, 1.05, 1.02]); for (const e of [-3.45, 3.45]) strip(g, RD, .13, .07, P, WHITE, e); for (let i = 0; i < RD.length - 1; i += 3) strip(g, RD.slice(i, i + 2), .13, .07, P, WHITE);
   for (let z = 300; z > -300; z -= 34) { const x = rx(z) + 6.4, X = rx(z - 34) + 6.4; g.cyl(x, z, 0, 7.4, .13, .09, 6, P, WOOD, { cap: false }); g.box(x - .8, 6.8, z - .06, x + .8, 6.92, z + .06, { t: WOOD }); for (const e of [-.7, 0, .7]) wire(g, [x + e, 7, z], [X + e, 7, z - 34], .7); }
 
   // ---- the neighbourhood: old blocks east of the road, a promenade and a playground between the road and the stream ----
   const old = [[.86, .82, .74], [.82, .76, .66], [.88, .86, .82], [.78, .76, .70]], blocks = [[17, 116, 13, 26, 4], [17, 156, 13, 26, 3], [17, 196, 13, 26, 4], [46, 108, 13, 28, 4], [46, 150, 13, 28, 5], [46, 192, 13, 28, 4], [76, 122, 13, 28, 4], [76, 168, 13, 28, 4]];
   g.flat(12, 104, 94, 228, .035, L.paver, [.80, .77, .72]); for (const [i, [x, z, w, d, f]] of blocks.entries()) { K.flats(x, z, w, d, f, { old: 1, base: i % 3 === 1 ? 'pilotis' : 'home', t: old[i % 4], stair: 0, rail: 0, faces: [2, 3] }); box(x - .3, z - .3, x + w + .3, z + d + .3, f * 3.2 + 3); for (let k = 0; k < 3; k++) laundry(g, [x - .35, z + 3 + k * 8], [x - .35, z + 6 + k * 8], 4.6 + (k * 2 + i) % 3 * 3.2); for (let k = 0; k < 5; k++) g.bush(x - 1.4, .03, z + 2 + k * 5.4, .75, 1, k % 2 ? [.34, .52, .24] : [.72, .30, .40], 5); }
-  { const q = new Geo(); q.box(-5, 0, -3.4, 5, 3.4, 3.4, { l: L.plaster, k: 6, t: [.92, .86, .74], top: false }); q.box(-5.2, 3.4, -3.6, 5.2, 3.7, 3.6, { t: CONC, tl: L.roof, bot: 1 }); q.box(-4.6, .1, 3.4, 4.6, 2.6, 3.46, { l: L.shop, vk: 12.6, top: false }); K.cloth([-5, -3.4, 5, 3.4], 0, .4, 9.6, 2.9, 0, 2.5, 1.7); place(g, q, 14.5, 100, -Math.PI / 2, S, [['shop', 0, 3.05, 3.55, 5.4, .8]]); box(10.8, 95, 18, 105); }
+  { const q = new Geo(); q.box(-5, 0, -3.4, 5, 3.4, 3.4, { l: L.plaster, k: 6, t: [.92, .86, .74], top: false }); q.box(-5.2, 3.4, -3.6, 5.2, 3.7, 3.6, { t: CONC, tl: L.roof, bot: 1 }); q.box(-4.6, .1, 3.4, 4.6, 2.6, 3.46, { l: L.shop, vk: 12.6, top: false }); K.cloth([-5, -3.4, 5, 3.4], 0, .4, 9.6, 2.9, 0, 2.5, 1.7); place(g, q, 21, 100, -Math.PI / 2, S, [['shop', 0, 3.05, 3.55, 5.4, .8]]); box(17.3, 95, 24.6, 105); }
   strip(g, Array.from({ length: 34 }, (_, i) => [sx(232 - i * 4) + 12, 232 - i * 4]), 2.6, .045, L.paver, [.96, .90, .80]); for (let z = 224; z > 108; z -= 19) { const x = sx(z) + 14.6; g.box(x - .25, .42, z - .8, x + .25, .5, z + .8, { t: WOOD, bot: 1 }); for (const e of [-.6, .6]) g.box(x - .2, 0, z + e - .05, x + .2, .42, z + e + .05, { t: CONC }); }
   K.play(-7.5, 176); box(-12, 172, -4, 180, 2);
   // a foot bridge over the stream, at the first stop
-  const BZ = 78, bx = sx(BZ); { const a = bx - 9, b = bx + 9; for (let i = 0; i < 24; i++) { const x = lerp(a, b, i / 24), y = .25 + Math.sin(i / 23 * Math.PI) * .75; g.box(x, y, BZ - 1.2, x + .68, y + .1, BZ + 1.2, { t: WOOD.map(q => q * (1 + i % 3 * .12)), bot: 1 }); } for (const e of [-1.2, 1.2]) { for (let i = 0; i <= 8; i++) { const x = lerp(a, b, i / 8), y = .25 + Math.sin(i / 8 * Math.PI) * .75; g.box(x - .05, y - 1.4, BZ + e - .05, x + .05, y + 1.1, BZ + e + .05, { t: WOOD }); if (i < 8) { const X = lerp(a, b, (i + 1) / 8), Y1 = .25 + Math.sin((i + 1) / 8 * Math.PI) * .75; for (const h of [.6, 1.05]) rod(g, [x, y + h, BZ + e], [X, Y1 + h, BZ + e], .035, WOOD); } } } strip(g, [[b - .5, BZ], [rx(BZ) - 3.4, BZ]], 2.4, .045, L.dirt, [1.2, 1.05, .82]); }
+  const BZ = 400, bx = sx(BZ); { const a = bx - 9, b = bx + 9; for (let i = 0; i < 24; i++) { const x = lerp(a, b, i / 24), y = .25 + Math.sin(i / 23 * Math.PI) * .75; g.box(x, y, BZ - 1.2, x + .68, y + .1, BZ + 1.2, { t: WOOD.map(q => q * (1 + i % 3 * .12)), bot: 1 }); } for (const e of [-1.2, 1.2]) { for (let i = 0; i <= 8; i++) { const x = lerp(a, b, i / 8), y = .25 + Math.sin(i / 8 * Math.PI) * .75; g.box(x - .05, y - 1.4, BZ + e - .05, x + .05, y + 1.1, BZ + e + .05, { t: WOOD }); if (i < 8) { const X = lerp(a, b, (i + 1) / 8), Y1 = .25 + Math.sin((i + 1) / 8 * Math.PI) * .75; for (const h of [.6, 1.05]) rod(g, [x, y + h, BZ + e], [X, Y1 + h, BZ + e], .035, WOOD); } } } strip(g, [[b - .5, BZ], [rx(BZ) - 3.4, BZ]], 2.4, .045, L.dirt, [1.2, 1.05, .82]); }
 
   // ---- the farm: fields, a well with a pump, a house ----
   const plot = (x0, z0, x1, z1, c, h, l = L.grass) => { g.flat(x0, z0, x1, z1, .025, L.dirt, [.86, .68, .48]); for (let u = x0 + .7; u < x1 - .3; u += 1.5) ridge(g, 1, z0 + .5, z1 - .5, u, .9, h * (.85 + rnd() * .3), .02, l, c.map(q => q * (.9 + rnd() * .2))); };
@@ -78,18 +79,18 @@ export function buildValley(C, group) {
   for (const [x, z] of [[40, 124], [40, 166], [40, 206], [70, 130], [70, 180], [70, 214], [-15, 150], [-17, 206], [-13, 128], [66, 36], [84, 28], [50, 8], [10, 238], [34, 238], [60, 236]]) trees.push([x, z, rnd() < .8 ? 0 : 1, 1 + rnd() * .35, rnd() * 6]);
   for (let i = trees.length - 1; i >= 0; i--) { const [x, z] = trees[i]; if (Math.abs(x - rx(z)) < 6.4) trees.splice(i, 1); } // never on the road
   for (let k = 0; k < (phone ? 380 : 720); k++) { const z = 250 - rnd() * 540, e = rnd() < .5 ? -1 : 1, x = sx(z) + e * (5.4 + rnd() * 1.8); if (Math.abs(z - BZ) < 2.5) continue; const c = pick([[.42, .54, .24], [.58, .58, .30], [.34, .48, .22]]); for (let i = 0; i < 5; i++) { const a = rnd() * 6.28, X = x + Math.cos(a) * .3, Z = z + Math.sin(a) * .4, h = .8 + rnd() * 1.1, w = .05, u = Math.cos(a) * w, q = Math.sin(a) * w, t = .16 * h; g.face([X - u, -.6, Z - q], [X + u, -.6, Z + q], [X + u * .3 + t * Math.cos(a), -.6 + h, Z + q * .3 + t * Math.sin(a)], [X - u * .3 + t * Math.cos(a), -.6 + h, Z - q * .3 + t * Math.sin(a)], P, c.map(v => v * (.8 + rnd() * .4)), 12.8, 1); } } // reeds
-  for (let k = 0; k < 260; k++) { const z = 250 - rnd() * 540, x = rx(z) + (rnd() < .5 ? -1 : 1) * (5.6 + rnd() * 5); g.bush(x, 0, z, .18 + rnd() * .25, .22 + rnd() * .3, pick([[.52, .62, .30], [.66, .66, .36], [.44, .56, .26]]), 4); }
+  for (let k = 0; k < 260; k++) { const z = 250 - rnd() * 540, x = rx(z) + (rnd() < .5 ? -1 : 1) * (5.6 + rnd() * 5); tuft(g, x, z, .3 + rnd() * .4, pick([[.36, .46, .16], [.52, .50, .22], [.30, .42, .14]]), .06, 6); }
   S.put('stream', rx(60) + 5.4, 2.3, 60, 3.4, .95, 0); g.box(rx(60) + 5.3, 0, 59.9, rx(60) + 5.5, 1.9, 59.98, { t: STEEL });
-  group.add(g.mesh(C.mat), S.mesh());
+  group.add(g.mesh(C.mat), S.mesh()); buildRoad(C, group, { sx, rx, VX, Y });
 
   // ---- fish: dead ones float in the poisoned water; when the water is clean, birds and children come back ----
-  const fg = new T.SphereGeometry(1, 8, 6).scale(.30, .05, .11), dead = new T.InstancedMesh(fg, new T.MeshStandardMaterial({ color: 0xc9ccc4, roughness: .35, metalness: .25 }), 60), FS = [...Array(60)].map((_, i) => ({ z: i < 26 ? BZ - 14 + rnd() * 28 : DUMP + 14 + rnd() * 270, a: rnd() * 1.7 - .85, h: rnd() * 6.28, s: .8 + rnd() * .7 })), M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), A = new T.Vector3(), B = new T.Vector3(); dead.frustumCulled = false; group.add(dead);
+  const fg = new T.SphereGeometry(1, 8, 6).scale(.30, .05, .11), dead = new T.InstancedMesh(fg, new T.MeshStandardMaterial({ color: 0xc9ccc4, roughness: .35, metalness: .25 }), 60), FS = [...Array(60)].map((_, i) => ({ z: i < 26 ? BZ - 14 + rnd() * 28 : DUMP + 14 + rnd() * 190, a: rnd() * 1.7 - .85, h: rnd() * 6.28, s: .8 + rnd() * .7 })), M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), A = new T.Vector3(), B = new T.Vector3(); dead.frustumCulled = false; group.add(dead);
   const fish = time => { FS.forEach((f, i) => { const z = f.z + Math.sin(time * .2 + i) * .6; E.set(0, f.h + Math.sin(time * .3 + i) * .2, Math.sin(time + i) * .1); M.compose(A.set(sx(z) + f.a * 4.8, -.77 + Math.sin(time * 1.1 + i) * .015, z), Q.setFromEuler(E), B.setScalar(f.s)); dead.setMatrixAt(i, M); }); dead.instanceMatrix.needsUpdate = true; };
   const life = new T.Group(); { const q = new Geo(); for (const [z, a] of [[70, .7], [84, -.75], [96, .72], [112, -.7], [150, .74], [40, -.72], [20, .7], [172, -.74]]) { const x = sx(z) + a * 6.2, w = [.96, .96, .94]; q.cyl(x, z, -.7, .0, .02, .02, 4, P, [.12, .12, .12]); q.cyl(x, z, -.05, .3, .10, .20, 7, P, w); q.cyl(x, z, .3, .5, .19, .05, 7, P, w); q.cyl(x + .12, z, .42, .86, .045, .035, 5, P, w); q.box(x + .08, .84, z - .04, x + .2, .94, z + .04, { t: w }); q.box(x + .2, .87, z - .012, x + .38, .90, z + .012, { t: [.9, .66, .14] }); } for (const [z, a] of [[66, .1], [69, -.2], [72, .15], [104, -.1], [107, .2], [140, 0], [143, .25]]) { const x = sx(z) + a * 5; q.box(x - .12, -.8, z - .24, x + .12, -.58, z + .2, { t: [.48, .40, .30] }); q.box(x - .06, -.62, z + .14, x + .06, -.36, z + .28, { t: [.10, .34, .22] }); } life.add(q.mesh(C.mat)); } life.visible = false; group.add(life);
 
   // ---- people ----
   const add = (x, z, h, o) => { const q = person(x + VX, z, h, o); q.y = Y; people.push(q); return q; };
-  add(bx + 11, BZ + 2.6, 2.2, { k: 3, clip: 'talk' }); add(bx + 12.2, BZ + 1.7, -1, { k: 9, clip: 'idle' }); add(WX - 2.6, WZ + .6, -1.2, { k: 5, clip: 'idle' }); add(12.4, 101, -1.4, { k: 10, clip: 'talk' }); add(11.3, 102, 1.8, { k: 2, clip: 'talk' }); add(sx(168) + 13.2, 168, -1.6, { k: 12, clip: 'idle' }); add(sx(130) + 13, 130.6, -1.4, { k: 6, clip: 'talk' }); add(sx(130) + 13.4, 129.4, -.4, { k: 11, clip: 'talk' });
+  add(bx + 11, BZ + 2.6, 2.2, { k: 3, clip: 'talk' }); add(bx + 12.2, BZ + 1.7, -1, { k: 9, clip: 'idle' }); add(WX - 2.6, WZ + .6, -1.2, { k: 5, clip: 'idle' }); add(16.4, 101, -1.4, { k: 10, clip: 'talk' }); add(15.3, 102, 1.8, { k: 2, clip: 'talk' }); add(sx(168) + 13.2, 168, -1.6, { k: 12, clip: 'idle' }); add(sx(130) + 13, 130.6, -1.4, { k: 6, clip: 'talk' }); add(sx(130) + 13.4, 129.4, -.4, { k: 11, clip: 'talk' });
   const kids = [...Array(4)].map((_, i) => Object.assign(add(-8 + i * 1.6, 184 + i % 2 * 2, 0, { kid: 1, clip: i % 2 ? 'run' : 'idle' }), { a: i * 1.6 })), wade = [...Array(4)].map((_, i) => { const z = 150 + i * 3.4; return Object.assign(add(sx(z) + 9.4, z, -1.5, { kid: 1, clip: i % 2 ? 'idle' : 'talk' }), { on: false }); });
   const walk = [[200, -1, 6], [120, 1, 6.2], [40, -1, -5.6]].map(([z, d, o], i) => Object.assign(add(rx(z) + o, z, 0, { clip: 'walk', k: [7, 4, 13][i] }), { zz: z, d, o }));
 
@@ -113,11 +114,11 @@ export function buildValley(C, group) {
 
   const lane = 1.9, north = z => { const h = slope(z); return [rx(z) + lane + VX, z, h > 0 ? h : h + 2 * Math.PI]; }, south = z => [rx(z) - lane + VX, z, slope(z) + Math.PI], line = (a, b, d) => { const l = [], n = Math.ceil(Math.abs(a - b) / 9); for (let i = 0; i <= n; i++) { const z = lerp(a, b, i / n); l.push([+(rx(z) + d + VX).toFixed(1), +z.toFixed(1)]); } return l; };
   v.api = {
-    name: 'הנחל', box: { x0: VX - 150, z0: -290, x1: VX + 150, z1: 290 }, heights: { road: Y, walk: .02, garden: .02 }, limits: [{ x0: VX - 11.5, z0: -262, x1: VX + 11.5, z1: 262 }], onRoad: (x, z) => Math.abs(x - VX - rx(z)) < HW + .3, houses: blocks.map(([x, z, w, d]) => ({ x0: x + VX, z0: z, x1: x + w + VX, z1: z + d })), river: z => sx(z) + VX,
-    start: north(226), north, south, line: (a, b) => line(a, b, a > b ? -1.3 : 1.3), stream, show, block, dump: [PX + VX, PZ], rx: z => rx(z) + VX,
-    stops: { A: north(82).slice(0, 2), B: north(DUMP + 12).slice(0, 2), D: south(140).slice(0, 2) },
+    name: 'הנחל', box: { x0: VX - 150, z0: NORTH, x1: VX + 150, z1: SOUTH }, heights: { road: Y, walk: .02, garden: .02 }, limits: [{ x0: VX - 11.5, z0: NORTH + 25, x1: VX + 11.5, z1: SOUTH - 20 }], onRoad: (x, z) => Math.abs(x - VX - rx(z)) < HW + .3, houses: blocks.map(([x, z, w, d]) => ({ x0: x + VX, z0: z, x1: x + w + VX, z1: z + d })), river: z => sx(z) + VX,
+    start: north(FROM_S), back: south(FROM_N), pace, use: z => (z > 96 && z < 252 ? 'home' : 'open'), slope, rx0: rx, north, south, line: (a, b) => line(a, b, a > b ? -1.3 : 1.3), stream, show, block, dump: [PX + VX, PZ], rx: z => rx(z) + VX,
+    stops: { A: north(BZ + 5).slice(0, 2), B: north(DUMP + 12).slice(0, 2), D: south(140).slice(0, 2) },
     lane: z => [rx(z) + lane + VX, z],
-    spots: { grove: [sx(-128) + VX, 0, -128], fields: [sx(4) + VX, 0, 4], homes: [sx(112) + VX, 0, 112], between: [sx(DUMP) + VX, 0, DUMP], above: [sx(-170) + VX, 0, -170], near: [sx(120) + VX, 0, 120], landfill: [LF[0] + VX, 9, LF[1]], sewage: [SW[0] + VX, 3, SW[1]], scrap: [SC[0] + VX, 4, SC[1]], blocks: [52 + VX, 14, 164], water: [sx(150) + VX, 0, 150], shop: [14 + VX, 4, 100] },
+    spots: { grove: [sx(-128) + VX, 0, -128], fields: [sx(4) + VX, 0, 4], homes: [sx(112) + VX, 0, 112], between: [sx(DUMP) + VX, 0, DUMP], above: [sx(-170) + VX, 0, -170], near: [sx(120) + VX, 0, 120], landfill: [LF[0] + VX, 9, LF[1]], sewage: [SW[0] + VX, 3, SW[1]], scrap: [SC[0] + VX, 4, SC[1]], blocks: [52 + VX, 14, 164], water: [sx(150) + VX, 0, 150], shop: [20 + VX, 4, 100] },
   };
   return v;
 }

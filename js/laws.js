@@ -1,14 +1,14 @@
 // Traffic laws: watches the player's driving and keeps the driving points. Fair by design:
 // first offence of the softer rules is a warning, nothing counts right after the start, after a crash or in reverse.
-import { XS, ZS, HALF } from './city.js?v=994614e';
-import { LAWS as R, TEXT } from './content.js?v=994614e';
+import { XS, ZS, HALF } from './city.js?v=c4c9351';
+import { LAWS as R, TEXT } from './content.js?v=c4c9351';
 const D = [[1, 0], [0, 1], [-1, 0], [0, -1]], near = (l, v) => l.reduce((b, q) => Math.abs(q - v) < Math.abs(b - v) ? q : b);
 const dirOf = h => ((Math.round((Math.PI / 2 - h) / (Math.PI / 2)) % 4) + 4) % 4; // 0 east, 1 south, 2 west, 3 north
 export class Laws {
   constructor(W) { this.W = W; this.pts = R.max; this.log = {}; this.warned = {}; this.leg = 0; this.t = { speed: 0, side: 0, walk: 0 }; this.cool = {}; this.redFor = new Map(); this.on = false; this.time = 0; this.hold = R.grace; this.near = false; this.onNote = () => {}; }
   get road() { return Math.abs(this.W.player.x - XS[7]) < HALF + 2; }
   get sub() { const p = this.W.player, t = p.town && p.town.box; return !!t && !this.road && p.x > t.x0 && p.x < t.x1 && p.z > t.z0 && p.z < t.z1; } // in the suburb: 30, and the grid of the city does not apply
-  get rule() { return this.road ? R.speed.road : this.sub ? R.speed.sub : R.speed.city; }
+  get rule() { return this.road ? R.speed.road : this.sub ? R.speed[this.W.player.town.pace ? this.W.player.town.pace(this.W.player.z) : 'sub'] : R.speed.city; }
   get limit() { return this.rule[0]; }
   // 0 fine, 1 above the sign, 2 above what is tolerated
   get pace() { const v = Math.abs(this.W.player.speed) * 3.6, l = this.rule; return v > l[1] ? 2 : v > l[0] + 1 ? 1 : 0; }

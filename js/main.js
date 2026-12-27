@@ -1,16 +1,16 @@
 // Game loop and the "factory" mission.
-import * as T from '../vendor/three.module.min.js?v=994614e';
-import { createWorld } from './world.js?v=994614e';
-import { buildFactory } from './city.js?v=994614e';
-import { stepWorld } from './step.js?v=994614e';
-import { Rig, ease, tall } from './camera.js?v=994614e';
-import { Laws } from './laws.js?v=994614e';
-import { Sound } from './audio.js?v=994614e';
-import { TEXT, MAX, textOf } from './content.js?v=994614e';
-import { rush } from './mission-rush.js?v=994614e';
-import { drawCert, weakest, faults } from './cert.js?v=994614e';
-import * as mats from './materials.js?v=994614e';
-import { $, show, wait, input, bindInput, drawBase, route, minimap, bigMap, call, press, arrival, notebook, fileBoxes, chooseSite, pickReasons, pickFollow, pickCare, tip, goal, el, stepName } from './ui.js?v=994614e';
+import * as T from '../vendor/three.module.min.js?v=c4c9351';
+import { createWorld } from './world.js?v=c4c9351';
+import { buildFactory } from './city.js?v=c4c9351';
+import { stepWorld } from './step.js?v=c4c9351';
+import { Rig, ease, tall } from './camera.js?v=c4c9351';
+import { Laws } from './laws.js?v=c4c9351';
+import { Sound } from './audio.js?v=c4c9351';
+import { TEXT, MAX, textOf } from './content.js?v=c4c9351';
+import { rush } from './mission-rush.js?v=c4c9351';
+import { drawCert, weakest, faults } from './cert.js?v=c4c9351';
+import * as mats from './materials.js?v=c4c9351';
+import { $, show, wait, input, bindInput, drawBase, route, minimap, bigMap, call, press, arrival, notebook, fileBoxes, chooseSite, pickReasons, pickFollow, pickCare, tip, goal, el, stepName } from './ui.js?v=c4c9351';
 
 const KEY = 'city-edge-2', U = TEXT.ui, KS = ['A', 'B', 'C', 'D'], fill = t => t.replaceAll('{name}', G.name);
 let M = null; // the running mission: where its stops are, what the HUD says, how it runs
@@ -65,7 +65,7 @@ export function update(dt) {
   if (beam.visible) beam.material.opacity = (.55 + Math.sin(time * 4) * .14) * Math.max(0, Math.min(1, (Math.hypot(c.x - beam.position.x, c.z - beam.position.z) - 9) / 16)); // fades as we drive in
   if (driving && !input.freeze && input.brake && Math.abs(P.speed) < .2) { held += dt; if (held > 1.2) { held = -30; if (document.body.classList.contains('keys')) tip(U.revTip, 2600); } } else if (!input.brake) held = Math.max(0, held);
   hudT -= dt; if (driving && hudT <= 0) { hudT = .066; hudStep(); } drawRibbon(driving ? path : null, time);
-  if (driving && !input.freeze && G.target) { const s = M.stop(G.target), d = Math.hypot(P.x - s[0], P.z - s[1]); laws.near = d < 38 && !(M.quiet && M.quiet(G.target)); if (d < 70 && G.slow !== G.target && !(M.quiet && M.quiet(G.target))) { G.slow = G.target; tip(U.slow, 4600); } for (const k of M.keys) if (G.pts[k] === null && G.arrive && M.here(k)) { G.arrive(k); break; } } else laws.near = false;
+  if (driving && !input.freeze && G.target) { const s = M.stop(G.target), d = Math.hypot(P.x - s[0], P.z - s[1]); laws.near = d < 38 && !(M.quiet && M.quiet(G.target)); if (d < 70 && G.slow !== G.target && !(M.quiet && M.quiet(G.target))) { G.slow = G.target; tip(U.slow, 4600); } for (const k of M.order ? [G.target] : M.keys) if (G.pts[k] === null && G.arrive && M.here(k)) { G.arrive(k); break; } } else laws.near = false;
 }
 function hudStep() {
   $('#speed b').textContent = Math.round(Math.abs(P.speed) * 3.6); $('#limit').textContent = laws.limit; $('#road').className = laws.on ? 'p' + laws.pace : '';
@@ -73,7 +73,7 @@ function hudStep() {
   const t = G.target; path = t ? M.path(t) : null; if (path) { const l = path.reduce((s, p, i) => i ? s + Math.hypot(p[0] - path[i - 1][0], p[1] - path[i - 1][1]) : 0, 0); goal(U.goal.replace('{plot}', M.name(t)).replace('{m}', Math.max(0, Math.round(l / 10) * 10)), M.goal(t)); } M.tick && M.tick();
   minimap(P, G.stage === 'done' || !M ? [] : marks(), path); zone(); drawLost();
 }
-let zc = null; function zone() { let u = null; for (const z of W.city.zones) if (P.x > z.x0 - 7 && P.x < z.x1 + 7 && P.z > z.z0 - 7 && P.z < z.z1 + 7) { const s = Math.sin(P.h), c = Math.cos(P.h), rx = P.x - c * 5, rz = P.z + s * 5; if (rx > z.x0 - 7 && rx < z.x1 + 7 && rz > z.z0 - 7 && rz < z.z1 + 7) { u = z.use; break; } u = u || z.use; } if (P.x > 424) u = 'open'; if (P.x < -440) u = 'tour'; if (!u && P.z < -318) u = 'open'; /* the fields between the city and the suburb */ if (u && u !== zc) { zc = u; const [n, c] = TEXT.uses[u]; const e = $('#use'); e.textContent = n; e.style.setProperty('--u', c); } }
+let zc = null; function zone() { let u = null; for (const z of W.city.zones) if (P.x > z.x0 - 7 && P.x < z.x1 + 7 && P.z > z.z0 - 7 && P.z < z.z1 + 7) { const s = Math.sin(P.h), c = Math.cos(P.h), rx = P.x - c * 5, rz = P.z + s * 5; if (rx > z.x0 - 7 && rx < z.x1 + 7 && rz > z.z0 - 7 && rz < z.z1 + 7) { u = z.use; break; } u = u || z.use; } if (P.x > 424) u = P.town && P.town.use ? P.town.use(P.z) : 'open'; if (P.x < -440) u = 'tour'; if (!u && P.z < -318) u = 'open'; /* the fields between the city and the suburb */ if (u && u !== zc) { zc = u; const [n, c] = TEXT.uses[u]; const e = $('#use'); e.textContent = n; e.style.setProperty('--u', c); } }
 function loop(t) { if (!running) return; requestAnimationFrame(loop); const raw = Math.max(0, t - last) / 1000 || .016; /* time never runs backwards after a pause */ last = t; update(Math.min(.05, raw) * (W.crash.slow || 1)); W.render();
   if (raw < .5) { frames++; ft += raw; if (ft > 2.5) { const f = frames / ft; frames = ft = 0; low = f < 27 ? low + 1 : 0; if (fps) fps.textContent = `${Math.round(f)} fps, רמה ${W.tier}`; if (low >= 2) { low = 0; degrade(); } } } }
 let fps = null;
@@ -208,7 +208,7 @@ async function begin() {
   sound.start(); show($('#title'), false);
   if (G.mission !== 'factory') {
     const f = show($('#fade')); f.classList.add('on');
-    try { const id = G.mission, [own, late] = await Promise.all([import('./veh-own.js?v=994614e'), id === 'wave' ? import('./mission-wave.js?v=994614e') : id === 'chase' ? import('./mission-chase.js?v=994614e') : null]); own.swap(W, id === 'wave' ? own.pickup() : own.family(id === 'chase')); sound.motor = W.car.motor; if (id !== 'wave') W.car.passenger.visible = true; M = late ? late[id](kit) : rush(kit); }
+    try { const id = G.mission, [own, late] = await Promise.all([import('./veh-own.js?v=c4c9351'), id === 'wave' ? import('./mission-wave.js?v=c4c9351') : id === 'chase' ? import('./mission-chase.js?v=c4c9351') : null]); own.swap(W, id === 'wave' ? own.pickup() : own.family(id === 'chase')); sound.motor = W.car.motor; if (id !== 'wave') W.car.passenger.visible = true; M = late ? late[id](kit) : rush(kit); }
     catch (e) { console.error(e); f.classList.remove('on'); show(f, false); show($('#title')); st0(U.noNet); return; }
   } else M = factory;
   save(); M.run();
