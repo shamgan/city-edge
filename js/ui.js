@@ -1,6 +1,6 @@
 // Interface: controls, minimap, dialogs, tablet.
-import { TEXT } from './content.js?v=a62be14';
-import { XS, ZS, PLOTS, HALF } from './city.js?v=a62be14';
+import { TEXT } from './content.js?v=970881a';
+import { XS, ZS, PLOTS, HALF } from './city.js?v=970881a';
 export const $ = s => document.querySelector(s);
 const show = (e, v = true) => { e.hidden = !v; return e; };
 export const wait = ms => new Promise(r => setTimeout(r, ms));

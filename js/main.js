@@ -1,16 +1,16 @@
 // Game loop and the "factory" mission.
-import * as T from '../vendor/three.module.min.js?v=a62be14';
-import { createWorld } from './world.js?v=a62be14';
-import { buildFactory } from './city.js?v=a62be14';
-import { stepWorld } from './step.js?v=a62be14';
-import { Rig, ease, tall } from './camera.js?v=a62be14';
-import { Laws } from './laws.js?v=a62be14';
-import { Sound } from './audio.js?v=a62be14';
-import { TEXT, MAX, textOf } from './content.js?v=a62be14';
-import { rush } from './mission-rush.js?v=a62be14';
-import { drawCert, weakest, faults } from './cert.js?v=a62be14';
-import * as mats from './materials.js?v=a62be14';
-import { $, show, wait, input, bindInput, drawBase, route, minimap, bigMap, call, press, arrival, notebook, fileBoxes, chooseSite, pickReasons, pickFollow, pickCare, tip, goal, el } from './ui.js?v=a62be14';
+import * as T from '../vendor/three.module.min.js?v=970881a';
+import { createWorld } from './world.js?v=970881a';
+import { buildFactory } from './city.js?v=970881a';
+import { stepWorld } from './step.js?v=970881a';
+import { Rig, ease, tall } from './camera.js?v=970881a';
+import { Laws } from './laws.js?v=970881a';
+import { Sound } from './audio.js?v=970881a';
+import { TEXT, MAX, textOf } from './content.js?v=970881a';
+import { rush } from './mission-rush.js?v=970881a';
+import { drawCert, weakest, faults } from './cert.js?v=970881a';
+import * as mats from './materials.js?v=970881a';
+import { $, show, wait, input, bindInput, drawBase, route, minimap, bigMap, call, press, arrival, notebook, fileBoxes, chooseSite, pickReasons, pickFollow, pickCare, tip, goal, el } from './ui.js?v=970881a';
 
 const KEY = 'city-edge-2', U = TEXT.ui, KS = ['A', 'B', 'C', 'D'], fill = t => t.replaceAll('{name}', G.name);
 let M = null; // the running mission: where its stops are, what the HUD says, how it runs
@@ -42,7 +42,7 @@ export function update(dt) {
   emitT -= dt; if (emitT <= 0) { emitT = .11; if (factoryOn) { const f = W.factory.position; for (const [x, z, h] of CH) W.smoke.emit(f.x + x, h + 1, f.z + z, 1.5 + Math.random(), 3.4 + Math.random(), Math.random() - .5, 3, 26 + Math.random() * 8, 11, .40); } if (flare > 0) W.flare.emit(flareAt[0] + 14, 38, flareAt[1] - 20, 2 + Math.random(), 2.6 + Math.random() * 1.6, Math.random() * 2 - 1, 4, 40 + Math.random() * 12, 15, .6); } flare = Math.max(0, flare - dt);
   cam.step(dt, time); const c = cam.p; const shore = Math.max(0, 1 - Math.max(0, c.x + 470) / 110);
   sound.car({ v: P.speed, thr: driving && !input.freeze ? input.gas : 0, skid: driving ? Math.min(1, +P.skid || 0) : 0, scrape: W.crash.scrape || 0, shore, live: driving, off: !P.onRoad() });
-  if (driving) W.focus(P.x + Math.sin(P.h) * 38, P.z + Math.cos(P.h) * 38); else W.focus(cam.l.x, cam.l.z, Math.max(95, Math.min(250, c.distanceTo(cam.l) * 1.1)));
+  if (driving) W.focus(P.x + Math.sin(P.h + cam.yaw) * 38, P.z + Math.cos(P.h + cam.yaw) * 38); else W.focus(cam.l.x, cam.l.z, Math.max(95, Math.min(250, c.distanceTo(cam.l) * 1.1)));
   if (beam.visible) beam.material.opacity = (.55 + Math.sin(time * 4) * .14) * Math.max(0, Math.min(1, (Math.hypot(c.x - beam.position.x, c.z - beam.position.z) - 9) / 16)); // fades as we drive in
   if (driving && !input.freeze && input.brake && Math.abs(P.speed) < .2) { held += dt; if (held > 1.2) { held = -30; if (document.body.classList.contains('keys')) tip(U.revTip, 2600); } } else if (!input.brake) held = Math.max(0, held);
   hudT -= dt; if (driving && hudT <= 0) { hudT = .066; hudStep(); } drawRibbon(driving ? path : null, time);
@@ -94,7 +94,7 @@ async function survey(k) {
   await cam.behind(1500); fileBoxes(done(), true);
 }
 // one drive to the next stop; resolves with the stop that was reached
-async function leg(first) { drive(); if (first) { tip(document.body.classList.contains('keys') ? U.keys : U.steer, 5200); setTimeout(() => { if (!input.freeze) tip(U.lawTip, 6000); }, 5400); } laws.begin(); return new Promise(r => { G.arrive = q => { G.arrive = null; r(q); }; }); }
+async function leg(first) { drive(); if (first) { tip(document.body.classList.contains('keys') ? U.keys : U.steer, 6400); setTimeout(() => { if (!input.freeze) tip(U.lawTip, 6000); }, 6600); } laws.begin(); return new Promise(r => { G.arrive = q => { G.arrive = null; r(q); }; }); }
 async function surveys() {
   nextTarget(); let n = done(); while (G.target) { const k = await leg(!n++); await survey(k); nextTarget(); }
 }
@@ -161,6 +161,9 @@ async function boot() {
   P = W.player; cam = new Rig(W); laws = new Laws(W); guides(); drawBase(W.city.zones, W.city.suburb ? W.city.suburb.roads : []); if (W.city.limits) P.limits = W.city.limits; if (W.city.suburb) P.town = W.city.suburb; $('#file span').textContent = U.file; fileBoxes(0);
   { ghost = buildFactory(W.mat); mats.ghost(ghost); ghost.castShadow = false; ghost.visible = false; ghost.renderOrder = 4; W.scene.add(ghost); }
   release = bindInput(() => { if (cam.mode === 'chase' && time - horn > .3) { horn = time; sound.horn(); } });
+  { const v = $('#view'); let id = null, x = 0, y = 0; const end = e => { if (e.pointerId === id) { id = null; cam.held = false; } }; // look around with a finger or the mouse
+    v.addEventListener('pointerdown', e => { if (id !== null || cam.mode !== 'chase' || input.freeze) return; id = e.pointerId; x = e.clientX; y = e.clientY; v.setPointerCapture(id); cam.held = true; });
+    v.addEventListener('pointermove', e => { if (e.pointerId !== id) return; const k = 3.2 / Math.max(420, Math.min(1100, innerWidth)); cam.drag((e.clientX - x) * k, (e.clientY - y) * k * .8); x = e.clientX; y = e.clientY; }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) v.addEventListener(n, end); }
   laws.onNote = (t, kind) => { tip(t, 3200, kind); if (G.stage !== 'done') save(); if (kind === 'bad') { sound.whistle(); const e = $('#pts'); e.classList.remove('p'); void e.offsetWidth; e.classList.add('p'); } };
   if (W.people) W.people.onScare = () => laws.people();
   W.crash.onImpact = e => { if (cam.mode === 'title') return; const c = Math.cos(cam.ch), s = Math.sin(cam.ch), pan = Math.max(-1, Math.min(1, -((e.x - P.x) * c - (e.z - P.z) * s) / 3)); sound.crash(e.v, e.kind, pan * .5); if (e.v > 4 && navigator.vibrate) { try { navigator.vibrate(Math.min(140, e.v * 9)); } catch (x) { /* not allowed here */ } } laws.impact(e); };

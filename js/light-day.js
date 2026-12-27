@@ -1,7 +1,7 @@
 // The hour of the day: afternoon (mission 1), morning (the sun in the east), and the way of the sun between them; smog over the centre.
-import * as T from '../vendor/three.module.min.js?v=a62be14';
-import { SUN } from './materials.js?v=a62be14';
-import { look, PM, AM, bake } from './light-look.js?v=a62be14';
+import * as T from '../vendor/three.module.min.js?v=970881a';
+import { SUN } from './materials.js?v=970881a';
+import { look, PM, AM, bake } from './light-look.js?v=970881a';
 
 const LAT = 32.1 * Math.PI / 180, sL = Math.sin(LAT), cL = Math.cos(LAT), PS = SUN.clone(), AS = new T.Vector3(-SUN.x, SUN.y, SUN.z);
 // The day whose sun stands at PS in the afternoon (about 15:00 on a day in October) has it at AS in the morning; between them it crosses the south at 50 degrees.
