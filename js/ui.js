@@ -1,6 +1,6 @@
 // Interface: controls, minimap, dialogs, tablet.
-import { TEXT } from './content.js?v=8372e1a';
-import { XS, ZS, PLOTS, HALF } from './city.js?v=8372e1a';
+import { TEXT } from './content.js?v=e6f0ddb';
+import { XS, ZS, PLOTS, HALF } from './city.js?v=e6f0ddb';
 export const $ = s => document.querySelector(s);
 const show = (e, v = true) => { e.hidden = !v; return e; };
 export const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -54,7 +54,8 @@ export { face };
 export async function call(who, name, lines) { const c = show($('#call')); c.querySelector('.face').innerHTML = face(who); c.querySelector('b').textContent = name; const p = c.querySelector('p'), b = c.querySelector('.go'); for (const l of lines) { p.textContent = l; await press(b); } show(c, false); }
 export const press = b => new Promise(r => { const t = performance.now(); b.onclick = () => { if (performance.now() - t > 260) r(); }; /* the second half of a double click does not skip a line */ b.focus({ preventScroll: true }); });
 // the car has stopped at a plot: what are we about to check, and why
-export async function arrival(t, title = TEXT.ui.arrived.replace('{plot}', t.name)) { const c = show($('#arrive')); c.querySelector('h2').textContent = title; c.querySelector('p').textContent = t.arrive; const b = c.querySelector('.go'); b.textContent = TEXT.ui.up; await press(b); show(c, false); }
+export const stepName = (t, n) => { $('#ask b').textContent = TEXT.ui.step.replace('{name}', t.name).replace('{n}', n).replace('{what}', TEXT.ui.steps[n - 1]); };
+export async function arrival(t, title = TEXT.ui.arrived.replace('{plot}', t.name), clue = TEXT.clueFor) { const c = show($('#arrive')), S = TEXT.ui.steps; c.querySelector('h2').textContent = title; c.querySelector('p').textContent = t.arrive; c.querySelector('ol').replaceChildren(...[t.todo, TEXT.ui.step2, clue].map((x, i) => el('li', {}, el('b', { textContent: S[i] }), el('span', { textContent: x })))); const b = c.querySelector('.go'); b.textContent = TEXT.ui.up; await press(b); show(c, false); }
 // the notebook page of one plot fills up, row by row
 export async function notebook(k, done, fresh, onRow) { const t = TEXT.plots[k], p = show($('#note')), U = TEXT.ui; const q = el('div', { className: 'q' }); q.innerHTML = face(t.who[2]); q.append(el('div', {}, el('b', { textContent: `${t.who[0]}, ${t.who[1]}` }), el('p', { textContent: t.says }))); if (t.extra) q.append(el('p', { className: 'ex', textContent: t.extra })); const dl = el('dl'); const rows = t.cells.map(([v], i) => { const d = el('div', {}, el('dt', { textContent: TEXT.rows[i] }), el('dd', { textContent: v })); if (i === t.found) { d.className = 'fd'; d.append(el('small', { textContent: U.found })); } dl.append(d); return d; }); const go = el('button', { className: 'go', textContent: fresh && done === 4 ? U.decide : U.back }); p.replaceChildren(el('h2', { textContent: U.fileTitle.replace('{plot}', t.name) }), q, dl, el('div', { className: 'ft' }, go, el('span', { textContent: U.checked.replace('{n}', done) }))); if (fresh) { await wait(500); for (const r of rows) { r.classList.add('in'); onRow && onRow(); await wait(330); } } else rows.forEach(r => r.classList.add('in')); await press(go); show(p, false); }
 export function fileBoxes(n, pop) { const f = [...document.querySelectorAll('#file i')]; f.forEach((e, i) => { e.classList.toggle('f', i < n); if (pop && i === n - 1) { e.classList.remove('p'); void e.offsetWidth; e.classList.add('p'); } }); $('#file').setAttribute('aria-label', `${TEXT.ui.file}: ${TEXT.ui.checked.replace('{n}', n)}`); }

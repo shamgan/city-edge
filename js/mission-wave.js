@@ -1,21 +1,21 @@
 // Mission 3, "הגל": from a village to the big city. See why people leave, where they live, what they live on and what gives way; choose two investments.
 // Words: content-wave.js. Places: wave-world.js, built only when this mission is chosen. Loaded by main.js on demand.
-import { WAVE as R, WAVE_MAX as X } from './content-wave.js?v=8372e1a';
-import { wait, el, call, press, drawPlace, usePlace } from './ui.js?v=8372e1a';
-import { ease, tall } from './camera.js?v=8372e1a';
-import { KS, fly, tools } from './mission-kit.js?v=8372e1a';
-import { buildWave } from './wave-world.js?v=8372e1a';
+import { WAVE as R, WAVE_MAX as X } from './content-wave.js?v=e6f0ddb';
+import { wait, el, call, press, drawPlace, usePlace } from './ui.js?v=e6f0ddb';
+import { ease, tall } from './camera.js?v=e6f0ddb';
+import { KS, fly, tools } from './mission-kit.js?v=e6f0ddb';
+import { buildWave } from './wave-world.js?v=e6f0ddb';
 
 const EX = 410, LANE = 406.8, HOME = () => new Date().getFullYear();
 
 export function wave(K) {
   const { W, P, cam, G, sound } = K, { extra, cut, fade, note, chips, arrive, board, look, reveal, risk, result, ending } = tools(K, R, X);
-  let V = null, at = null; // the places, and the one that is shown: 'village' | 'city'
+  let V = null, at = null, out = false; // out = on the way from the field to the main road // the places, and the one that is shown: 'village' | 'city'
 
   // ---- where things are ----
-  const stop = k => (k === 'A' ? (V ? V.village.stop : [0, 0]) : k === 'B' ? V.hood.stop : k === 'C' ? V.market.stop : V.power.stop);
+  const stop = k => (k === 'A' ? (V ? V.village.stop : [0, 0]) : k === 'B' ? (out ? V.village.exit.stop : V.hood.stop) : k === 'C' ? V.market.stop : V.power.stop);
   const here = k => { const s = stop(k); return Math.hypot(P.x - s[0], P.z - s[1]) < 8.5; };
-  const path = k => { const s = stop(k); return k === 'A' ? cut([...V.village.path.slice(0, -1), [s[0], V.village.path[V.village.path.length - 1][1]]]) : [[EX, P.z], [EX, s[1]]]; };
+  const path = k => { const s = stop(k); return k === 'A' ? cut([...V.village.path.slice(0, -1), [s[0], V.village.path[V.village.path.length - 1][1]]]) : k === 'B' && out ? cut(V.village.exit.path) : k === 'D' && P.x < EX - 9 ? cut([[P.x < 60 ? P.x : 60, -60], [EX, -60], [EX, s[1]]]) : [[EX, P.z], [EX, s[1]]]; };
   const V2 = v => (tall() && v.viewTall ? v.viewTall : v.view), shot = v => { const q = V2(v); return [q.from, q.to, q.fov]; }, over = () => (tall() ? [[668, 90, 128], [476, -34, 110], 60] : [[626, 52, 120], [474, -18, 110], 55]); // the neighbourhood in front, the centre behind it
   const wide = () => { const q = tall() ? V.overTall : V.over; return [q.from, q.to, q.fov]; }; // the whole city
   const view = { A: () => (tall() ? [[2703, 38, -118], [2645, -7, -46], 60] : [[2698, 27, -103], [2632, -1, -32], 54]), /* close enough to see the people work */ B: () => shot(V.hood), C: () => shot(V.market), D: () => shot(V.power) };
@@ -29,6 +29,7 @@ export function wave(K) {
   async function load() { if (V) return; V = await buildWave(W); for (const z of V.zones || []) K.zone(z); drawPlace(V.village); }
   async function village() { at = 'village'; V.show('village'); await W.setSun('am'); usePlace(1); P.town = { ...V.village, far: 1 }; P.limits = V.village.limits; }
   const south = z => { W.traffic.rush.clear(LANE, z - 40, 46); P.place(LANE, z, 0); };
+  const FAR = -430, centre = () => { W.traffic.rush.clear(66, -56.8, 40); P.place(66, -56.8, Math.PI / 2); }; // the long way into the city; the street in the lit centre
   async function city(evening) { at = 'city'; V.show('city'); usePlace(0); P.town = W.city.suburb; P.limits = W.city.limits; await W.setSun(evening ? 'pm' : 'am'); W.cut([]); await W.evening(evening ? 1 : 0); if (evening && !doors) doors = await W.addLamps(porch()); }
 
   // ---- what the student does before each question ----
@@ -75,14 +76,14 @@ export function wave(K) {
   async function run() {
     K.stop(); K.hud(false); const n = K.done(), first = !n;
     if (G.stage === 'survey') {
-      await fade(n > 2 ? '18:40' : n ? '09:50' : '06:10', null, first ? R.place : R.stops[KS[n]].name, async () => { await load(); V.hood.grow(1); if (first) { await village(); V.village.workers(30); V.village.tractor(0); P.place(...V.village.start); const s = Math.sin(P.h), c = Math.cos(P.h), x = P.x + s * 1.9 - c * 1.75, z = P.z + c * 1.9 + s * 1.75; V.village.nila([x, z, Math.atan2(P.x + s * 6.6 - c * 4 - x, P.z + c * 6.6 + s * 4 - z)]); await cam.flyTo([P.x + s * 6.6 - c * 4, 1.9, P.z + c * 6.6 + s * 4], [P.x - s * 2, tall() ? 1.5 : innerHeight < 480 ? -.4 : .9, P.z - c * 2], 10, tall() ? 66 : 48); } else { await city(n > 2); south(n === 1 ? V.hood.stop[1] - 150 : n === 2 ? V.hood.stop[1] : V.power.stop[1] - 150); await cam.behind(10); } });
+      await fade(n > 2 ? '18:40' : n ? '09:50' : '06:10', null, first ? R.place : R.stops[KS[n]].name, async () => { await load(); V.hood.grow(1); if (first) { await village(); V.village.workers(30); V.village.tractor(0); P.place(...V.village.start); const s = Math.sin(P.h), c = Math.cos(P.h), x = P.x + s * 1.9 - c * 1.75, z = P.z + c * 1.9 + s * 1.75; V.village.nila([x, z, Math.atan2(P.x + s * 6.6 - c * 4 - x, P.z + c * 6.6 + s * 4 - z)]); await cam.flyTo([P.x + s * 6.6 - c * 4, 1.9, P.z + c * 6.6 + s * 4], [P.x - s * 2, tall() ? 1.5 : innerHeight < 480 ? -.4 : .9, P.z - c * 2], 10, tall() ? 66 : 48); } else { await city(n > 2); n > 2 ? centre() : south(n === 1 ? FAR : V.hood.stop[1]); await cam.behind(10); } });
       if (first) { await call('nila', R.passenger, R.intro.map(K.fill)); V.village.nila(null); W.car.passenger.visible = true; await cam.behind(1300); } else W.car.passenger.visible = true;
       for (const [i, k] of KS.entries()) { if (G.pts[k] !== null) continue;
-        if (k === 'B' && n < 1) await fade('06:40', '09:50', R.trip, async () => { await city(false); south(V.hood.stop[1] - 150); await cam.behind(10); }); else if (k === 'C' && n < 2) await cam.behind(1500); else if (k === 'D' && n < 3) await fade('10:20', '18:40', R.jump, async () => { await city(true); south(V.power.stop[1] - 150); await cam.behind(10); });
+        if (k === 'B' && n < 1) { await cam.behind(1500); out = true; K.setTarget(k); await K.leg(); K.stop(); K.setTarget(null); K.hud(false); out = false; await fade('06:40', '09:50', R.trip, async () => { await city(false); south(FAR); await cam.behind(10); }); } else if (k === 'C' && n < 2) await cam.behind(1500); else if (k === 'D' && n < 3) await fade('10:20', '18:40', R.jump, async () => { await city(true); centre(); await cam.behind(10); });
         K.setTarget(k); await K.leg(!i); await arrive(k); await look(k, { view, act, spots, open: q => { if (q === 'B') V.hood.grow(0); } }); }
       G.stage = 'follow'; K.save();
     } else await fade('19:10', null, R.stops.D.name, async () => { await load(); V.hood.grow(1); await city(true); W.cut(dark()); if (G.stage === 'end') await build(R.best, true); else await cam.flyTo(...fly(view.D(), 10)); });
     await ending('chief', { graph, build, built: () => {}, last: () => { cam.flyTo(...fly(view.B(), 4200)); }, leave: () => { south(-60); } });
   }
-  return { stages: ['follow', 'why', 'site'], risk, keys: KS, order: true, unseen: k => (at === 'village') !== (k === 'A'), noMap: () => at === 'village', step: (dt, t) => V && V.step(dt, t), stop, here, path, run, notes: () => note(null), name: k => R.stops[k].at || R.stops[k].name, short: k => R.stops[k].name, goal: k => R.stops[k].goal, photo: () => V.photo };
+  return { stages: ['follow', 'why', 'site'], risk, keys: KS, order: true, unseen: k => (at === 'village') !== (k === 'A' || out), noMap: () => at === 'village', step: (dt, t) => V && V.step(dt, t), stop, here, path, run, notes: () => note(null), name: k => (out && k === 'B' ? R.exit[0] : R.stops[k].at || R.stops[k].name), short: k => R.stops[k].name, goal: k => (out && k === 'B' ? R.exit[1] : R.stops[k].goal), quiet: k => out && k === 'B', photo: () => V.photo };
 }

@@ -1,6 +1,6 @@
 // Geometry collector: every shape gets a texture layer, a tint and metric uv (12.8 m per tile), and one block becomes one mesh.
-import * as T from '../vendor/three.module.min.js?v=8372e1a';
-import { L } from './materials.js?v=8372e1a';
+import * as T from '../vendor/three.module.min.js?v=e6f0ddb';
+import { L } from './materials.js?v=e6f0ddb';
 
 export class Geo {
   constructor() { this.p = []; this.n = []; this.u = []; this.l = []; this.c = []; this.i = []; }

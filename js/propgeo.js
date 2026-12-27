@@ -1,6 +1,6 @@
 // Shapes of loose street objects. Local space: standing on y=0, front towards +z. (owner: city agent)
-import { L } from './materials.js?v=8372e1a';
-import { Geo } from './city-geo.js?v=8372e1a';
+import { L } from './materials.js?v=e6f0ddb';
+import { Geo } from './city-geo.js?v=e6f0ddb';
 const DK = [.16, .17, .18], WOOD = [.55, .34, .2], POLE = [.24, .28, .29], ZINC = [.60, .62, .63], WHITE = [.95, .95, .93], RED = [.80, .07, .06], BLACK = [.05, .05, .05], BLUE = [.05, .22, .55];
 const P = L.plain;
 // upright plates facing +z at depth z

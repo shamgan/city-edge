@@ -1,16 +1,16 @@
 // Game loop and the "factory" mission.
-import * as T from '../vendor/three.module.min.js?v=8372e1a';
-import { createWorld } from './world.js?v=8372e1a';
-import { buildFactory } from './city.js?v=8372e1a';
-import { stepWorld } from './step.js?v=8372e1a';
-import { Rig, ease, tall } from './camera.js?v=8372e1a';
-import { Laws } from './laws.js?v=8372e1a';
-import { Sound } from './audio.js?v=8372e1a';
-import { TEXT, MAX, textOf } from './content.js?v=8372e1a';
-import { rush } from './mission-rush.js?v=8372e1a';
-import { drawCert, weakest, faults } from './cert.js?v=8372e1a';
-import * as mats from './materials.js?v=8372e1a';
-import { $, show, wait, input, bindInput, drawBase, route, minimap, bigMap, call, press, arrival, notebook, fileBoxes, chooseSite, pickReasons, pickFollow, pickCare, tip, goal, el } from './ui.js?v=8372e1a';
+import * as T from '../vendor/three.module.min.js?v=e6f0ddb';
+import { createWorld } from './world.js?v=e6f0ddb';
+import { buildFactory } from './city.js?v=e6f0ddb';
+import { stepWorld } from './step.js?v=e6f0ddb';
+import { Rig, ease, tall } from './camera.js?v=e6f0ddb';
+import { Laws } from './laws.js?v=e6f0ddb';
+import { Sound } from './audio.js?v=e6f0ddb';
+import { TEXT, MAX, textOf } from './content.js?v=e6f0ddb';
+import { rush } from './mission-rush.js?v=e6f0ddb';
+import { drawCert, weakest, faults } from './cert.js?v=e6f0ddb';
+import * as mats from './materials.js?v=e6f0ddb';
+import { $, show, wait, input, bindInput, drawBase, route, minimap, bigMap, call, press, arrival, notebook, fileBoxes, chooseSite, pickReasons, pickFollow, pickCare, tip, goal, el, stepName } from './ui.js?v=e6f0ddb';
 
 const KEY = 'city-edge-2', U = TEXT.ui, KS = ['A', 'B', 'C', 'D'], fill = t => t.replaceAll('{name}', G.name);
 let M = null; // the running mission: where its stops are, what the HUD says, how it runs
@@ -42,6 +42,7 @@ function restart(name = G.name, mission = G.mission) { store.set(KEY, null); sto
 let beam, ribbon; const RN = 26;
 function guides() {
   const c = document.createElement('canvas'); c.width = 8; c.height = 128; const g = c.getContext('2d'), q = g.createLinearGradient(0, 0, 0, 128); q.addColorStop(0, 'rgba(255,255,255,0)'); q.addColorStop(.55, 'rgba(255,255,255,.28)'); q.addColorStop(1, 'rgba(255,255,255,.95)'); g.fillStyle = q; g.fillRect(0, 0, 8, 128); beam = new T.Mesh(new T.CylinderGeometry(5.4, 5.4, 17, 40, 1, true).translate(0, 8.5, 0), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), color: 0xff5b3a, transparent: true, opacity: .7, side: T.DoubleSide, depthWrite: false, toneMapped: false, fog: false })); beam.renderOrder = 6; beam.visible = false; W.scene.add(beam);
+  { const k = document.createElement('canvas'); k.width = 384; k.height = 112; const x = k.getContext('2d'); x.fillStyle = '#ff5b3a'; x.beginPath(); x.roundRect(4, 4, 376, 84, 20); x.fill(); x.beginPath(); x.moveTo(168, 86); x.lineTo(216, 86); x.lineTo(192, 110); x.fill(); x.fillStyle = '#fff'; x.font = '700 58px Rubik, Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(U.here, 192, 49); const q = new T.CanvasTexture(k); q.colorSpace = T.SRGBColorSpace; const s = new T.Sprite(new T.SpriteMaterial({ map: q, transparent: true, depthWrite: false, toneMapped: false, fog: false })); s.scale.set(7.2, 2.1, 1); s.position.y = 4; s.renderOrder = 7; beam.add(s); }
   const a = document.createElement('canvas'); a.width = 64; a.height = 64; const h = a.getContext('2d'); h.fillStyle = '#fff'; h.beginPath(); h.moveTo(32, 6); h.lineTo(60, 34); h.lineTo(60, 54); h.lineTo(32, 28); h.lineTo(4, 54); h.lineTo(4, 34); h.fill(); const t = new T.CanvasTexture(a); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(new Float32Array(RN * 12), 3)); geo.setAttribute('uv', new T.BufferAttribute(new Float32Array(RN * 8), 2)); geo.setIndex([].concat(...Array.from({ length: RN }, (_, i) => [i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3]))); ribbon = new T.Mesh(geo, new T.MeshBasicMaterial({ map: t, color: 0xff6a45, transparent: true, opacity: .9, side: T.DoubleSide, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -9 })); ribbon.frustumCulled = false; ribbon.renderOrder = 2; W.scene.add(ribbon);
 }
 const LANE = 3.2;
@@ -64,7 +65,7 @@ export function update(dt) {
   if (beam.visible) beam.material.opacity = (.55 + Math.sin(time * 4) * .14) * Math.max(0, Math.min(1, (Math.hypot(c.x - beam.position.x, c.z - beam.position.z) - 9) / 16)); // fades as we drive in
   if (driving && !input.freeze && input.brake && Math.abs(P.speed) < .2) { held += dt; if (held > 1.2) { held = -30; if (document.body.classList.contains('keys')) tip(U.revTip, 2600); } } else if (!input.brake) held = Math.max(0, held);
   hudT -= dt; if (driving && hudT <= 0) { hudT = .066; hudStep(); } drawRibbon(driving ? path : null, time);
-  if (driving && !input.freeze && G.target) { const s = M.stop(G.target), d = Math.hypot(P.x - s[0], P.z - s[1]); laws.near = d < 38; if (d < 60 && !done() && !G.slow) { G.slow = 1; tip(U.slow, 4000); } for (const k of M.keys) if (G.pts[k] === null && G.arrive && M.here(k)) { G.arrive(k); break; } } else laws.near = false;
+  if (driving && !input.freeze && G.target) { const s = M.stop(G.target), d = Math.hypot(P.x - s[0], P.z - s[1]); laws.near = d < 38; if (d < 70 && G.slow !== G.target && !(M.quiet && M.quiet(G.target))) { G.slow = G.target; tip(U.slow, 4600); } for (const k of M.keys) if (G.pts[k] === null && G.arrive && M.here(k)) { G.arrive(k); break; } } else laws.near = false;
 }
 function hudStep() {
   $('#speed b').textContent = Math.round(Math.abs(P.speed) * 3.6); $('#limit').textContent = laws.limit; $('#road').className = laws.on ? 'p' + laws.pace : '';
@@ -94,7 +95,7 @@ function frameLean() { const w = innerWidth, h = innerHeight; if (lean < .001) {
 // labels that sit on places in the scene
 let relabel = null;
 function labels(items) { const box = $('#labels'); box.replaceChildren(...items.map(i => i.b)); const place = () => { const h = innerHeight, q = $('#ask').getBoundingClientRect(), sd = beside(), w = innerWidth, wr = sd ? q.left - 6 : w, top = sd ? 62 : q.bottom + 64, used = []; for (const i of items) { v2.set(...i.at).applyMatrix4(W.cam.matrixWorldInverse); const back = v2.z > -1, side = Math.sign(v2.x) || 1; v1.set(...i.at).project(W.cam); if (back || Math.abs(v1.x) > 1.02) { v1.x = side * 2; if (back) v1.y = .2; i.b.classList.add('out', side > 0 ? 'rt' : 'lf'); } else i.b.classList.remove('out', 'rt', 'lf'); /* not in the picture: at the edge, with an arrow to its side */ const bw = i.b.offsetWidth / 2 + 8, bh = i.b.offsetHeight; let x = Math.max(bw, Math.min(wr - bw, (v1.x * .5 + .5) * w)), y = Math.max(top, Math.min(h - 26, (-v1.y * .5 + .5) * h)); if (y > h - 128 && x - bw < 130) x = 130 + bw; /* clear of the wind arrow */ const hit = q => used.some(u => Math.abs(u[0] - x) < u[2] + bw && Math.abs(u[1] - q) < bh + 12); if (hit(y)) for (let k = 1; k < 24; k++) { const q = y + (k & 1 ? 1 : -1) * Math.ceil(k / 2) * (bh + 14) * .34; if (q >= top && q <= h - 26 && !hit(q)) { y = q; break; } } used.push([x, y, bw]); /* the nearest free place above or below */ i.b.style.transform = `translate(calc(${x}px - 50%), calc(${y}px - 100% - 10px))`; } v1.copy(cam.l).project(W.cam); v2.set(cam.l.x + 30, cam.l.y, cam.l.z).project(W.cam); $('#wind svg').style.transform = `rotate(${Math.atan2((v2.x - v1.x) * w, (v2.y - v1.y) * h)}rad)`; }; place(); requestAnimationFrame(place); return relabel = place; }
-async function question(t, bids, k) { let tries = G.miss[k] ? 1 : 0; ask(tries ? t.hint : t.q); noBtn(); const items = t.labels.map(([n, x, y, z, ok], i) => ({ b: el('button', { textContent: n }), at: [x, y, z], ok, i })), re = labels(items); addEventListener('resize', re); const p = await new Promise(r => { for (const i of items) i.b.onclick = () => { tries++; const bid = j => { if (bids && !j.b.querySelector('.bid')) j.b.append(el('span', { className: 'bid', textContent: bids[j.i] })); }; bid(i); if (i.ok || tries > 1) { for (const j of items) { j.b.onclick = null; j.b.className = j.ok ? 'ok' : 'no'; bid(j); } sfx(i.ok); r(i.ok ? MAX.survey[tries - 1] : MAX.survey[2]); } else { sound.bad(); i.b.className = 'no'; i.b.onclick = null; ask(t.hint); G.miss[k] = 1; save(); } re(); }; }); removeEventListener('resize', re); return p; }
+async function question(t, bids, k) { stepName(t, 2); let tries = G.miss[k] ? 1 : 0; ask(tries ? t.hint : t.q); noBtn(); const items = t.labels.map(([n, x, y, z, ok], i) => ({ b: el('button', { textContent: n }), at: [x, y, z], ok, i })), re = labels(items); addEventListener('resize', re); const p = await new Promise(r => { for (const i of items) i.b.onclick = () => { tries++; const bid = j => { if (bids && !j.b.querySelector('.bid')) j.b.append(el('span', { className: 'bid', textContent: bids[j.i] })); }; bid(i); if (i.ok || tries > 1) { for (const j of items) { j.b.onclick = null; j.b.className = j.ok ? 'ok' : 'no'; bid(j); } sfx(i.ok); r(i.ok ? MAX.survey[tries - 1] : MAX.survey[2]); } else { sound.bad(); i.b.className = 'no'; i.b.onclick = null; ask(t.hint); G.miss[k] = 1; save(); } re(); }; }); removeEventListener('resize', re); return p; }
 // press and hold: the students release the smoke themselves
 async function hold(t, p) { await holdBtn(t); sound.puff(); flareAt = [p.x, p.z]; flare = 90; await wait(2600); }
 async function holdBtn(t) { ask(t.act); const b = askBtn('', 'go hold'); b.append(el('span', { textContent: t.actBtn[0] })); await new Promise(r => { let k = 0, on = 0, raf = 0, l = 0; const run = n => { k = Math.max(0, Math.min(1, k + (on ? 1 : -2) * Math.min(.05, (n - l) / 1000) / .8)); l = n; b.style.setProperty('--k', k); if (k >= 1) { fin(); return; } raf = k > 0 || on ? requestAnimationFrame(run) : 0; }, go = () => { on = 1; l = performance.now(); if (!raf) raf = requestAnimationFrame(run); }, fin = () => { cancelAnimationFrame(raf); r(); }; b.onpointerdown = e => { e.preventDefault(); go(); }; for (const e of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(e, () => { on = 0; }); let last = 0; b.onclick = e => { if (e.detail === 0) fin(); else { last++; if (last > 1) fin(); } }; }); noBtn(); }
@@ -105,10 +106,10 @@ function ghostOn(k, v) { const p = W.PLOTS[k]; if (k === 'C') W.city.plotMesh.C.
 let skip = false; // test bench only
 async function survey(k) {
   stop(); const p = W.PLOTS[k], t = TEXT.plots[k]; const bonus = laws.arrive(); sound.good(); if (bonus) tip(bonus, 2600, 'ok'); else tip.off(); for (let i = 0; i < 16 && Math.abs(P.speed) > .6; i++) await wait(80); await wait(bonus ? 900 : 250);
-  hud(false); await arrival(t); if (skip) { G.pts[k] = 5; await cam.behind(200); return; } setTarget(null); hud(false); noBtn(); $('#labels').replaceChildren(); $('#ask b').textContent = t.name; ask(t.goal); $('#wind span').textContent = U.wind; const air = t.kind === 'smoke' || t.kind === 'check'; show($('#drone')); $('#wind').style.visibility = 'hidden'; if (t.kind !== 'swap') ghostOn(k, true); sound.drone && sound.drone(true);
+  hud(false); await arrival(t); if (skip) { G.pts[k] = 5; await cam.behind(200); return; } setTarget(null); hud(false); noBtn(); $('#labels').replaceChildren(); stepName(t, 1); ask(t.goal); $('#wind span').textContent = U.wind; const air = t.kind === 'smoke' || t.kind === 'check'; show($('#drone')); $('#wind').style.visibility = 'hidden'; if (t.kind !== 'swap') ghostOn(k, true); sound.drone && sound.drone(true);
   shift(1); const far = tall() ? 1.18 : 1, o = t.cam; await cam.flyTo([p.x + o[0] * far, o[1] * far, p.z + o[2] * far], [p.x + o[3], 0, p.z - 8], 2300, tall() ? 62 : 50); if (air) $('#wind').style.visibility = '';
   let pts; if (t.kind === 'smoke') { await hold(t, p); pts = await question(t, null, k); } else if (t.kind === 'bid') pts = await question(t, t.bids, k); else if (t.kind === 'swap') { pts = await question(t, null, k); await wait(1100); await swap(t, k); } else { pts = await question(t, null, k); await wait(900); await hold(t, p); await wait(1500); }
-  G.pts[k] = pts; if (pts === MAX.survey[0]) concept(t.concept); save(); ask(t.why); const wb = askBtn(U.write); if (relabel) relabel(); await press(wb); noBtn(); sound.tap(); show($('#drone'), false); await notebook(k, done(), true, () => sound.tap()); $('#labels').replaceChildren(); flare = 0; W.flare.clear && W.flare.clear(); ghost.visible = false; W.city.plotMesh.C.visible = true; sound.drone && sound.drone(false); shift(0);
+  G.pts[k] = pts; if (pts === MAX.survey[0]) concept(t.concept); save(); stepName(t, 3); ask(t.why); const wb = askBtn(U.write); if (relabel) relabel(); await press(wb); noBtn(); sound.tap(); show($('#drone'), false); await notebook(k, done(), true, () => sound.tap()); $('#labels').replaceChildren(); flare = 0; W.flare.clear && W.flare.clear(); ghost.visible = false; W.city.plotMesh.C.visible = true; sound.drone && sound.drone(false); shift(0);
   await cam.behind(1500); fileBoxes(done(), true);
 }
 // one drive to the next stop; resolves with the stop that was reached
@@ -207,7 +208,7 @@ async function begin() {
   sound.start(); show($('#title'), false);
   if (G.mission !== 'factory') {
     const f = show($('#fade')); f.classList.add('on');
-    try { const [own, wave] = await Promise.all([import('./veh-own.js?v=8372e1a'), G.mission === 'wave' ? import('./mission-wave.js?v=8372e1a') : null]); own.swap(W, G.mission === 'wave' ? own.pickup() : own.family()); sound.motor = W.car.motor; if (!wave) W.car.passenger.visible = true; M = wave ? wave.wave(kit) : rush(kit); }
+    try { const [own, wave] = await Promise.all([import('./veh-own.js?v=e6f0ddb'), G.mission === 'wave' ? import('./mission-wave.js?v=e6f0ddb') : null]); own.swap(W, G.mission === 'wave' ? own.pickup() : own.family()); sound.motor = W.car.motor; if (!wave) W.car.passenger.visible = true; M = wave ? wave.wave(kit) : rush(kit); }
     catch (e) { console.error(e); f.classList.remove('on'); show(f, false); show($('#title')); st0(U.noNet); return; }
   } else M = factory;
   save(); M.run();
