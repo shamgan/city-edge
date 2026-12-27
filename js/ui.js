@@ -1,6 +1,6 @@
 // Interface: controls, minimap, dialogs, tablet.
-import { TEXT } from './content.js?v=e6f0ddb';
-import { XS, ZS, PLOTS, HALF } from './city.js?v=e6f0ddb';
+import { TEXT } from './content.js?v=994614e';
+import { XS, ZS, PLOTS, HALF } from './city.js?v=994614e';
 export const $ = s => document.querySelector(s);
 const show = (e, v = true) => { e.hidden = !v; return e; };
 export const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -46,6 +46,7 @@ export function bigMap(pl, marks, onPick, north) { const p = show($('#bigmap'));
 const FACE = { // skin, hair, clothes, background, woman, beard
   mayor: ['#e8b48c', '#3a2418', '#1f8a8c', '#ffc53d', 1], ruti: ['#8d5a3a', '#2a1c16', '#c5476b', '#8fd0cf', 1], noa: ['#eec3a0', '#6b3a22', '#5b8f4e', '#f3d9b0', 1],
   maya: ['#7a4a2e', '#1f1410', '#e07a5f', '#c9e4d4', 1], avi: ['#e9bd97', '#5a3b22', '#4a6fa5', '#ffe0a8', 0, 1], suha: ['#e3b08a', '#7a4426', '#2a9d8f', '#f6cfa0', 1], tamar: ['#f0c9a8', '#d8d6d2', '#8e6bb0', '#bcdff0', 1],
+  yael: ['#d9a982', '#5a3420', '#2f7d54', '#d8e8d4', 1], noam: ['#c99470', '#2a1c14', '#3a6ea5', '#e7e0c8', 0, 0], amit: ['#b57f57', '#6b6259', '#8a6b3c', '#dfe6c4', 0, 1], rami: ['#c8976f', '#1f1815', '#c9962e', '#dcdfe4', 0, 0], orit: ['#b9835c', '#241714', '#7a4d8c', '#f0dccb', 1],
   nila: ['#c08a66', '#1d1412', '#efe0cc', '#d7e3c4', 1], rosa: ['#8a5434', '#2b1a14', '#c7503f', '#f1dcb6', 1], kaio: ['#c08a5c', '#241a16', '#3f7f6b', '#cfe0ee', 0, 1], amara: ['#6b4128', '#16100e', '#e0912f', '#d5dbe6', 1], chief: ['#b98256', '#4a4643', '#34566e', '#ffd9a0', 0, 0],
   sami: ['#eec3a0', '#8a8f93', '#3d6f9e', '#ffd9a0', 0, 0], ibrahim: ['#c98d62', '#1d1613', '#e08a2c', '#bfe0d8', 0, 1], victor: ['#e0aa84', '#c9c9c6', '#6b7f3a', '#a9d3ea', 0, 1],
 };

@@ -1,16 +1,16 @@
 // Game loop and the "factory" mission.
-import * as T from '../vendor/three.module.min.js?v=e6f0ddb';
-import { createWorld } from './world.js?v=e6f0ddb';
-import { buildFactory } from './city.js?v=e6f0ddb';
-import { stepWorld } from './step.js?v=e6f0ddb';
-import { Rig, ease, tall } from './camera.js?v=e6f0ddb';
-import { Laws } from './laws.js?v=e6f0ddb';
-import { Sound } from './audio.js?v=e6f0ddb';
-import { TEXT, MAX, textOf } from './content.js?v=e6f0ddb';
-import { rush } from './mission-rush.js?v=e6f0ddb';
-import { drawCert, weakest, faults } from './cert.js?v=e6f0ddb';
-import * as mats from './materials.js?v=e6f0ddb';
-import { $, show, wait, input, bindInput, drawBase, route, minimap, bigMap, call, press, arrival, notebook, fileBoxes, chooseSite, pickReasons, pickFollow, pickCare, tip, goal, el, stepName } from './ui.js?v=e6f0ddb';
+import * as T from '../vendor/three.module.min.js?v=994614e';
+import { createWorld } from './world.js?v=994614e';
+import { buildFactory } from './city.js?v=994614e';
+import { stepWorld } from './step.js?v=994614e';
+import { Rig, ease, tall } from './camera.js?v=994614e';
+import { Laws } from './laws.js?v=994614e';
+import { Sound } from './audio.js?v=994614e';
+import { TEXT, MAX, textOf } from './content.js?v=994614e';
+import { rush } from './mission-rush.js?v=994614e';
+import { drawCert, weakest, faults } from './cert.js?v=994614e';
+import * as mats from './materials.js?v=994614e';
+import { $, show, wait, input, bindInput, drawBase, route, minimap, bigMap, call, press, arrival, notebook, fileBoxes, chooseSite, pickReasons, pickFollow, pickCare, tip, goal, el, stepName } from './ui.js?v=994614e';
 
 const KEY = 'city-edge-2', U = TEXT.ui, KS = ['A', 'B', 'C', 'D'], fill = t => t.replaceAll('{name}', G.name);
 let M = null; // the running mission: where its stops are, what the HUD says, how it runs
@@ -65,7 +65,7 @@ export function update(dt) {
   if (beam.visible) beam.material.opacity = (.55 + Math.sin(time * 4) * .14) * Math.max(0, Math.min(1, (Math.hypot(c.x - beam.position.x, c.z - beam.position.z) - 9) / 16)); // fades as we drive in
   if (driving && !input.freeze && input.brake && Math.abs(P.speed) < .2) { held += dt; if (held > 1.2) { held = -30; if (document.body.classList.contains('keys')) tip(U.revTip, 2600); } } else if (!input.brake) held = Math.max(0, held);
   hudT -= dt; if (driving && hudT <= 0) { hudT = .066; hudStep(); } drawRibbon(driving ? path : null, time);
-  if (driving && !input.freeze && G.target) { const s = M.stop(G.target), d = Math.hypot(P.x - s[0], P.z - s[1]); laws.near = d < 38; if (d < 70 && G.slow !== G.target && !(M.quiet && M.quiet(G.target))) { G.slow = G.target; tip(U.slow, 4600); } for (const k of M.keys) if (G.pts[k] === null && G.arrive && M.here(k)) { G.arrive(k); break; } } else laws.near = false;
+  if (driving && !input.freeze && G.target) { const s = M.stop(G.target), d = Math.hypot(P.x - s[0], P.z - s[1]); laws.near = d < 38 && !(M.quiet && M.quiet(G.target)); if (d < 70 && G.slow !== G.target && !(M.quiet && M.quiet(G.target))) { G.slow = G.target; tip(U.slow, 4600); } for (const k of M.keys) if (G.pts[k] === null && G.arrive && M.here(k)) { G.arrive(k); break; } } else laws.near = false;
 }
 function hudStep() {
   $('#speed b').textContent = Math.round(Math.abs(P.speed) * 3.6); $('#limit').textContent = laws.limit; $('#road').className = laws.on ? 'p' + laws.pace : '';
@@ -84,7 +84,7 @@ const hud = v => show($('#hud'), v), sfx = ok => (ok ? sound.good() : sound.bad(
 function drive() { cam.chase(); show($('#drone'), false); hud(true); $('#hud').classList.remove('calm'); release(); input.freeze = false; }
 function stop() { input.freeze = true; release(); }
 function nextTarget() { const l = M.keys.filter(k => G.pts[k] === null).map(k => [k, M.order ? 0 : Math.hypot(M.stop(k)[0] - P.x, M.stop(k)[1] - P.z)]).sort((a, b) => a[1] - b[1]); setTarget(l.length ? (l.length === 4 ? 'A' : l[0][0]) : null); }
-function setTarget(k) { G.target = k; beam.visible = !!k; if (k) beam.position.set(M.stop(k)[0], 0, M.stop(k)[1]); }
+function setTarget(k) { G.target = k; beam.visible = !!k && !(M.quiet && M.quiet(k)); if (k) beam.position.set(M.stop(k)[0], 0, M.stop(k)[1]); }
 const ask = t => { $('#ask p').textContent = t; }, askBtn = (t, c = 'go') => { const b = el('button', { className: c, textContent: t }); $('#ask .bt').replaceChildren(b); b.focus({ preventScroll: true }); return b; }, noBtn = () => $('#ask .bt').replaceChildren();
 const v1 = new T.Vector3(), v2 = new T.Vector3();
 
@@ -166,7 +166,7 @@ async function openCert(d, photo) {
 }
 function save_() { const a = el('a', { href: URL.createObjectURL(file), download: file.name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
 function saver() { $('#save').onclick = save_; $('#share').onclick = async () => { try { await navigator.share({ files: [file], title: file.name.replace('.png', '') }); } catch (e) { if (e.name !== 'AbortError') save_(); /* this phone cannot share it: it is saved instead */ } }; }
-function freeDrive() { laws.on = false; W.resize(); setTarget(null); goal(U.free, U.freeSub); path = null; show($('#file'), false); show($('#home')); show($('#toCert')); drive(); }
+function freeDrive() { M.free && M.free(); laws.on = false; W.resize(); setTarget(null); goal(U.free, U.freeSub); path = null; show($('#file'), false); show($('#home')); show($('#toCert')); drive(); }
 
 // ---- start screen ----
 const LOCK = '<svg viewBox="0 0 24 24"><path d="M6 10V7a6 6 0 0 1 12 0v3h2v12H4V10zm3 0h6V7a3 3 0 0 0-6 0z"/></svg>';
@@ -208,7 +208,7 @@ async function begin() {
   sound.start(); show($('#title'), false);
   if (G.mission !== 'factory') {
     const f = show($('#fade')); f.classList.add('on');
-    try { const [own, wave] = await Promise.all([import('./veh-own.js?v=e6f0ddb'), G.mission === 'wave' ? import('./mission-wave.js?v=e6f0ddb') : null]); own.swap(W, G.mission === 'wave' ? own.pickup() : own.family()); sound.motor = W.car.motor; if (!wave) W.car.passenger.visible = true; M = wave ? wave.wave(kit) : rush(kit); }
+    try { const id = G.mission, [own, late] = await Promise.all([import('./veh-own.js?v=994614e'), id === 'wave' ? import('./mission-wave.js?v=994614e') : id === 'chase' ? import('./mission-chase.js?v=994614e') : null]); own.swap(W, id === 'wave' ? own.pickup() : own.family(id === 'chase')); sound.motor = W.car.motor; if (id !== 'wave') W.car.passenger.visible = true; M = late ? late[id](kit) : rush(kit); }
     catch (e) { console.error(e); f.classList.remove('on'); show(f, false); show($('#title')); st0(U.noNet); return; }
   } else M = factory;
   save(); M.run();

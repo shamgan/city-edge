@@ -1,10 +1,10 @@
 // Shared parts of mission 3 "the wave": small houses, yards, stalls, signs, standing people. (owner: world builder)
-import * as T from '../vendor/three.module.min.js?v=e6f0ddb';
-import { Geo } from './city-geo.js?v=e6f0ddb';
-import { L, rnd, pick } from './materials.js?v=e6f0ddb';
-import { makeKit } from './city-kit.js?v=e6f0ddb';
-import { SignGeo } from './city-signs.js?v=e6f0ddb';
-import { crowdData } from './veh-crowd.js?v=e6f0ddb';
+import * as T from '../vendor/three.module.min.js?v=994614e';
+import { Geo } from './city-geo.js?v=994614e';
+import { L, rnd, pick } from './materials.js?v=994614e';
+import { makeKit } from './city-kit.js?v=994614e';
+import { SignGeo } from './city-signs.js?v=994614e';
+import { crowdData } from './veh-crowd.js?v=994614e';
 
 export const P = L.plain, nop = () => {}, frame = () => new Promise(r => setTimeout(r, 0));
 export const BRICK = [.80, .43, .30], BLOCK = [.74, .73, .71], CONC = [.70, .68, .65], WOOD = [.46, .32, .21], IRON = [.42, .30, .24], TIN = [.80, .79, .77], RUST = [.74, .52, .40], WHITE = [.93, .91, .86], DARK = [.10, .10, .11], STEEL = [.55, .57, .58];
@@ -51,9 +51,9 @@ export const plantPot = (g, x, z, y = 0, c = [.86, .26, .30]) => { g.cyl(x, z, y
 const SIGNS = [['clinic', 'מרפאת הכפר', '#f7f7f2', '#b3261e', 1], ['school', 'בית הספר', '#1d5c8c', '#fff', 1], ['foodplant', 'מפעל המזון של הכפר', '#2f6b3c', '#fff', 1], ['power', 'תחנת החשמל', '#12395c', '#ffd34d', 1],
   ['phones', 'תיקון טלפונים', '#ffcf33', '#1b1b1b', 1], ['fruit', 'פירות וירקות', '#2e7d3a', '#fff', 1], ['grocery', 'מכולת השכונה', '#c8342b', '#fff', 1], ['tailor', 'תופרת', '#7a3f86', '#fff', 0], ['barber', 'מספרה', '#1c6f8a', '#fff', 0], ['bakery', 'פיתות חמות', '#e8a33a', '#3b2109', 0],
   ['pots', 'כלי בית', '#f2efe6', '#1d4f7a', 0], ['clothes', 'בגדים', '#d6496b', '#fff', 0], ['build', 'חומרי בניין', '#454b50', '#ffd34d', 0], ['bikes', 'תיקון אופניים', '#f4f1e8', '#b03a1e', 0], ['tea', 'תה ופנקייקים', '#286a5b', '#fff', 0], ['danger', 'סכנה! מתח גבוה', '#ffd21f', '#111', 0], ['charge', 'טעינת טלפון', '#fff', '#256b2e', 0], ['spice', 'תבלינים', '#8a4b1f', '#fff', 0], ['plant', 'מפעל המזון: דרוש עובד', '#2f6b3c', '#fff', 1]];
-export function waveSigns() {
+export function waveSigns(list = SIGNS) {
   const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 672; const c = cv.getContext('2d'), at = {}; c.textAlign = 'center'; c.textBaseline = 'middle';
-  SIGNS.forEach(([k, s, bg, fg, big], i) => { const w = 341, h = 96, x = i % 3 * w, y = Math.floor(i / 3) * h; at[k] = [x + 3, y + 3, w - 6, h - 6]; c.fillStyle = bg; c.fillRect(x, y, w, h); c.strokeStyle = fg; c.lineWidth = 3; c.strokeRect(x + 9, y + 9, w - 18, h - 18); c.fillStyle = fg; let z = 58; do c.font = big ? `700 ${z}px SignB, SignA, Arial` : `800 ${z * .86}px SignA, Arial`; while (c.measureText(s).width > w - 46 && --z > 20); c.fillText(s, x + w / 2, y + h / 2 + 3); });
+  list.forEach(([k, s, bg, fg, big], i) => { const w = 341, h = 96, x = i % 3 * w, y = Math.floor(i / 3) * h; at[k] = [x + 3, y + 3, w - 6, h - 6]; c.fillStyle = bg; c.fillRect(x, y, w, h); c.strokeStyle = fg; c.lineWidth = 3; c.strokeRect(x + 9, y + 9, w - 18, h - 18); c.fillStyle = fg; let z = 58; do c.font = big ? `700 ${z}px SignB, SignA, Arial` : `800 ${z * .86}px SignA, Arial`; while (c.measureText(s).width > w - 46 && --z > 20); c.fillText(s, x + w / 2, y + h / 2 + 3); });
   const map = new T.CanvasTexture(cv); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 4; return { at, mat: new T.MeshStandardMaterial({ map, roughness: .6, side: T.DoubleSide }) };
 }
 export class Signs { // collects sign boards for one mesh: put(key, x, y, z of the middle, width, height, heading of its face)

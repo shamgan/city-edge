@@ -1,6 +1,6 @@
 // What every mission with stops, a notebook, a chain and a choice of two actions shares. R = its texts, X = its points.
-import { $, show, wait, el, call, press, arrival, stepName, face, tip, fileBoxes, pickCare } from './ui.js?v=e6f0ddb';
-import { tall } from './camera.js?v=e6f0ddb';
+import { $, show, wait, el, call, press, arrival, stepName, face, tip, fileBoxes, pickCare } from './ui.js?v=994614e';
+import { tall } from './camera.js?v=994614e';
 export const KS = ['A', 'B', 'C', 'D'];
 export const hm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.round(m % 60)).padStart(2, '0')}`;
 const mins = t => { const [h, m] = t.split(':'); return h * 60 + +m; };
@@ -47,7 +47,7 @@ export function tools(K, R, X) {
   async function look(k, m) {
     const t = R.stops[k]; K.setTarget(null); K.hud(false); K.noBtn(); extra.replaceChildren(); $('#labels').replaceChildren(); stepName(t, 1); K.ask(t.goal); show($('#drone')); $('#wind').style.visibility = 'hidden'; sound.drone?.(true); K.shift(1); m.open?.(k);
     await K.cam.flyTo(...fly(m.view[k](), 2300)); await m.act[t.kind](t); const at = m.spots(k);
-    const pts = await K.question({ ...t, labels: t.labels.map(([n, ok], i) => [n, ...at[i], ok]) }, null, k); G.pts[k] = pts; if (pts === X.survey[0]) K.concept(t.concept); K.save(); if (t.kind === 'jobs') extra.replaceChildren(); stepName(t, 3); K.ask(t.why); const w = K.askBtn(R.write); K.relabel(); await press(w); K.noBtn(); sound.tap(); show($('#drone'), false); extra.replaceChildren(); $('#labels').replaceChildren(); fileBoxes(K.done(), true); await note(k); sound.drone?.(false); K.shift(0);
+    const pts = await K.question({ ...t, labels: t.labels.map(([n, ok], i) => [n, ...at[i], ok]) }, null, k); G.pts[k] = pts; if (pts === X.survey[0]) K.concept(t.concept); K.save(); m.done?.(k); if (t.kind === 'jobs') extra.replaceChildren(); stepName(t, 3); K.ask(t.why); const w = K.askBtn(R.write); K.relabel(); await press(w); K.noBtn(); sound.tap(); show($('#drone'), false); extra.replaceChildren(); $('#labels').replaceChildren(); fileBoxes(K.done(), true); await note(k); sound.drone?.(false); K.shift(0);
   }
   // hidden signs that open one after another; resolves when all of them are open
   async function reveal(items) { let left = items.length; const re = K.labels(items); addEventListener('resize', re); await new Promise(r => { for (const q of items) q.b.onclick = () => { q.b.onclick = null; q.b.className = q.open.length > 24 ? 'tag long' : 'tag'; q.b.textContent = q.open; sound.tap(); re(); if (!--left) r(); }; }); removeEventListener('resize', re); }
