@@ -1,9 +1,11 @@
 // Traffic: two-phase lights, lanes, junction rules, human-like driving, reactions to crashes. (owner: vehicles agent)
-import { XS, ZS, HALF } from './city.js';
-import { KINDS, COLORS } from './vehicles.js';
-import { Fleet } from './veh-draw.js';
-import { SPEC } from './veh-body.js';
-import { live } from './veh-share.js';
+import * as T from '../vendor/three.module.min.js?v=4a0fd75';
+import { XS, ZS, HALF } from './city.js?v=4a0fd75';
+import { KINDS, COLORS } from './vehicles.js?v=4a0fd75';
+import { Fleet } from './veh-draw.js?v=4a0fd75';
+import { SPEC } from './veh-body.js?v=4a0fd75';
+import { live } from './veh-share.js?v=4a0fd75';
+import { Rush } from './veh-rush.js?v=4a0fd75';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), R = Math.random, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]]; // east, south, west, north
 const G = 11, SEG = 120 - 2 * G, LAT = [1.65, 4.85], LINE = 10.7, NOSE = 2.3; // straight pieces start 11 m from a junction's centre; lane centres; stop line; player's half length
@@ -12,32 +14,33 @@ export class Traffic {
   constructor(scene) {
     this.cars = []; this.time = 0; this.still = []; this.eastBus = false; this.jams = 0; live.traffic = this; let id = 0;
     KINDS.forEach((k, kd) => { for (let i = 0; i < k.n; i++) { const long = k.len > 6, c = [0, 1, 2].includes(kd) ? COLORS[Math.floor(R() * COLORS.length)] : kd === 4 && R() > .6 ? [.62, .66, .70] : [.88, .88, .86]; this.cars.push({ id: id++, kd, c, len: k.len, w: SPEC[kd].w, r: SPEC[kd].r, long, on: false, x: 0, z: -9999, h: 0, v: 0, a: 0, stun: 0, vf: long ? .88 : .93 + R() * .12, T: .9 + R() * .5, bus: k.len > 11, seed: R(), lat: 0, tl: 0, spin: 0, st: 0, blink: R() * .7, idle: 0 }); } });
-    this.fleet = new Fleet(scene, KINDS.map(k => k.cap)); this.J = []; for (let k = 0; k < 48; k++) this.J.push({ p: k % 3 & 1, s: 'g', t: R() * 9, call: -1 });
+    this.fr = new T.Frustum(); this.pv = new T.Matrix4(); this.vi = new T.Matrix4(); this.ball = new T.Sphere(); this.eye = null; this.fleet = new Fleet(scene, KINDS.map(k => k.cap)); this.J = []; for (let k = 0; k < 48; k++) this.J.push({ p: k % 3 & 1, s: 'g', t: R() * 9, call: -1 }); this.nid = id; this.inJ = {}; this.rush = new Rush(this);
   }
   parked(list) { this.still = list.map(([x, z, a], i) => ({ kd: i % 3, x, z, h: a, y: .16, on: true, drv: false, still: 1, seed: R(), c: COLORS[Math.floor(R() * COLORS.length)] })); }
+  // the queue of mission 2 has its own drivers (veh-rush.js); here it only borrows the car list, the lights and the drawing
   // draw only the vehicles near the camera and in front of it; the crowd is drawn from here too, because it needs the camera
-  draw(cam, far = 230) { const e = cam.matrixWorld.elements, cx = e[12], cz = e[14], fx = -e[8], fz = -e[10], L = []; for (const l of [this.cars, this.still]) for (const c of l) { if (!c.on) continue; const dx = c.x - cx, dz = c.z - cz, d = Math.hypot(dx, dz); if (d > (c.still ? far * .7 : far)) continue; c.q = Math.hypot(d, e[13]); c.vis = this.inside(c, cx, cz, e[13]) ? false : d < 14 || dx * fx + dz * fz > d * .2 - 8; L.push(c); } this.fleet.draw(L, this.fleet.phone ? 45 : 60); if (live.people) live.people.draw(cam); if (live.signals) live.signals.draw(cam); }
-
+  draw(cam, far = 230) { const e = cam.matrixWorld.elements, cx = e[12], cz = e[14], cy = e[13], L = [], fr = this.fr; fr.setFromProjectionMatrix(this.pv.multiplyMatrices(cam.projectionMatrix, this.vi.copy(cam.matrixWorld).invert())); this.eye = [cx, cy, cz];
+    for (const l of [this.cars, this.still]) for (const c of l) { if (!c.on) continue; const dx = c.x - cx, dz = c.z - cz, d = Math.hypot(dx, dz); if (d > (c.still ? far * .7 : c.rush ? 950 : far)) continue; c.q = Math.hypot(d, cy); this.ball.center.set(c.x, 1.2, c.z); this.ball.radius = c.len / 2 + 1.2; c.vis = !(d < 9 && this.inside(c, cx, cz, cy)) && fr.intersectsSphere(this.ball); if (c.vis || c.q < 130) L.push(c); } this.fleet.draw(L, this.fleet.phone ? 45 : 60); if (live.people) live.people.draw(cam); if (live.signals) live.signals.draw(cam); }
   inside(c, x, z, y) { if (y > 3.4) return false; const s = Math.sin(c.h), q = Math.cos(c.h), dx = x - c.x, dz = z - c.z; return Math.abs(dx * s + dz * q) < SPEC[c.kd].len / 2 + .5 && Math.abs(dx * q - dz * s) < SPEC[c.kd].w + .3; } // the camera stands in this car (a bus queueing behind the player): do not draw it
 
   // ---- lights ----
   state(i, j, d) { const q = this.J[i * 6 + j]; if (!q || q.p !== d % 2) return 'red'; return q.s === 'g' ? 'green' : q.s === 'y' ? 'yellow' : 'red'; }
   green(i, j, d) { return this.state(i, j, d) === 'green'; }
   // may somebody on foot start to cross the road of axis a (0 = the east-west road)?
-  walk(i, j, a, pl) { const q = this.J[i * 6 + j]; if (q.p === a || q.s !== 'g' || q.t > 2.3 || q.call >= 0) return false; const x = XS[i], z = ZS[j]; const along = a ? Math.abs(pl.z - z) : Math.abs(pl.x - x), off = a ? Math.abs(pl.x - x) : Math.abs(pl.z - z); if (off < HALF + 2 && along < 38) return false; return !(this.inJ[i * 6 + j] || []).some(c => c.jd % 2 === a); }
+  walk(i, j, a, pl) { const q = this.J[i * 6 + j]; if (q.p === a || q.s !== 'g' || q.t > 2.3 || q.call >= 0) return false; const x = XS[i], z = ZS[j]; const along = a ? Math.abs(pl.z - z) : Math.abs(pl.x - x), off = a ? Math.abs(pl.x - x) : Math.abs(pl.z - z); if (off < HALF + 2 && along < 38) return false; return !this.rush.box[i * 6 + j] && !(this.inJ[i * 6 + j] || []).some(c => c.jd % 2 === a); }
   // the light the player is driving towards: {i, j, d, state, dist}, dist = from the nose to the stop line, within 60 m, else null
   nextLight(p) { const mv = Math.hypot(p.vx || 0, p.vz || 0) > 2 && p.speed > 0, h = mv ? Math.atan2(p.vx, p.vz) : p.h, d = ((1 - Math.round(h / (Math.PI / 2))) % 4 + 4) % 4, [dx, dz] = DIRS[d]; if (Math.abs(wrap(h - Math.atan2(dx, dz))) > .75) return null; const A = dx ? XS : ZS, B = dx ? ZS : XS, a = dx ? p.x : p.z, b = dx ? p.z : p.x, s = dx + dz; const m = B.findIndex(v => Math.abs(b - v) < HALF + 1); if (m < 0) return null; let best = null; A.forEach((v, k) => { const pk = k - s; if (pk < 0 || pk >= A.length) return; const dist = (v - a) * s - LINE - NOSE; if (dist > -.5 && dist < 60 && (!best || dist < best.dist)) best = { i: dx ? k : m, j: dx ? m : k, d, dist }; }); if (best) best.state = this.state(best.i, best.j, best.d); return best; }
   lights(dt, pl) { const L = this.pl = this.nextLight(pl); for (const q of this.J) q.call = -1;
     if (L && L.state === 'red' && L.dist < 9 && Math.abs(pl.speed) < 2.6) this.J[L.i * 6 + L.j].call = L.d % 2; // like a loop in the road: whoever waits at the line is served in 3 s
-    this.J.forEach((q, k) => { q.t += dt; const mine = L && L.i * 6 + L.j === k && L.d % 2 === q.p; if (q.s === 'g') { const hold = mine && L.dist < 45 && pl.speed > 6 && q.t < GREEN + 3.5; if ((q.t > GREEN && !hold) || (q.call === 1 - q.p)) { q.s = 'y'; q.t = 0; } } else if (q.s === 'y') { if (q.t > YELLOW) { q.s = 'r'; q.t = 0; } } else if (q.t > ALLRED) { if (q.call !== q.p) q.p = 1 - q.p; q.s = 'g'; q.t = 0; } }); }
+    this.J.forEach((q, k) => { q.t += dt; const mine = L && L.i * 6 + L.j === k && L.d % 2 === q.p; if (q.s === 'g') { const hold = mine && L.dist < 45 && pl.speed > 6 && q.t < GREEN + 3.5; const rx = this.rush.ax[k], g = rx === undefined ? GREEN : q.p !== rx ? (this.rush.buses ? 5 : 7) : this.rush.want[k] || (L && L.i * 6 + L.j === k && L.d % 2 !== rx) ? (this.rush.buses ? 45 : this.rush.load < .7 ? 32 : 18) : 1e9; if ((q.t > g && !hold) || (q.call === 1 - q.p)) { q.s = 'y'; q.t = 0; } } else if (q.s === 'y') { if (q.t > YELLOW) { q.s = 'r'; q.t = 0; } } else if (q.t > ALLRED) { if (q.call !== q.p) q.p = 1 - q.p; q.s = 'g'; q.t = 0; } }); }
 
   // ---- roads ----
   lane(i, j, d, k) { const [dx, dz] = DIRS[d], o = LAT[k]; return [XS[i] - dz * o, ZS[j] + dx * o]; }
-  ok(c, i, j, d) { const [dx, dz] = DIRS[d], a = i + dx, b = j + dz; if (a < 0 || b < 0 || a > 7 || b > 5) return false; return !(c.bus && !c.line && (a === 7 || i === 7)); } // buses stay away from the eastern road until it has a line
+  ok(c, i, j, d) { const [dx, dz] = DIRS[d], a = i + dx, b = j + dz; if (a < 0 || b < 0 || a > 7 || b > 5) return false; if (this.rush.on && (i === 7 || a === 7 || (j === 2 && b === 2 && Math.max(i, a) > 2))) return false; return !(c.bus && !c.line && (a === 7 || i === 7)); } // buses stay away from the eastern road until it has a line
   start(c, i, j, d, t) { const [dx, dz] = DIRS[d], i2 = i + dx, j2 = j + dz; if (i2 < 0 || j2 < 0 || i2 > 7 || j2 > 5) return false; c.lk = c.long ? 1 : c.lk ?? (R() > .5 ? 1 : 0); c.seg = { t: 0, i, j, i2, j2, d, len: SEG }; c.s = t; c.nd = null; c.tn = null; c.go = false; c.ind = 0; c.wrong = 0; c.lat = c.tl = LAT[c.lk]; c.dh = 0; c.d0 = d; c.wreck = 0; this.pose(c); return true; }
   // where to go at the next junction: inner lane straight or left, outer lane straight or right
   next(c) { const s = c.seg, d = s.d, S = this.ok(c, s.i2, s.j2, d), L = this.ok(c, s.i2, s.j2, left(d)), Q = this.ok(c, s.i2, s.j2, right(d)); let nd; if (c.long) nd = S ? d : Q ? right(d) : L ? left(d) : back(d); else if (c.lk) nd = S && (!Q || R() < .7) ? d : Q ? right(d) : left(d); else nd = S && (!L || R() < .72) ? d : L ? left(d) : right(d); c.nd = nd; c.tn = this.bend(c, s.i2, s.j2, d, nd); }
-  bend(c, i, j, d, nd) { const [dx, dz] = DIRS[d], [ex, ez] = DIRS[nd], o = LAT[c.lk], q = nd === right(d) ? (c.long ? 2.2 : 3.35) : o, X = XS[i], Z = ZS[j]; // right turns swing out a little, so that nobody cuts the corner of the pavement
+  bend(c, i, j, d, nd) { const [dx, dz] = DIRS[d], [ex, ez] = DIRS[nd], o = LAT[c.lk], q = nd === right(d) ? (c.lk ? (c.long ? 2.2 : 3.35) : .9) : o, X = XS[i], Z = ZS[j]; // right turns swing out a little, so that nobody cuts the corner of the pavement
     const p0 = [X - dx * G - dz * o, Z - dz * G + dx * o], p2 = [X + ex * G - ez * q, Z + ez * G + ex * q], p1 = nd === d ? [(p0[0] + p2[0]) / 2, (p0[1] + p2[1]) / 2] : dx ? [p2[0], p0[1]] : [p0[0], p2[1]]; const tb = [0]; let px = p0[0], pz = p0[1]; for (let k = 1; k <= 12; k++) { const t = k / 12, u = 1 - t, x = u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0], z = u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1]; tb.push(tb[k - 1] + Math.hypot(x - px, z - pz)); px = x; pz = z; } return { t: 1, p0, p1, p2, tb, i, j, d: nd, d0: d, len: tb[12], q, turn: nd === d ? 0 : nd === left(d) ? -1 : 1 }; }
   onBend(b, s, o) { let k = 1; while (k < 12 && b.tb[k] < s) k++; const t = clamp((k - 1 + (s - b.tb[k - 1]) / (b.tb[k] - b.tb[k - 1] || 1)) / 12, 0, 1), u = 1 - t, { p0, p1, p2 } = b; o.x = u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0]; o.z = u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1]; o.h = Math.atan2(u * (p1[0] - p0[0]) + t * (p2[0] - p1[0]), u * (p1[1] - p0[1]) + t * (p2[1] - p1[1])); return o; }
   onRoad(i, j, d, s, lat, o) { const [dx, dz] = DIRS[d]; o.x = XS[i] + dx * (G + s) - dz * lat; o.z = ZS[j] + dz * (G + s) + dx * lat; o.h = Math.atan2(dx, dz); return o; }
@@ -51,7 +54,7 @@ export class Traffic {
       c.on = true; c.v = t > 55 ? 5 : 10; c.a = 0; c.idle = 0; c.dent = null; c.back = 0; c.hazard = 0; c.hz = 0; c.stun = 0; c.y = c.pitch = c.roll = 0; c.body = null; c.off = 0; this.start(c, i, j, d, t); return; } c.on = false; c.x = 0; c.z = -9999; }
 
   // ---- may this car enter the junction now? ----
-  enter(c) { const s = c.seg, b = c.tn, N = this.inJ[s.i2 * 6 + s.j2] || [], op = back(s.d), X = XS[s.i2], Z = ZS[s.j2]; let need = 0;
+  enter(c) { if (this.rush.box[c.seg.i2 * 6 + c.seg.j2]) return false; const s = c.seg, b = c.tn, N = this.inJ[s.i2 * 6 + s.j2] || [], op = back(s.d), X = XS[s.i2], Z = ZS[s.j2]; let need = 0;
     for (const o of N) { if (o === c) continue; const t = o.jt; if (o.body || o.wreck) return false; if (o.jd % 2 !== s.d % 2) { if (t < .999 || o.s < o.len / 2 - 2) return false; } else if (o.jd === op && t < .72 && (b.turn < 0) !== (o.jb < 0)) return false; const e = o.seg.t ? o.seg.d : o.jt === 0 && o.tn ? o.tn.d : -1; if (e === b.d && o.lk === c.lk) need += o.len + 2.6; }
     const p = this.player; if (b.turn < 0) { // left turn: let oncoming traffic pass
       for (const o of this.cars) { if (!o.on || o.body || !o.seg || o.seg.t || o.seg.i2 !== s.i2 || o.seg.j2 !== s.j2 || o.seg.d !== op || o.go === false && o.idle > 4 || (o.tn && o.tn.turn < 0)) continue; const g = SEG - o.s - o.len / 2; if (g < 60 && g / Math.max(o.v, 3.5) < 4.6) return false; }
@@ -68,6 +71,8 @@ export class Traffic {
     const obs = []; for (const c of act) if (c.on) obs.push(c); const P = { x: px, z: pz, h: pl.h, len: 4.7, w: .98, v: 0, vx: pl.vx, vz: pl.vz, me: 1 }; obs.push(P); if (Math.hypot(pl.vx, pl.vz) > 2) obs.push({ ...P, x: px + pl.vx * .7, z: pz + pl.vz * .7, soon: 1 }); for (const w of live.crossing) obs.push({ x: w.x, z: w.z, h: 0, len: .7, w: .35, vx: w.wx, vz: w.wz, man: 1 });
     const o1 = {};
     for (const c of act) {
+      if (c.rush) continue; if (c.temp && !c.body && (!c.on || Math.hypot(c.x - px, c.z - pz) > 290 || (c.s > 60 && !this.rush.seen(c.x, c.z, 120) && Math.hypot(c.x - px, c.z - pz) > 70))) { this.rush.give(c); continue; }
+      if (this.rush.on && !c.temp && !c.body && this.rush.spare(c)) { if (!c.on) continue; if (!this.rush.seen(c.x, c.z, 260)) { c.on = false; c.x = 0; c.z = -9999; continue; } }
       if (c.body) { c.wreck = .01; c.lamps = 8; this.lamps(c, dt); continue; } // thrown by a crash: crash.js moves it
       if (!c.on || Math.hypot(c.x - px, c.z - pz) > 290) { this.spawn(c, px, pz, this.warm ? 110 : 40, 270); if (!c.on) continue; }
       if (c.wreck) { if (this.wait(c, dt, px, pz)) continue; }
@@ -102,6 +107,7 @@ export class Traffic {
       if (c.line && c.seg.i === 7 && !c.seg.t && !c.dw && Math.abs(c.s - 47) < 1 && Math.hypot(px - c.x, pz - c.z) > 16) c.dw = 5; if (c.dw > .1) { c.dw -= dt; c.v = Math.min(c.v, .0); c.hz = .5; if (c.dw <= .1) c.dw = .05; } else if (c.dw && c.s > 60) c.dw = 0;
       this.lamps(c, dt, stop);
     }
+    this.rush.step(dt, pl); if (this.rush.dirty) this.rush.sweep();
     this.warm = true;
   }
   idm(c, v0, acc, gap, vl, s0) { const v = c.v, b = 2.3, q = s0 + Math.max(0, v * c.T * (vl < .1 && s0 < .5 ? .25 : 1) + v * (v - vl) / (2 * Math.sqrt(acc * b))), r = q / Math.max(gap, .12), f = v / Math.max(.5, v0); return acc * (1 - f * f * f * f - r * r); } // intelligent driver model

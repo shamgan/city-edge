@@ -1,6 +1,6 @@
 // Post chain for computers: 4x multisampled linear target, half-size ambient occlusion from the depth, bloom, sun glare, tone curve.
-import * as T from '../vendor/three.module.min.js';
-import { TONE, hdr } from './light-look.js';
+import * as T from '../vendor/three.module.min.js?v=4a0fd75';
+import { TONE, hdr, look } from './light-look.js?v=4a0fd75';
 
 const VS = 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }';
 export class Post {
@@ -19,9 +19,9 @@ export class Post {
     this.mB = M({ t: t(), px: { value: new T.Vector2() } }, `varying vec2 v; uniform sampler2D t; uniform vec2 px; void main(){ vec2 c=texture2D(t,v).rg; float s=c.r,w=1.; for(int i=0;i<4;i++) for(int j=0;j<4;j++){ vec2 q=texture2D(t,v+(vec2(float(i),float(j))-1.5)*px).rg; float k=max(0.,1.-abs(q.g-c.g)/(c.g*.06+.0015)); s+=q.r*k; w+=k; } gl_FragColor=vec4(s/w,c.g,0.,1.); }`);
     this.mD = M({ t: t(), px: { value: new T.Vector2() }, first: { value: 0 } }, `varying vec2 v; uniform sampler2D t; uniform vec2 px; uniform float first; void main(){ vec3 s=vec3(0.); for(int i=0;i<4;i++){ vec2 o=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.); vec3 c=min(texture2D(t,v+o*px).rgb,vec3(24.)); if(first>.5){ float l=max(c.r,max(c.g,c.b)); c*=max(0.,l-1.1)/max(l,.001)/(1.+l*.12); } s+=c; } gl_FragColor=vec4(s*.25,1.); }`);
     this.mU = M({ t: t(), b: t(), px: { value: new T.Vector2() } }, `varying vec2 v; uniform sampler2D t; uniform sampler2D b; uniform vec2 px; void main(){ vec3 s=vec3(0.); for(int i=0;i<8;i++){ float a=float(i)*.7854; s+=texture2D(t,v+vec2(cos(a),sin(a))*px*1.6).rgb; } gl_FragColor=vec4(texture2D(b,v).rgb+s*.125*.85,1.); }`);
-    this.mF = M({ t: t(), tA: t(), tB: t(), tD: t(), P, sun: { value: new T.Vector3() }, asp: { value: 1 }, on: { value: 1 } }, `varying vec2 v; varying float vis; uniform sampler2D t; uniform sampler2D tA; uniform sampler2D tB; uniform vec3 sun; uniform float asp; uniform float on; ${TONE}
+    this.mF = M({ t: t(), tA: t(), tB: t(), tD: t(), P, sun: { value: new T.Vector3() }, asp: { value: 1 }, on: { value: 1 }, am: { value: 0 } }, `varying vec2 v; varying float vis; uniform sampler2D t; uniform sampler2D tA; uniform sampler2D tB; uniform vec3 sun; uniform float asp; uniform float on; uniform float am; ${TONE}
       void main(){ vec4 px=texture2D(t,v); vec3 c=px.rgb; float l=dot(c,vec3(.333)); float ao=mix(1.,texture2D(tA,v).r,on); c*=mix(vec3(ao*ao*.55+ao*.45),vec3(1.),smoothstep(.25,1.6,l)*.55)*mix(vec3(1.06,1.,.94),vec3(1.),ao);
-        c+=texture2D(tB,v).rgb*.085; vec2 q=(v-sun.xy)*vec2(asp,1.); float d=length(q); c+=vec3(1.,.72,.42)*vis*(.20*exp(-d*3.2)+.42*exp(-d*11.));
+        c+=texture2D(tB,v).rgb*.085; vec2 q=(v-sun.xy)*vec2(asp,1.); float d=length(q); c+=mix(vec3(1.,.72,.42),vec3(1.,.83,.62),am)*vis*(.20*exp(-d*3.2)+.42*exp(-d*11.));
         c=lookTone(c); vec2 e=v-.5; c*=1.-dot(e,e)*.30; c=mix(c*12.92,1.055*pow(max(c,vec3(.0031308)),vec3(.41666))-.055,step(vec3(.0031308),c)); c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.; gl_FragColor=vec4(c,1.); }`,
       `varying vec2 v; varying float vis; uniform highp sampler2D tD; uniform vec3 sun; uniform float asp; void main(){ v=uv; vis=0.; if(sun.z>0.){ for(int i=0;i<9;i++){ float a=float(i)*2.4,r=.004*sqrt(float(i)); vec2 p=sun.xy+vec2(cos(a)/asp,sin(a))*r; p=clamp(p,.002,.998); vis+=step(.99999,textureLod(tD,p,0.).r)/9.; } vis*=smoothstep(.0,.3,sun.z)*(1.-smoothstep(.55,1.1,length(sun.xy-.5))); } gl_Position=vec4(position.xy,0.,1.); }`);
   }
@@ -37,7 +37,7 @@ export class Post {
     if (this.ao) { let u = this.mA.uniforms; u.tD.value = D; u.px.value.set(2 / this.w, 2 / this.h); this.pass(this.mA, this.O[0]); u = this.mB.uniforms; u.t.value = this.O[0].texture; u.px.value.set(2 / this.w, 2 / this.h); this.pass(this.mB, this.O[1]); }
     let src = this.A; this.B.forEach((b, i) => { const u = this.mD.uniforms; u.t.value = src.texture; u.px.value.set((i ? .5 : 1) / src.width, (i ? .5 : 1) / src.height); u.first.value = i ? 0 : 1; this.pass(this.mD, b); src = b; });
     for (let i = 2; i >= 0; i--) { const u = this.mU.uniforms; u.t.value = src.texture; u.b.value = this.B[i].texture; u.px.value.set(1 / src.width, 1 / src.height); this.pass(this.mU, this.U[i]); src = this.U[i]; }
-    const u = this.mF.uniforms, p = (this.v3 ||= new T.Vector3()).copy(this.sun).multiplyScalar(1000).add(cam.position).project(cam), f = cam.getWorldDirection(this.v4 ||= new T.Vector3()).dot(this.sun); u.sun.value.set(p.x * .5 + .5, p.y * .5 + .5, f); u.t.value = this.A.texture; u.tA.value = this.O[1].texture; u.tB.value = src.texture; u.tD.value = D; u.asp.value = this.w / this.h; u.on.value = this.ao ? 1 : 0; this.pass(this.mF, null);
+    const u = this.mF.uniforms, p = (this.v3 ||= new T.Vector3()).copy(this.sun).multiplyScalar(1000).add(cam.position).project(cam), f = cam.getWorldDirection(this.v4 ||= new T.Vector3()).dot(this.sun); u.sun.value.set(p.x * .5 + .5, p.y * .5 + .5, f); u.t.value = this.A.texture; u.tA.value = this.O[1].texture; u.tB.value = src.texture; u.tD.value = D; u.asp.value = this.w / this.h; u.am.value = look[19]; u.on.value = this.ao ? 1 : 0; this.pass(this.mF, null);
     r.shadowMap.autoUpdate = sh; r.shadowMap.needsUpdate = nu;
   }
 }

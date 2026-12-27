@@ -1,8 +1,8 @@
 // Crashes: contacts of the player's car and of every car it has hit, damage, debris, knocked-over objects. (owner: crash agent)
-import { KINDS } from './vehicles.js';
-import { clamp, smooth, C, S, boxBox, boxCircle, solve, push, soft, tyres } from './crash-phys.js';
-import { Fx } from './crash-fx.js';
-import { Damage } from './crash-damage.js';
+import { KINDS } from './vehicles.js?v=4a0fd75';
+import { clamp, smooth, C, S, boxBox, boxCircle, solve, push, soft, tyres } from './crash-phys.js?v=4a0fd75';
+import { Fx } from './crash-fx.js?v=4a0fd75';
+import { Damage } from './crash-damage.js?v=4a0fd75';
 const R = Math.random, abs = Math.abs, hyp = Math.hypot, turn = a => Math.atan2(Math.sin(a), Math.cos(a));
 const MASS = [[11, 2.5, 12000], [6, 2.42, 9000], [4.7, 1.94, 2200], [0, 1.84, 1300]]; // length from, width, kg; a car's own w (half width) and KINDS mass win
 const TOUCH = 3, GAP = 1.2; // closing speed that counts as a crash (m/s), quiet time that ends an incident (s)
@@ -123,7 +123,7 @@ export class Crash {
   move(b, h) {
     b.t += h; if (b.rest > .25 && c2(b) < .3 && abs(b.w) < .1) { b.vx = b.vz = b.w = 0; b.rest += h; b.slip = b.ax = b.as = 0; return; }
     const s = Math.sin(b.h), c = Math.cos(b.h); let f = b.vx * s + b.vz * c, l = b.vx * c - b.vz * s; const f0 = f, l0 = l, br = b.c.home || b.t < .22 ? 5 : 7.2; f -= Math.sign(f) * Math.min(abs(f), br * h); b.vx = s * f + c * l; b.vz = c * f - s * l; b.slip = tyres(b, h, 0, 9.6, 9.6); // the driver brakes, wheels scrub
-    b.h += b.w * h; b.x += b.vx * h; b.z += b.vz * h; b.rest = c2(b) < .25 && abs(b.w) < .12 ? b.rest + h : 0; b.ax = (f - f0) / h; b.as = (b.vx * c - b.vz * s - l0) / h; if (b.x < -468 || b.x > 645) { b.x = clamp(b.x, -468, 645); b.vx = 0; } if (abs(b.z) > 345) { b.z = clamp(b.z, -345, 345); b.vz = 0; }
+    b.h += b.w * h; b.x += b.vx * h; b.z += b.vz * h; b.rest = c2(b) < .25 && abs(b.w) < .12 ? b.rest + h : 0; b.ax = (f - f0) / h; b.as = (b.vx * c - b.vz * s - l0) / h; if (b.x < -468 || b.x > 645) { b.x = clamp(b.x, -468, 645); b.vx = 0; } const n = b.x > 396 && b.x < 424 ? -700 : b.z < -345 && b.x > 215 && b.x < 408 ? -600 : -345; if (b.z < n || b.z > 345) { b.z = clamp(b.z, n, 345); b.vz = 0; }
   }
   after(b, i, dt) {
     const c = b.c, P = this.W.player, cam = this.W.cam.matrixWorld.elements, n = Math.ceil(dt / .017), t = dt / n, dist = hyp(b.x - P.x, b.z - P.z);

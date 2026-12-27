@@ -1,6 +1,6 @@
 // Shapes of loose street objects. Local space: standing on y=0, front towards +z. (owner: city agent)
-import { L } from './materials.js';
-import { Geo } from './city-geo.js';
+import { L } from './materials.js?v=4a0fd75';
+import { Geo } from './city-geo.js?v=4a0fd75';
 const DK = [.16, .17, .18], WOOD = [.55, .34, .2], POLE = [.24, .28, .29], ZINC = [.60, .62, .63], WHITE = [.95, .95, .93], RED = [.80, .07, .06], BLACK = [.05, .05, .05], BLUE = [.05, .22, .55];
 const P = L.plain;
 // upright plates facing +z at depth z
@@ -9,14 +9,16 @@ const fan = (g, pts, z, t, n = 1) => { const k = g.p.length / 3; for (const [x, 
 const ring = (y, r, s) => Array.from({ length: s }, (_, i) => [Math.cos(i / s * 6.28319) * r, y + Math.sin(i / s * 6.28319) * r]);
 const pole = (g, h, t = ZINC) => g.cyl(0, 0, 0, h, .045, .045, 5, P, t, { cap: false });
 // digits built from strokes, because loose signs share the city material and cannot carry lettering from the sign sheet
-const SEG = { 5: 'tamcb'.split(''), 0: 'tablc'.split('').concat('r'), 8: 'tamrclb'.split('') };
+const SEG = { 5: 'tamcb'.split(''), 0: 'tablc'.split('').concat('r'), 8: 'tamrclb'.split(''), 3: 'tmrcb'.split('') };
 function digit(g, d, x, y, w, h, z, t) { const q = w * .27, H = h / 2; for (const s of SEG[d]) { if (s === 't') rect(g, x, y + h - q, x + w, y + h, z, t); if (s === 'b') rect(g, x, y, x + w, y + q, z, t); if (s === 'm') rect(g, x, y + H - q / 2, x + w, y + H + q / 2, z, t); if (s === 'a') rect(g, x, y + H, x + q, y + h, z, t); if (s === 'r') rect(g, x + w - q, y + H, x + w, y + h, z, t); if (s === 'l') rect(g, x, y, x + q, y + H, z, t); if (s === 'c') rect(g, x + w - q, y, x + w, y + H, z, t); } }
 const speed = a => g => { const y = 2.55; pole(g, 2.6); fan(g, ring(y, .40, 14), .055, RED); fan(g, ring(y, .40, 14), .045, ZINC, -1); fan(g, ring(y, .31, 14), .062, WHITE); digit(g, a, -.215, y - .15, .19, .30, .070, BLACK); digit(g, 0, .025, y - .15, .19, .30, .070, BLACK); };
+export const speed30 = speed(3);
 export function noEntry(g) { const y = 2.4; pole(g, 2.5); fan(g, ring(y, .36, 14), .055, RED); fan(g, ring(y, .36, 14), .045, ZINC, -1); rect(g, -.26, y - .07, .26, y + .07, .064, WHITE); }
 export function giveWay(g) { const y = 2.45, T = r => [[0, y - r], [r * .87, y + r * .5], [-r * .87, y + r * .5]]; pole(g, 2.5); fan(g, T(.46), .055, RED); fan(g, T(.46), .045, ZINC, -1); fan(g, T(.29), .062, WHITE); }
 // r = collision radius, m = mass in kg (what it takes to knock it over), h = height, cast: 0 = too small to need a shadow
 export const PROPS = {
   lamp: { r: .16, m: 180, h: 7.4, build(g) { g.cyl(0, 0, 0, .9, .15, .13, 6, P, POLE, { cap: false }); g.cyl(0, 0, .9, 7.3, .085, .06, 5, P, POLE, { cap: false }); g.box(-.05, 7.2, -.05, .05, 7.32, 1.95, { t: POLE }); g.box(-.24, 7.1, 1.5, .24, 7.24, 2.3, { t: [.98, .95, .85] }); } },
+  lantern: { r: .13, m: 90, h: 4.1, build(g) { g.cyl(0, 0, 0, 3.7, .06, .045, 5, P, POLE, { cap: false }); g.box(-.04, 3.62, 0, .04, 3.7, .5, { t: POLE }); g.cyl(0, .5, 3.4, 3.72, .2, .12, 6, P, [.97, .94, .84]); } }, // low lamp of a quiet street
   bench: { r: .8, m: 60, h: 1, build(g) { for (const z of [-.25, .02]) g.box(-.9, .41, z, .9, .47, z + .23, { t: WOOD }); for (const y of [.58, .78]) g.box(-.9, y, .24, .9, y + .14, .29, { t: WOOD, m: 3 }); for (const x of [-.8, .72]) g.box(x, 0, -.2, x + .08, .41, .26, { t: DK, top: false }); } },
   bin: { r: .32, m: 25, h: .95, build(g) { g.cyl(0, 0, .06, .86, .26, .29, 6, P, [.2, .36, .34], { cap: false }); g.cyl(0, 0, .86, .98, .32, .24, 6, P, DK); } },
   sign50: { r: .07, m: 22, h: 3, build: speed(5) },

@@ -1,7 +1,7 @@
 // Pedestrians: walking, chatting, sitting, waiting at crossings; they get out of the way of any car. (owner: vehicles agent)
-import { XS, ZS, HALF } from './city.js';
-import { Crowd, crowdData } from './veh-crowd.js';
-import { live } from './veh-share.js';
+import { XS, ZS, HALF } from './city.js?v=4a0fd75';
+import { Crowd, crowdData } from './veh-crowd.js?v=4a0fd75';
+import { live } from './veh-share.js?v=4a0fd75';
 const R = Math.random, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const LINE = HALF + 2.25, CURB = HALF + .75, Y = .145; // walking line on the pavement, waiting line at a crossing, pavement height
 const OLD = [1, 2, 13], KID = [14, 15];
@@ -19,11 +19,12 @@ export class People {
   corner(o) { // corner just ahead: node and side of the block, or null
     const w = XS[1] - XS[0] - 2 * LINE, p = 4 * w, t = ((o.r % p) + p) % p, c = o.dir > 0 ? Math.ceil(t / w) % 4 : Math.floor(t / w) % 4, d = o.dir > 0 ? (Math.ceil(t / w) * w - t) : t - Math.floor(t / w) * w; const [a, b] = [[0, 0], [1, 0], [1, 1], [0, 1]][c]; return { d, I: o.i + a, J: o.j + b, sx: a ? -1 : 1, sz: b ? -1 : 1 }; }
   spawn(o, pl) {
+    if (this.warm && o.re > this.time) return; o.re = this.time + .4 + R() * .4;
     if (o.kid) { const m = o.mate; if (!m.on) return; o.on = true; o.x = m.x + .6; o.z = m.z + .3; o.y = Y; o.h = m.h; o.mode = 'follow'; return; }
     if (o.role === 'talk' && o.mate.on && this.l.indexOf(o) > this.l.indexOf(o.mate)) { const m = o.mate, a = m.h; o.on = true; o.x = m.x + Math.sin(a) * 1.05; o.z = m.z + Math.cos(a) * 1.05; o.h = a + Math.PI; o.y = Y; o.mode = 'talk'; o.hx = o.x; o.hz = o.z; o.hh = o.h; return; }
     for (let n = 0; n < 6; n++) { if (o.role === 'sit') { const b = this.benches[Math.floor(R() * this.benches.length)]; if (!b) break; const q = Math.hypot(b.x - pl.x, b.z - pl.z), e = R() > .5 ? .42 : -.42, x = b.x + Math.cos(b.h) * e, z = b.z - Math.sin(b.h) * e; if (b.up === false || q < (this.warm ? 55 : 5) || q > 125 || this.l.some(p => p !== o && p.on && Math.hypot(p.x - x, p.z - z) < .6)) continue; o.on = true; o.bench = b; o.x = o.hx = x - Math.sin(b.h) * .02; o.z = o.hz = z - Math.cos(b.h) * .02; o.h = o.hh = b.h + Math.PI; o.y = Y; o.mode = 'sit'; return; }
       if (o.role === 'stand' && this.stops.length && R() < .75) { const b = this.stops[Math.floor(R() * this.stops.length)], e = (R() - .5) * 3, x = b.x - b.ox * .45 + Math.abs(b.oz) * e, z = b.z - b.oz * .45 + Math.abs(b.ox) * e, q = Math.hypot(x - pl.x, z - pl.z); if (q < (this.warm ? 55 : 5) || q > 125 || this.l.some(p => p !== o && p.on && Math.hypot(p.x - x, p.z - z) < .7)) continue; o.on = true; o.x = o.hx = x; o.z = o.hz = z; o.h = o.hh = Math.atan2(b.ox, b.oz) + (R() - .5) * 1.4; o.y = Y; o.mode = 'stand'; return; } // waiting for the bus
-      o.i = Math.floor(R() * 7); o.j = Math.floor(R() * 5); o.r = R() * 420; const a = this.ring(o, o.r), q = Math.hypot(a[0] - pl.x, a[1] - pl.z); if (q < (this.warm ? 55 : 6) || q > 130) continue; o.on = true; o.y = Y; o.off = (o.dir > 0 ? .34 : -.30) + (R() - .5) * .2; o.x = a[0] + (a[3] ? o.off : 0); o.z = a[1] + (a[2] ? o.off : 0); o.h = Math.atan2(a[2] * o.dir, a[3] * o.dir); o.mode = o.role; o.cross = null; o.fear = 0; if (o.role !== 'walk') { const s = .75; o.x += a[3] ? s * (a[3] > 0 ? -1 : 1) : 0; o.z += a[2] ? s * (a[2] > 0 ? 1 : -1) : 0; o.h = R() * 6.28; o.hx = o.x; o.hz = o.z; o.hh = o.h; } return; }
+      o.i = Math.floor(R() * 7); o.j = Math.floor(R() * 5); if (o.i === 6 && R() < .7) continue; /* few people walk between the factories */ o.r = R() * 420; const a = this.ring(o, o.r), q = Math.hypot(a[0] - pl.x, a[1] - pl.z); if (q < (this.warm ? 55 : 6) || q > 130 || this.l.reduce((m, p) => m + (p.on && Math.abs(p.x - a[0]) + Math.abs(p.z - a[1]) < 13 ? 1 : 0), 0) > 2) continue; o.on = true; o.y = Y; o.off = (o.dir > 0 ? .34 : -.30) + (R() - .5) * .2; o.x = a[0] + (a[3] ? o.off : 0); o.z = a[1] + (a[2] ? o.off : 0); o.h = Math.atan2(a[2] * o.dir, a[3] * o.dir); o.mode = o.role; o.cross = null; o.fear = 0; if (o.role !== 'walk') { const s = .75; o.x += a[3] ? s * (a[3] > 0 ? -1 : 1) : 0; o.z += a[2] ? s * (a[2] > 0 ? 1 : -1) : 0; o.h = R() * 6.28; o.hx = o.x; o.hz = o.z; o.hh = o.h; } return; }
   }
   step(dt, pl) {
     this.time += dt; const tr = live.traffic, near = []; live.crossing.length = 0;

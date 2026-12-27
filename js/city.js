@@ -1,13 +1,14 @@
 // The city: road grid, land-use blocks, buildings, street furniture and colliders.
 // x = east, z = south, metres. The sea is to the west, the intercity road and railway to the east.
 // Pieces: city-geo.js (shapes), city-kit.js (buildings), city-signs.js (Hebrew signs), city-street.js (kerb to kerb), city-edge.js (beach, fields, hills).
-import * as T from '../vendor/three.module.min.js';
-import { L, rnd, setSeed, pick } from './materials.js';
-import { Geo } from './city-geo.js';
-import { makeKit, W, STEEL, CREAM } from './city-kit.js';
-import { makeSigns, SignGeo } from './city-signs.js';
-import { streetSide, roads, busStops } from './city-street.js';
-import { edges, flags } from './city-edge.js';
+import * as T from '../vendor/three.module.min.js?v=4a0fd75';
+import { L, rnd, setSeed, pick } from './materials.js?v=4a0fd75';
+import { Geo } from './city-geo.js?v=4a0fd75';
+import { makeKit, W, STEEL, CREAM } from './city-kit.js?v=4a0fd75';
+import { makeSigns, SignGeo } from './city-signs.js?v=4a0fd75';
+import { streetSide, roads, busStops } from './city-street.js?v=4a0fd75';
+import { edges, flags } from './city-edge.js?v=4a0fd75';
+import { buildSuburb, buildChanges, LIMITS } from './city-suburb.js?v=4a0fd75';
 export { Geo };
 
 export const XS = [-430, -310, -190, -70, 50, 170, 290, 410];
@@ -40,6 +41,8 @@ export function buildCity(mat) {
   const col = (x0, z0, x1, z1, h = 9) => colliders.push({ x0, z0, x1, z1, h }), shade = (x0, z0, x1, z1, y = .16, r = 3) => ao.push([x0, z0, x1, z1, y, r]);
   const tree = (x, z, k = 0, s = 1) => { trees.push([x, z, k, s * (.82 + rnd() * .4), rnd() * 6.3]); }, parked = (x, z, a) => cars.push([x, z, a]), prop = (t, x, z, h = 0) => { for (let i = props.length - 1, e = Math.max(0, i - 50); i >= e; i--) if (Math.abs(props[i][1] - x) + Math.abs(props[i][2] - z) < 1.3) return; props.push([t, x, z, h]); };
   const K = makeKit({ col, shade, parked, prop, S, phone }), C = { K, S, D, col, tree, prop, parked, trees, phone }; let g, n;
+  // run a builder only for its random numbers and leave nothing behind: whatever stands elsewhere keeps its look
+  C.dry = (fn, ...geo) => { const l = [colliders, ao, trees, props, cars, S.p, S.n, S.u, S.i, D.p, D.n, D.u, D.i], G = [K.g, K.n, ...geo].filter((q, i, a) => q && a.indexOf(q) === i).flatMap(q => [q.p, q.n, q.u, q.l, q.c, q.i]), at = [...l, ...G].map(q => q.length); fn(); [...l, ...G].forEach((q, i) => { q.length = at[i]; }); };
   const trail = (x0, z0, x1, z1) => g.flat(x0, z0, x1, z1, .175, L.paver, TREAD), loop = (cx, cz, r0, r1, l, t, y) => { for (let i = 0; i < 40; i++) { const a = i / 40 * 6.28319, b = (i + 1) / 40 * 6.28319, e = (a, r) => { const q = r * (1 + .16 * Math.sin(a * 2 + 1) + .08 * Math.sin(a * 3)); return [cx + Math.cos(a) * q * 1.12, y, cz + Math.sin(a) * q * .86]; }; const v = [e(a, r1), e(b, r1), e(b, r0), e(a, r0)], k = g.p.length / 3; for (const p of v) { g.p.push(...p); g.n.push(0, 1, 0); g.u.push(p[0] / 12.8, p[2] / 12.8); g.l.push(l); g.c.push(...t); } g.i.push(k, k + 2, k + 1, k, k + 3, k + 2); } };
   // parking bays between pavement and house; f = the street side, a0 = distance from the block's corner
   const front = (x, z, X, Z, f, a0, m, full) => { const w = m * 2.7, a = a0 + 1.35; if (f < 2) { const zz = f ? z + 2.6 : Z - 2.6; g.flat(x + a0, zz - 2.6, x + a0 + w, zz + 2.6, .168, L.asphalt, [1.12, 1.1, 1.06]); K.bay(x + a, zz, 2.7, 0, 0, m, full); } else { const xx = f === 3 ? x + 2.6 : X - 2.6; g.flat(xx - 2.6, z + a0, xx + 2.6, z + a0 + w, .168, L.asphalt, [1.12, 1.1, 1.06]); K.bay(xx, z + a, 0, 2.7, Math.PI / 2, m, full); } };
@@ -139,8 +142,11 @@ export function buildCity(mat) {
   // the trees of the park plot: a list of their own, because they go when a factory comes
   const plotTrees = [[-16, -28], [-9, -31], [-17, -15], [-8, -19], [-15, 13], [-7, 20], [-17, 27], [-8, 31], [8, -30], [16, -24], [9, -14], [17, -9], [7, 12], [16, 17], [9, 26], [17, 31]].map(([a, b], i) => [PLOTS.C.x + a, PLOTS.C.z + b, 0, .82 + (i * 7 % 5) * .07, i * 1.7]);
 
+  // ---- mission 2: suburb, open land, and the four remedies ----
+  const suburb = buildSuburb(C, group, mat), changes = buildChanges(C, group, mat, sheet, C.paint); zones.push({ ...suburb.box, use: 'home', type: 'suburb' });
+
   const signs = S.mesh(sheet.mat), decals = D.mesh(sheet.road, { order: 1 }); signs.frustumCulled = decals.frustumCulled = false; group.add(decals, signs, flags(C));
-  return { group, colliders, trees, zones, props, parked: cars, plotMesh, plotTrees, stops, sheet };
+  return { group, colliders, trees, zones, props, parked: cars, plotMesh, plotTrees, stops, sheet, suburb, changes, limits: LIMITS };
 }
 // The small things near the camera switch by themselves (T.LOD). Kept so that callers can force it before a photo.
 export function cityLod(cam, group) { group && group.traverse(o => { if (o.isLOD) o.update(cam); }); }

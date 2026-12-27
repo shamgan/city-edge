@@ -1,10 +1,10 @@
 // The player's car (openly licensed model), and how many vehicles of each kind drive about. (owner: vehicles agent)
-import * as T from '../vendor/three.module.min.js';
-import { loadCrowd, posed, crowdData } from './veh-crowd.js';
+import * as T from '../vendor/three.module.min.js?v=4a0fd75';
+import { loadCrowd, posed, crowdData } from './veh-crowd.js?v=4a0fd75';
 
 export async function loadCar() {
   const crowd = loadCrowd(); // the pedestrians' data is fetched with the car, before anybody is created
-  const raw = atob((await import('../assets/car-model.js')).default), u8 = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) u8[i] = raw.charCodeAt(i);
+  const raw = atob((await import('../assets/car-model.js?v=4a0fd75')).default), u8 = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) u8[i] = raw.charCodeAt(i);
   const b = u8.buffer, n = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n;
   const P = T.MeshPhysicalMaterial, S = T.MeshStandardMaterial;
   const mats = { paint: new P({ color: 0xa8150d, metalness: .42, roughness: .34, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: 1.05 }), trim: new S({ color: 0x15181b, metalness: .7, roughness: .28 }), glass: new P({ color: 0x0b1114, metalness: 0, roughness: .04, clearcoat: 1, transparent: true, opacity: .62, envMapIntensity: 1.6 }), dark: new S({ color: 0x0a0b0c, roughness: .75 }), inside: new S({ color: 0x141416, roughness: .7 }), seat: new S({ color: 0x5a120c, roughness: .6 }), signal: new S({ color: 0x3a1a04, emissive: 0xff8a1f, emissiveIntensity: .1 }), brake: new S({ color: 0x3a0402, emissive: 0xff1a08, emissiveIntensity: .8 }), head: new S({ color: 0xffffff, emissive: 0xfff2dc, emissiveIntensity: 2.2 }), chrome: new S({ color: 0xffffff, metalness: 1, roughness: .1 }), disc: new S({ color: 0x8d8b88, metalness: 1, roughness: .38 }), tire: new S({ color: 0x121213, roughness: .9 }), rimdark: new S({ color: 0x7c838a, metalness: .92, roughness: .30 }) };
@@ -25,6 +25,6 @@ export async function loadCar() {
   return { root, lean, wheels, mats };
 }
 
-export const KINDS = [{ len: 4.66, n: 9, cap: 34 }, { len: 4.06, n: 9, cap: 32 }, { len: 4.62, n: 8, cap: 32 }, { len: 4.66, n: 3, cap: 4 }, { len: 5.3, n: 4, cap: 6 }, { len: 7.8, n: 3, cap: 5 }, { len: 11.7, n: 2, cap: 4 }];
+export const KINDS = [{ len: 4.66, n: 9, cap: 34 }, { len: 4.06, n: 9, cap: 32 }, { len: 4.62, n: 8, cap: 32 }, { len: 4.66, n: 3, cap: 4 }, { len: 5.3, n: 4, cap: 6 }, { len: 7.8, n: 3, cap: 5 }, { len: 11.7, n: 2, cap: 5 }];
 export const COLORS = [[.86, .86, .85], [.86, .86, .85], [.72, .73, .74], [.32, .34, .36], [.05, .055, .06], [.05, .055, .06], [.10, .22, .42], [.42, .05, .04], [.55, .50, .42], [.12, .26, .24], [.70, .42, .12]];
 

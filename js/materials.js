@@ -1,7 +1,7 @@
 // Surfaces: photographs (assets/tex, CC0) and painted facades live in one texture array,
 // so the whole city is drawn with a single material. Glass gets rooms and reflections in the shader.
-import * as T from '../vendor/three.module.min.js';
-import { TONE, bake, BAKE_PARS, BAKE_SUN, BAKE_AO } from './light-look.js';
+import * as T from '../vendor/three.module.min.js?v=4a0fd75';
+import { TONE, bake, BAKE_PARS, BAKE_SUN, BAKE_AO } from './light-look.js?v=4a0fd75';
 
 export const SUN = new T.Vector3(-0.72, 0.5, 0.48).normalize();
 export const L = { resA:0, resB:1, ribbon:2, glassDark:3, glassFin:4, hotel:5, shop:6, metal:7, stone:8,
@@ -184,7 +184,7 @@ export function ghostMaterial(mat) { void mat; // geometry of the city material 
        #include <fog_vertex>
       }`,
     fragmentShader: `#include <common>\n#include <fog_pars_fragment>\n uniform vec3 tint; uniform float alpha; varying vec3 vN2; varying vec3 vT; varying vec3 vW2;
-      void main(){ vec3 n=normalize(vN2),v=normalize(cameraPosition-vW2); float f=pow(1.-abs(dot(n,v)),2.2), s=.55+.45*max(0.,dot(n,vec3(-.72,.5,.48))); vec3 c=mix(tint,tint*vT*1.3,.35)*s*1.15; float ln=smoothstep(.93,1.,abs(fract(vW2.y*.3125)*2.-1.));
+      void main(){ vec3 n=normalize(vN2),v=normalize(cameraPosition-vW2); float f=pow(1.-abs(dot(n,v)),2.2), s=.55+.45*max(0.,dot(n,lk[7].xyz)); vec3 c=mix(tint,tint*vT*1.3,.35)*s*1.15; float ln=smoothstep(.93,1.,abs(fract(vW2.y*.3125)*2.-1.));
        gl_FragColor=vec4(c+vec3(.75,.9,1.)*(f*.9+ln*.18*(1.-abs(n.y))),clamp((alpha+f*.45+ln*.10)*(n.y>.9&&vN2.y>.9?.72:1.),0.,.95));
        #include <tonemapping_fragment>
        #include <colorspace_fragment>

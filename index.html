@@ -6,27 +6,26 @@
 <meta name="referrer" content="no-referrer">
 <link rel="canonical" href="https://shamgan.github.io/city-edge/">
 <meta property="og:type" content="website"><meta property="og:locale" content="he_IL"><meta property="og:url" content="https://shamgan.github.io/city-edge/">
-<meta property="og:title" content="עיר על הקצה"><meta property="og:description" content="משחק נהיגה תלת־ממדי שמלמד גיאוגרפיה עירונית: שימושי קרקע, איזור, תחרות על הקרקע ונגישות.">
+<meta property="og:title" content="עיר על הקצה"><meta property="og:description" content="משחק נהיגה תלת־ממדי שמלמד גיאוגרפיה עירונית: שימושי קרקע, איזור, נגישות, פרבור, יוממות וגודש תנועה.">
 <meta property="og:image" content="https://shamgan.github.io/city-edge/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <title>עיר על הקצה</title>
-<meta name="description" content="משחק נהיגה תלת־ממדי שמלמד גיאוגרפיה עירונית: שימושי קרקע, איזור, תחרות על הקרקע ונגישות.">
+<meta name="description" content="משחק נהיגה תלת־ממדי שמלמד גיאוגרפיה עירונית: שימושי קרקע, איזור, נגישות, פרבור, יוממות וגודש תנועה.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#10262c">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2310262c'/%3E%3Cpath d='M6 27V13h7v14zM14 27V6h6v21zM21 27V16h5v11z' fill='%23ff5b3a'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=34c3c25">
+<link rel="stylesheet" href="style.css?v=4a0fd75">
 </head>
 <body class="loading">
 <canvas id="view" aria-label="העיר בתלת־ממד"></canvas>
 <div id="photo"></div>
 
 <div id="hud" hidden>
-  <button id="map" aria-label="פתיחת מפת שימושי הקרקע"><canvas id="mini" width="300" height="300"></canvas><span id="use"></span></button>
+  <div id="left"><button id="map" aria-label="פתיחת מפת שימושי הקרקע"><canvas id="mini" width="300" height="300"></canvas><span id="use"></span></button><div id="pts" role="status"></div></div>
   <div id="goal" role="status"><b id="goalT"></b><span id="goalD"></span></div>
   <button id="file" aria-label="הפנקס"><span></span><i></i><i></i><i></i><i></i></button>
   <button id="mute" aria-label="השתקה"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M18.6 6a8.5 8.5 0 0 1 0 12"/></svg></button>
   <div id="road"><div id="light" hidden><i></i><i></i><i></i></div><div id="speed"><b>0</b> קמ"ש</div><div id="limit" aria-label="המהירות המותרת">50</div></div>
   <button id="home" hidden>למסך הבית</button>
-  <div id="pts" role="status"></div>
   <div id="stick" aria-hidden="true"><i></i></div>
   <button id="gas" aria-label="גז"><span>גז</span></button>
   <button id="brake" aria-label="בלם"><span>בלם</span></button>
@@ -41,13 +40,15 @@
   <div id="ask" role="status"><b></b><p></p><div class="bt"></div></div>
 </div>
 
+<div id="fade" role="status" hidden><b></b><span></span></div>
 <div id="call" class="sheet" role="dialog" aria-modal="true" hidden><div class="face"></div><div class="txt"><b></b><p></p></div><button class="go">המשך</button></div>
 <div id="arrive" class="sheet plain" role="dialog" aria-modal="true" hidden><h2></h2><p></p><button class="go"></button></div>
 <div id="note" class="panel" role="dialog" aria-modal="true" hidden></div>
 <div id="board" class="panel" role="dialog" aria-modal="true" hidden></div>
 <div id="bigmap" class="panel" role="dialog" aria-modal="true" hidden></div>
 <div id="certs" class="panel" role="dialog" aria-modal="true" hidden></div>
-<button id="news" hidden><small>חדשות העיר</small><strong></strong><span></span><em><span></span><i></i><i></i><i></i><i></i><i></i></em></button>
+<button id="res" class="paper" hidden></button>
+<button id="news" class="paper" hidden><small>חדשות העיר</small><strong></strong><span></span><em><span></span><i></i><i></i><i></i><i></i><i></i></em></button>
 
 <div id="cert" role="dialog" aria-modal="true" hidden><canvas id="certC" width="1080" height="1620"></canvas><div class="act"><p></p><button class="go" id="save">שמירת התעודה</button><button id="again" class="alt">להמשיך לנהוג בעיר</button><button id="fresh" class="alt">לשחק שוב ולשפר</button><button id="toCerts" class="alt">התעודות שלי</button></div></div>
 
@@ -57,6 +58,6 @@
   <form id="enter"><label for="name">איך לקרוא לכם?</label><div><input id="name" maxlength="14" autocomplete="off" placeholder="שם פרטי או כינוי"><button class="go" id="start" disabled>טוענים את העיר</button></div><div id="bar"><i></i></div><div class="more"><button type="button" id="resume" class="alt" hidden></button><button type="button" id="myCerts" class="alt"></button></div></form>
   <details id="cred"><summary>קרדיטים</summary><p dir="ltr">Car: “Car Concept” © Khronos / Darmstadt Graphics Group, CC BY 4.0, simplified; based on a public-domain model by Unity Fan. People: Microsoft Rocketbox Avatar Library © 2020 Microsoft (MIT). Surfaces and rooms: Poly Haven, ambientCG (CC0). 3D engine: three.js (MIT). Fonts: Rubik, Karantina (OFL).</p></details>
 </main>
-<script type="module" src="js/main.js?v=34c3c25"></script>
+<script type="module" src="js/main.js?v=4a0fd75"></script>
 </body>
 </html>

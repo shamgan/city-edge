@@ -1,15 +1,17 @@
 // Traffic laws: watches the player's driving and keeps the driving points. Fair by design:
 // first offence of the softer rules is a warning, nothing counts right after the start, after a crash or in reverse.
-import { XS, ZS, HALF } from './city.js';
-import { LAWS as R, TEXT } from './content.js';
+import { XS, ZS, HALF } from './city.js?v=4a0fd75';
+import { LAWS as R, TEXT } from './content.js?v=4a0fd75';
 const D = [[1, 0], [0, 1], [-1, 0], [0, -1]], near = (l, v) => l.reduce((b, q) => Math.abs(q - v) < Math.abs(b - v) ? q : b);
 const dirOf = h => ((Math.round((Math.PI / 2 - h) / (Math.PI / 2)) % 4) + 4) % 4; // 0 east, 1 south, 2 west, 3 north
 export class Laws {
   constructor(W) { this.W = W; this.pts = R.max; this.log = {}; this.warned = {}; this.leg = 0; this.t = { speed: 0, side: 0, walk: 0 }; this.cool = {}; this.redFor = new Map(); this.on = false; this.time = 0; this.hold = R.grace; this.near = false; this.onNote = () => {}; }
   get road() { return Math.abs(this.W.player.x - XS[7]) < HALF + 2; }
-  get limit() { return (this.road ? R.speed.road : R.speed.city)[0]; }
+  get sub() { const p = this.W.player, t = p.town && p.town.box; return !!t && !this.road && p.x > t.x0 && p.x < t.x1 && p.z > t.z0 && p.z < t.z1; } // in the suburb: 30, and the grid of the city does not apply
+  get rule() { return this.road ? R.speed.road : this.sub ? R.speed.sub : R.speed.city; }
+  get limit() { return this.rule[0]; }
   // 0 fine, 1 above the sign, 2 above what is tolerated
-  get pace() { const v = Math.abs(this.W.player.speed) * 3.6, l = this.road ? R.speed.road : R.speed.city; return v > l[1] ? 2 : v > l[0] + 1 ? 1 : 0; }
+  get pace() { const v = Math.abs(this.W.player.speed) * 3.6, l = this.rule; return v > l[1] ? 2 : v > l[0] + 1 ? 1 : 0; }
   fault(k, data = {}) {
     if (!this.on || (this.cool[k] || 0) > this.time) return; this.cool[k] = this.time + R.cool; const fill = s => s.replace('{v}', data.v).replace('{max}', data.max);
     if (R[k].warn && !this.warned[k]) { this.warned[k] = 1; this.onNote(fill(TEXT.laws[k + 'Warn']), 'warn', k); return; }
@@ -32,8 +34,8 @@ export class Laws {
     if (this.hold > 0 || p.speed < 0) { this.t.speed = this.t.side = this.t.walk = 0; return; }
     const pace = this.pace; if (!this.near && pace === 2) { this.t.speed += dt; if (this.t.speed > R.speed.hold) { this.t.speed = -7; this.fault('speed', { v: Math.round(v * 3.6), max: this.limit }); } } else if (!pace) this.t.speed = 0;
     const nx = near(XS, p.x), nz = near(ZS, p.z), inJ = Math.abs(p.x - nx) < 14 && Math.abs(p.z - nz) < 14, onS = dx ? Math.abs(p.z - nz) < HALF : Math.abs(p.x - nx) < HALF, right = dx ? (p.z - nz) * dx : -(p.x - nx) * dz;
-    this.t.side = !this.near && onS && !inJ && along > v * .92 && v > 4.2 && right < -.9 ? this.t.side + dt : Math.max(0, this.t.side - dt * 2); if (this.t.side > R.side.hold) { this.t.side = 0; this.fault('side'); }
-    const walk = Math.abs(p.x - nx) > HALF + .9 && Math.abs(p.z - nz) > HALF + .9 && p.x > -452 && p.x < 417; this.t.walk = !this.near && walk && v > 2.8 ? this.t.walk + dt : 0; if (this.t.walk > R.walk.hold) { this.t.walk = 0; this.fault('walk'); }
+    this.t.side = !this.sub && !this.near && onS && !inJ && along > v * .92 && v > 4.2 && right < -.9 ? this.t.side + dt : Math.max(0, this.t.side - dt * 2); if (this.t.side > R.side.hold) { this.t.side = 0; this.fault('side'); }
+    const walk = Math.abs(p.x - nx) > HALF + .9 && Math.abs(p.z - nz) > HALF + .9 && p.x > -452 && p.x < 417 && !(p.extra && p.extra(p.x, p.z, .9)); this.t.walk = !this.near && walk && v > 2.8 ? this.t.walk + dt : 0; if (this.t.walk > R.walk.hold) { this.t.walk = 0; this.fault('walk'); }
   }
   watch(tr, dt) { const p = this.W.player; XS.forEach((x, i) => { if (Math.abs(x - p.x) > 45) return; ZS.forEach((z, j) => { if (Math.abs(z - p.z) > 45) return; for (let d = 0; d < 4; d++) { const k = (i * 10 + j) * 10 + d, r = tr.state ? tr.state(i, j, d) === 'red' : !tr.green(i, j, d); this.redFor.set(k, r ? (this.redFor.get(k) || 0) + dt : 0); } }); }); }
 }

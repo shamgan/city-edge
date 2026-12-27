@@ -1,18 +1,19 @@
 // Draws all traffic vehicles: per kind one instanced mesh close by and a cheap one far away, which also casts every shadow.
 // The shader adds what would cost triangles: plates, lamps, a cabin with seats and driver behind the glass, turning wheels, crash damage. (owner: vehicles agent)
-import * as T from '../vendor/three.module.min.js';
-import { SPEC, build, paint } from './veh-body.js';
-import { useBake } from './light-look.js';
+import * as T from '../vendor/three.module.min.js?v=4a0fd75';
+import { SPEC, build, paint } from './veh-body.js?v=4a0fd75';
+import { useBake } from './light-look.js?v=4a0fd75';
+import { SUN } from './materials.js?v=4a0fd75';
 
 function digits() { // number plate glyphs 0-9 and the dash
   const c = document.createElement('canvas'); c.width = 352; c.height = 48; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 352, 48); x.fillStyle = '#000'; x.font = 'bold 44px Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; for (let i = 0; i < 11; i++) { x.save(); x.translate(i * 32 + 16, 26); x.scale(1.12, 1.06); x.fillText('0123456789-'[i], 0, 0); x.restore(); }
   const t = new T.CanvasTexture(c); t.flipY = false; t.anisotropy = 4; return t;
 }
-const sun = new T.Vector3(-.72, .5, .48).normalize(); let glyphs = null;
+let glyphs = null;
 
 function material(s, W, H, phone) {
   const [a, b] = paint(s, W, H), m = phone ? new T.MeshStandardMaterial({ roughness: 1, metalness: 1 }) : new T.MeshPhysicalMaterial({ roughness: 1, metalness: 1, clearcoat: 1, clearcoatRoughness: .04 });
-  const u = { mA: { value: a }, mB: { value: b }, mD: { value: glyphs ||= digits() }, cab: { value: new T.Vector3(...s.cab) }, dim: { value: new T.Vector4(s.w * .93, 0, s.H, s.w) }, sunW: { value: sun }, axle: { value: s.w - .115 } };
+  const u = { mA: { value: a }, mB: { value: b }, mD: { value: glyphs ||= digits() }, cab: { value: new T.Vector3(...s.cab) }, dim: { value: new T.Vector4(s.w * .93, 0, s.H, s.w) }, sunW: { value: SUN }, axle: { value: s.w - .115 } };
   { const z0 = s.dlo ? s.dlo[0] : s.busy ? -5.4 : 0; u.dim.value.y = s.belt[1][1]; u.rows = { value: s.busy ? 1 : 0 }; u.tailZ = { value: z0 }; }
   m.onBeforeCompile = q => { useBake(q, '.0'); Object.assign(q.uniforms, u);
     q.vertexShader = q.vertexShader.replace('#include <common>', `#include <common>
@@ -65,18 +66,18 @@ function material(s, W, H, phone) {
 export class Fleet {
   // count = how many of each kind can be drawn at once
   constructor(scene, count) {
-    const phone = matchMedia('(pointer:coarse)').matches, W = phone ? 512 : 1024; this.near = []; this.far = []; this.M = new T.Matrix4(); this.q = new T.Quaternion(); this.one = new T.Vector3(1, 1, 1); this.P = new T.Vector3(); this.e = new T.Euler(); this.phone = phone;
-    SPEC.forEach((s, k) => { const mat = material(s, W, W / 2, phone); for (const lo of [0, 1]) { const g = build(s, lo), n = count[k], m = new T.InstancedMesh(g, mat, n); for (const a of ['iA', 'iD', 'iS']) { m[a] = new T.InstancedBufferAttribute(new Float32Array(n * 4), 4); m[a].setUsage(T.DynamicDrawUsage); g.setAttribute(a, m[a]); } m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.frustumCulled = false; m.receiveShadow = true; m.count = 0; m.name = 'veh-' + s.id + (lo ? '-far' : ''); (lo ? this.far : this.near).push(m); scene.add(m);
-        if (lo) { m.castShadow = true; m.all = 0; m.onBeforeShadow = () => { m.seen = m.count; m.count = m.all; }; m.onAfterShadow = () => { m.count = m.seen; }; } } });
+    const phone = matchMedia('(pointer:coarse)').matches, W = phone ? 512 : 1024; this.near = []; this.far = []; this.mini = []; this.sc = new T.Vector3(); this.M = new T.Matrix4(); this.q = new T.Quaternion(); this.one = new T.Vector3(1, 1, 1); this.P = new T.Vector3(); this.e = new T.Euler(); this.phone = phone;
+    SPEC.forEach((s, k) => { const mat = material(s, W, W / 2, phone); for (const lo of [0, 1, 2]) { const g = build(s, lo), n = lo ? Math.ceil(count[k] * (lo > 1 ? 3 : 2.2)) : count[k], m = new T.InstancedMesh(g, mat, n); for (const a of ['iA', 'iD', 'iS']) { m[a] = new T.InstancedBufferAttribute(new Float32Array(n * 4), 4); m[a].setUsage(T.DynamicDrawUsage); g.setAttribute(a, m[a]); } m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.frustumCulled = false; m.receiveShadow = true; m.count = 0; m.name = 'veh-' + s.id + ['', '-far', '-mini'][lo]; [this.near, this.far, this.mini][lo].push(m); scene.add(m); if (lo > 1) m.castShadow = true;
+        if (lo === 1) { m.castShadow = true; m.all = 0; m.onBeforeShadow = () => { m.seen = m.count; m.count = m.all; }; m.onAfterShadow = () => { m.count = m.seen; }; } } });
     { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const x = c.getContext('2d'), im = x.createImageData(64, 128); for (let j = 0; j < 128; j++) for (let i = 0; i < 64; i++) { const u = Math.max(0, Math.abs(i - 31.5) / 31.5 - .62) / .38, v = Math.max(0, Math.abs(j - 63.5) / 63.5 - .78) / .22, d = Math.min(1, Math.hypot(u, v)); im.data[(j * 64 + i) * 4 + 3] = 205 * Math.pow(1 - d, 1.4); } x.putImageData(im, 0, 0);
       const n = 110, m = this.blob = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), n); m.frustumCulled = false; m.renderOrder = 2; m.count = 0; m.name = 'veh-blob'; m.instanceMatrix.setUsage(T.DynamicDrawUsage); scene.add(m); this.S = new T.Vector3(); }
-    this.lists = SPEC.map(() => [[], [], []]);
+    this.lists = SPEC.map(() => [[], [], [], []]);
   }
-  put(m, i, c) { this.P.set(c.x, c.y || .01, c.z); this.e.set(c.pitch || 0, c.h, c.roll || 0, 'YXZ'); this.M.compose(this.P, this.q.setFromEuler(this.e), this.one); m.setMatrixAt(i, this.M); m.iA.setXYZW(i, c.c[0], c.c[1], c.c[2], c.seed); const d = c.dent; d ? m.iD.setXYZW(i, d[0], d[1], d[2], d[3]) : m.iD.setXYZW(i, 0, 0, 0, 0); m.iS.setXYZW(i, c.spin || 0, c.st || 0, c.lamps || 0, c.drv === false ? 0 : 1); }
+  put(m, i, c) { this.P.set(c.x, c.y || .01, c.z); this.e.set(c.pitch || 0, c.h, c.roll || 0, 'YXZ'); this.M.compose(this.P, this.q.setFromEuler(this.e), c.sc === undefined || c.sc >= 1 ? this.one : this.sc.setScalar(Math.max(.02, c.sc))); m.setMatrixAt(i, this.M); m.iA.setXYZW(i, c.c[0], c.c[1], c.c[2], c.seed); const d = c.dent; d ? m.iD.setXYZW(i, d[0], d[1], d[2], d[3]) : m.iD.setXYZW(i, 0, 0, 0, 0); m.iS.setXYZW(i, c.spin || 0, c.st || 0, c.lamps || 0, c.drv === false ? 0 : 1); }
   // cars: those to draw, with .q = distance to the camera and .vis = inside the picture; the others only throw a shadow
   draw(list, nearD) {
-    { let n = 0; const m = this.blob; for (const c of list) { if (!c.vis || c.q > 95 || n >= m.instanceMatrix.count || (c.y || 0) > .6 || Math.abs(c.roll || 0) > .6) continue; const s = SPEC[c.kd]; this.P.set(c.x, (c.still ? .19 : (c.gy || 0) + .025), c.z); this.e.set(0, c.h, 0); this.M.compose(this.P, this.q.setFromEuler(this.e), this.S.set(s.w * 2.36, 1, s.L * 1.1)); m.setMatrixAt(n++, this.M); } m.count = n; if (n) m.instanceMatrix.needsUpdate = true; }
-    for (const l of this.lists) l[0].length = l[1].length = l[2].length = 0; for (const c of list) this.lists[c.kd][c.vis ? (c.q < nearD ? 0 : 1) : 2].push(c);
-    this.lists.forEach(([a, b, s], k) => { const m = this.near[k], f = this.far[k], cap = m.instanceMatrix.count; let n = 0, i = 0; for (const c of a) if (n < cap) this.put(m, n++, c); for (const c of b) if (i < cap) this.put(f, i++, c); m.count = n; f.count = i; for (const l of [a, s]) for (const c of l) if (i < cap && c.q < 130) this.put(f, i++, c); f.all = i; for (const x of [m, f]) if (x === m ? n : i) { x.instanceMatrix.needsUpdate = x.iA.needsUpdate = x.iD.needsUpdate = x.iS.needsUpdate = true; } });
+    { let n = 0; const m = this.blob; for (const c of list) { if (!c.vis || c.q > 95 || n >= m.instanceMatrix.count || (c.y || 0) > .6 || (c.sc !== undefined && c.sc < .9) || Math.abs(c.roll || 0) > .6) continue; const s = SPEC[c.kd]; this.P.set(c.x, (c.still ? .19 : (c.gy || 0) + .025), c.z); this.e.set(0, c.h, 0); this.M.compose(this.P, this.q.setFromEuler(this.e), this.S.set(s.w * 2.36, 1, s.L * 1.1)); m.setMatrixAt(n++, this.M); } m.count = n; if (n) m.instanceMatrix.needsUpdate = true; }
+    const miniD = this.phone ? 85 : 125; for (const l of this.lists) for (const q of l) q.length = 0; for (const c of list) this.lists[c.kd][!c.vis ? 2 : c.q < nearD ? 0 : c.q < miniD ? 1 : 3].push(c);
+    this.lists.forEach(([a, b, s, d], k) => { const m = this.near[k], f = this.far[k], t = this.mini[k], cap = m.instanceMatrix.count, cf = f.instanceMatrix.count, ct = t.instanceMatrix.count; let n = 0, i = 0, j = 0; for (const c of a) if (n < cap) this.put(m, n++, c); else b.push(c); for (const c of b) if (i < cf) this.put(f, i++, c); else d.push(c); for (const c of d) if (j < ct) this.put(t, j++, c); m.count = n; f.count = i; t.count = j; for (const l of [a, s]) for (const c of l) if (i < cf && c.q < 130) this.put(f, i++, c); f.all = i; for (const [x, z] of [[m, n], [f, i], [t, j]]) if (z) x.instanceMatrix.needsUpdate = x.iA.needsUpdate = x.iD.needsUpdate = x.iS.needsUpdate = true; });
   }
 }

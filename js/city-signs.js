@@ -1,7 +1,7 @@
 // Every readable sign of the city lives in one drawn texture: shop signs, street names, direction signs,
 // posters, and what is painted on the road. Two draw calls: signs on walls and posts, decals on the asphalt.
 // All names are invented. Hebrew is drawn by the browser (direction rtl), so it can never come out reversed.
-import * as T from '../vendor/three.module.min.js';
+import * as T from '../vendor/three.module.min.js?v=4a0fd75';
 
 const N = 2048, AT = {}; // AT[name] = [x, y, w, h] in pixels of the 2048 sheet
 // key, name, second line, background, text colour, font (0 plain, 1 display), icon of the hanging sign
@@ -25,11 +25,11 @@ export const NAMES = { h0: ['מלון קו המים', '#0d3b4c', '#ffffff'], h1:
 export const ST_X = ['שדרות הים', 'רחוב הצדף', 'רחוב הגפן', 'שדרות התמרים', 'רחוב הזית', 'רחוב הרימון', 'דרך התעשייה', 'הכביש המזרחי'];
 export const ST_Z = ['רחוב הברוש', 'רחוב האלון', 'רחוב המייסדים', 'רחוב הדקל', 'רחוב הכלנית', 'רחוב השקמה'];
 const DEST = { sea: ['החוף', '#7a4a20', '#ffffff'], mid: ['מרכז העיר', '#f7f7f4', '#15181a'], ind: ['אזור התעשייה', '#f7f7f4', '#15181a'], road: ['כביש בין־עירוני', '#0c6b3c', '#ffffff'] };
-const MISC = ['manhole', 'grate', 'cover', 'patchA', 'patchB', 'stain', 'post0', 'post1', 'post2', 'post3', 'bus', 'park', 'works', 'dead', 'bikeSym', 'wc'];
+const MISC = ['manhole', 'grate', 'cover', 0, 0, 'stain', 'post0', 'post1', 'post2', 'post3', 'bus', 'park', 'works', 'dead', 'bikeSym', 'wc'];
 { // sheet layout
-  const put = (l, x, y, w, h, n) => l.forEach((k, i) => { AT[k] = [x + (i % n) * w, y + Math.floor(i / n) * h, w, h]; });
+  const put = (l, x, y, w, h, n) => l.forEach((k, i) => { if (k) AT[k] = [x + (i % n) * w, y + Math.floor(i / n) * h, w, h]; });
   put(SHOPS.map(s => s[0]), 0, 0, 512, 128, 4); put(SHOPS.filter(s => s[6]).map(s => 'b_' + s[0]), 0, 768, 128, 128, 16); put(MISC, 0, 896, 128, 128, 16);
-  put(['arS', 'arSR', 'arR'], 0, 1024, 128, 256, 3); put(['aw0', 'aw1', 'aw2', 'aw3'], 384, 1024, 128, 256, 4); put(['ad0', 'ad1', 'ad2'], 896, 1024, 384, 256, 3);
+  put(['arS', 'arSR', 'arR'], 0, 1024, 128, 256, 3); put(['aw0', 'aw1', 'aw2', 'aw3'], 384, 1024, 128, 256, 4); put([0, 0, 'ad2'], 896, 1024, 384, 256, 3); put(['sub', 'off', 'ask', 'gar'], 896, 1024, 384, 128, 2); put(['busw'], 384, 896, 256, 128, 1);
   put(Object.keys(NAMES), 0, 1280, 512, 128, 4); put(['sea', 'mid', 'ind', 'road'].flatMap(k => [0, 1, 2].map(d => k + d)), 0, 1792, 340, 64, 6);
   put([...ST_X.map((s, i) => 'x' + i), ...ST_Z.map((s, i) => 'z' + i), 'dock', 'gate'], 0, 1920, 256, 64, 8);
 }
@@ -75,8 +75,8 @@ function paint(cv) {
   // posters and advertising
   const post = (k, bg, l, fg) => cell(k, bg, (w, h) => { l.forEach((t, i) => text(t, w / 2, h * (i + .75) / (l.length + .5), w - 14, i === 0, i ? 17 : 26, fg, 600)); });
   post('post0', '#ffe27a', ['שוק איכרים', 'כל יום שישי', 'בכיכר'], '#5a2a10'); post('post1', '#e8f3f5', ['חוג גלישה', 'נוער וילדים', 'בחוף'], '#0f5f7a'); post('post2', '#f6d7cf', ['אבד חתול', 'אפור עם', 'פס לבן'], '#5b1d14'); post('post3', '#d8ecd2', ['ערב שירה', 'בספרייה', 'הכניסה חופשית'], '#1f5a2c');
-  cell('ad0', '#0e6f86', (w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#ffb25e'); g.addColorStop(.55, '#ff7d5a'); g.addColorStop(.56, '#127a92'); g.addColorStop(1, '#0a4c62'); c.fillStyle = g; c.fillRect(0, 0, w, h); c.fillStyle = '#ffe9b0'; c.beginPath(); c.arc(w * .5, h * .55, 46, Math.PI, 0); c.fill(); text('פסטיבל הים', w / 2, 62, w - 40, 1, 74, '#ffffff'); text('מוזיקה · אוכל · שקיעה', w / 2, 196, w - 60, 0, 32, '#ffffff', 700); text('הכניסה חופשית', w / 2, 232, w - 60, 0, 24, '#ffe9b0', 600); });
-  cell('ad1', '#f2efe6', (w, h) => { c.fillStyle = '#2f7d4f'; c.fillRect(0, h - 74, w, 74); text('קונים בשכונה', w / 2, 72, w - 40, 1, 78, '#22402e'); text('החנויות שלנו, האנשים שלנו', w / 2, 142, w - 40, 0, 28, '#22402e', 600); text('מועצת הסוחרים', w / 2, h - 36, w - 60, 0, 32, '#ffffff', 700); });
+  // mission 2: the suburb, the houses for sale, the second business district, the car park
+  for (const [k, bg, fg, t, u] of [['sub', '#f3ead6', '#8e2436', 'גבעת התות', ''], ['off', '#0e3d52', '#ffffff', 'מרכז עסקים צפון', ''], ['ask', '#fbf3df', '#1f5a34', 'בתים עם גינה', 'גבעת התות · מוכרים את השלב האחרון'], ['gar', '#1457a8', '#ffffff', 'חניון', 'חמש קומות · בתשלום']]) cell(k, bg, (w, h) => { c.strokeStyle = fg; c.lineWidth = 4; c.strokeRect(7, 7, w - 14, h - 14); text(t, w / 2, u ? 50 : h / 2 + 4, w - 40, k === 'sub' ? 1 : 0, u ? 58 : 66, fg); if (u) text(u, w / 2, 98, w - 40, 0, 26, fg, 600); });
   cell('ad2', '#1b2f63', (w, h) => { c.fillStyle = '#ffd23f'; c.fillRect(0, 0, 18, h); c.fillRect(w - 18, 0, 18, h); text('בקרוב: קו 9', w / 2, 74, w - 60, 1, 80, '#ffd23f'); text('מהשכונות אל החוף', w / 2, 150, w - 60, 0, 32, '#ffffff', 700); text('כל עשר דקות', w / 2, 200, w - 60, 0, 28, '#cfd8f3', 500); });
   ['#c8372b', '#1f7a52', '#1f5f94', '#d98a1f'].forEach((k, i) => cell('aw' + i, '#f5efe2', (w, h) => { c.fillStyle = k; for (let x = 0; x < w; x += 32) c.fillRect(x, 0, 16, h); const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(0,0,0,.16)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); worn(w, h, .2); }));
   // on the road (transparent background)
@@ -85,8 +85,7 @@ function paint(cv) {
   cell('manhole', 0, () => { c.fillStyle = 'rgba(38,37,36,.96)'; c.beginPath(); c.arc(64, 64, 58, 0, 7); c.fill(); c.strokeStyle = '#6d6963'; c.lineWidth = 5; c.beginPath(); c.arc(64, 64, 50, 0, 7); c.stroke(); c.lineWidth = 4; c.strokeStyle = '#57544f'; for (let i = -3; i < 4; i++) for (let j = -3; j < 4; j++) if (i * i + j * j < 12) c.strokeRect(64 + i * 13 - 4, 64 + j * 13 - 4, 8, 8); });
   cell('grate', 0, () => { c.fillStyle = '#5d5a55'; c.fillRect(4, 26, 120, 76); c.fillStyle = '#121212'; for (let x = 14; x < 112; x += 13) c.fillRect(x, 34, 7, 60); });
   cell('cover', 0, () => { c.fillStyle = 'rgba(92,88,82,.95)'; c.fillRect(10, 10, 108, 108); c.strokeStyle = '#2f2d2b'; c.lineWidth = 4; c.strokeRect(14, 14, 100, 100); c.beginPath(); c.moveTo(64, 14); c.lineTo(64, 114); c.stroke(); });
-  cell('patchA', 0, () => { c.fillStyle = 'rgba(26,26,28,.50)'; c.fillRect(6, 10, 116, 106); c.strokeStyle = 'rgba(12,12,14,.6)'; c.lineWidth = 4; c.strokeRect(6, 10, 116, 106); });
-  cell('patchB', 0, () => { c.fillStyle = 'rgba(150,143,132,.40)'; c.fillRect(8, 40, 112, 46); c.fillStyle = 'rgba(30,30,32,.45)'; c.fillRect(4, 36, 120, 5); c.fillRect(4, 86, 120, 5); });
+  cell('busw', 0, (w, h) => { text('אוטובוסים', w / 2, h / 2 + 4, w - 8, 0, 58, '#f3efe4'); }); // stretched along the lane
   cell('stain', 0, () => { for (let i = 0; i < 9; i++) { const x = 64 + (R() - .5) * 50, y = 64 + (R() - .5) * 50, r = 14 + R() * 26, g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(16,14,14,.34)'); g.addColorStop(1, 'rgba(16,14,14,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); } });
   cell('bus', '#ffd21f', (w, h) => { c.fillStyle = '#1b1b1b'; c.fillRect(0, 84, w, 44); c.beginPath(); c.roundRect(26, 14, 76, 40, 8); c.fill(); c.fillStyle = '#ffd21f'; c.fillRect(33, 21, 26, 16); c.fillRect(66, 21, 29, 16); c.fillStyle = '#1b1b1b'; for (const x of [44, 84]) { c.beginPath(); c.arc(x, 56, 8, 0, 7); c.fill(); } text('7 · 12 · 40', w / 2, 107, w - 14, 0, 28, '#ffd21f', 700); });
   cell('park', '#1457a8', (w, h) => { c.strokeStyle = '#fff'; c.lineWidth = 5; c.strokeRect(6, 6, w - 12, h - 12); c.textAlign = 'center'; text('P', w / 2, 52, 90, 0, 84, '#fff'); text('חניה', w / 2, 104, 90, 0, 26, '#fff', 700); });

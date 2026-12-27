@@ -1,6 +1,6 @@
 // Traffic vehicles built in code: a smooth lofted body (cross-sections along the car) plus one painted detail map per kind.
 // Local space: +x = left side, +y = up, +z = front, metres, wheels standing on y = 0. (owner: vehicles agent)
-import * as T from '../vendor/three.module.min.js';
+import * as T from '../vendor/three.module.min.js?v=4a0fd75';
 
 // ---- numbers of each kind --------------------------------------------------------------------------------------------
 // top = height of the centre line, belt = height of the window base, both [z, y] from tail to nose; w = half width; wb = axles; r = wheel radius
@@ -45,9 +45,9 @@ function loft(G, s, lo) { // body shell
   const U = uvOf(s), zr = s.top[0][0], zf = s.top[s.top.length - 1][0], Ra = s.r + .075, roofH = s.H - .06, half = s.L / 2, flat = s.sec === FLAT;
   const plan = z => s.w * (1 - (flat ? .02 : .075) * Math.pow(Math.abs(z / half), 4));
   const above = z => curve(s.top, z) - curve(s.belt, z), cowlF = (() => { let i = s.top.length - 1; while (i > 0 && above(s.top[i][0]) < .2) i--; return s.top[i + 1] ? s.top[i + 1][0] : zf; })(), deckR = (() => { let i = 0; while (above(s.top[i][0]) < .2) i++; return i ? s.top[i - 1][0] : zr; })();
-  const X = t => curve(s.sec, t), rows = lo ? [0, .5, .9, 1] : [0, .08, .3, .55, .74, .9, 1];
-  let Z = [...s.top.map(p => p[0])]; const arch = z => { let y = 0; for (const c of s.wb) { const d = Math.abs(z - c); if (d < Ra - 1e-4) y = Math.max(y, s.r + Math.sqrt(Ra * Ra - d * d)); } return y; };
-  const an = lo ? 4 : 8, st = []; for (const c of s.wb) { if (c > 50) continue; Z = Z.filter(z => Math.abs(z - c) > Ra + .05 || z === zr || z === zf || z === cowlF || z === deckR); for (let k = 0; k <= an; k++) Z.push(c - Ra * Math.cos(k / an * Math.PI)); }
+  const X = t => curve(s.sec, t), rows = lo > 1 ? [0, .55, 1] : lo ? [0, .5, .9, 1] : [0, .08, .3, .55, .74, .9, 1];
+  let Z = [...s.top.map(p => p[0])]; const arch = z => { let y = 0; if (lo > 1) return 0; for (const c of s.wb) { const d = Math.abs(z - c); if (d < Ra - 1e-4) y = Math.max(y, s.r + Math.sqrt(Ra * Ra - d * d)); } return y; };
+  const an = lo ? 4 : 8, st = []; for (const c of s.wb) { if (c > 50 || lo > 1) continue; Z = Z.filter(z => Math.abs(z - c) > Ra + .05 || z === zr || z === zf || z === cowlF || z === deckR); for (let k = 0; k <= an; k++) Z.push(c - Ra * Math.cos(k / an * Math.PI)); }
   Z.sort((a, b) => a - b); for (let i = 1; i < Z.length; i++) if (Z[i] - Z[i - 1] > (lo ? 2.4 : s.L > 6 ? 1.6 : .62)) { Z.splice(i, 0, (Z[i] + Z[i - 1]) / 2); i--; }
   for (const z of Z) { const c = s.wb.find(q => Math.abs(Math.abs(z - q) - Ra) < 1e-6); if (c === undefined) st.push([z, arch(z)]); else if (z < c) st.push([z, 0], [z, s.r]); else st.push([z, s.r], [z, 0]); }
   const H0 = s.H - curve(s.belt, 0);
@@ -61,32 +61,33 @@ function loft(G, s, lo) { // body shell
       if (k >= edge) uv = tm > s.H - .10 ? SW(2) : zm > 0 && zm < cowlF + .01 ? U.front : zm < 0 && zm > deckR - .01 && !s.truck ? U.tail : SW(2);
       for (const m of [1, -1]) { const f = p => [p[0] * m, p[1], p[2]], A = f(S[i][k]), B = f(S[i + 1][k]), C = f(S[i + 1][k + 1]), D = f(S[i][k + 1]); m > 0 ? G.quad(A, D, C, B, uv) : G.quad(A, B, C, D, uv); } }
   // nose and tail: the side rows run round the corner; then a cap closes to the bonnet or boot edge
-  for (const F of [1, -1]) { const E = S[F > 0 ? S.length - 1 : 0], z0 = F > 0 ? zf : zr, d = F > 0 ? s.fd : s.rd, uv = F > 0 ? U.front : U.tail, na = lo ? 6 : 12, P = [], dep = flat ? [.86, .97, 1, 1, .97, .90, .80] : F > 0 ? [.62, .86, 1, .98, .90, .74, .52] : [.55, .85, 1, .96, .88, .86, .74], ex = 2 / (flat ? 5 : 2.9);
-    rows.forEach((t, r) => { const e = E[r], q = lo ? [dep[0], dep[3], dep[5], dep[6]][r] : dep[r], l = []; for (let k = 0; k <= na; k++) { const a = (k / na - .5) * Math.PI, sn = Math.sin(a), c = Math.max(0, Math.cos(a)); l.push([e[0] * Math.sign(sn) * Math.pow(Math.abs(sn), ex), e[1], z0 + F * d * q * Math.pow(c, ex)]); } P.push(l); });
+  for (const F of [1, -1]) { const E = S[F > 0 ? S.length - 1 : 0], z0 = F > 0 ? zf : zr, d = F > 0 ? s.fd : s.rd, uv = F > 0 ? U.front : U.tail, na = lo > 1 ? 4 : lo ? 6 : 12, P = [], dep = flat ? [.86, .97, 1, 1, .97, .90, .80] : F > 0 ? [.62, .86, 1, .98, .90, .74, .52] : [.55, .85, 1, .96, .88, .86, .74], ex = 2 / (flat ? 5 : 2.9);
+    rows.forEach((t, r) => { const e = E[r], q = lo > 1 ? [dep[0], dep[3], dep[6]][r] : lo ? [dep[0], dep[3], dep[5], dep[6]][r] : dep[r], l = []; for (let k = 0; k <= na; k++) { const a = (k / na - .5) * Math.PI, sn = Math.sin(a), c = Math.max(0, Math.cos(a)); l.push([e[0] * Math.sign(sn) * Math.pow(Math.abs(sn), ex), e[1], z0 + F * d * q * Math.pow(c, ex)]); } P.push(l); });
     const a = [0, F, 0, 0]; for (let r = 0; r < P.length - 1; r++) for (let k = 0; k < na; k++) { const [A, B, C, D] = [P[r][k], P[r][k + 1], P[r + 1][k + 1], P[r + 1][k]]; F > 0 ? G.quad(A, B, C, D, uv, a) : G.quad(A, D, C, B, uv, a); }
     const up = E.slice(rows.length - 1), hy = x => { x = Math.abs(x); for (let i = 1; i < up.length; i++) if (x >= up[i][0]) return lerp(up[i][1], up[i - 1][1], (x - up[i][0]) / (up[i - 1][0] - up[i][0] || 1)); return up[up.length - 1][1]; }, L = P[P.length - 1];
     const mid = L.map(p => [p[0] * .985, lerp(p[1], hy(p[0]), .72), lerp(p[2], z0, .42)]), back = L.map(p => [p[0] * .97, hy(p[0] * .97) - .004, z0 - F * .012]); for (const [Q, W] of [[L, mid], [mid, back]]) for (let k = 0; k < na; k++) F > 0 ? G.quad(Q[k], Q[k + 1], W[k + 1], W[k], SW(2)) : G.quad(Q[k], W[k], W[k + 1], Q[k + 1], SW(2)); }
   // underside, wheel wells
   const u0 = s.y0 + .015; G.quad([-s.w * .84, u0, zr], [s.w * .84, u0, zr], [s.w * .84, u0, zf], [-s.w * .84, u0, zf], SW(1));
-  for (const c of s.wb) { if (c > 50) continue; const m = lo ? 4 : 7, q = k => { const t = k / m * Math.PI; return [s.r + Math.sin(t) * (Ra + .004), c - Math.cos(t) * (Ra + .004)]; }; for (const e of [1, -1]) for (let k = 0; k < m; k++) { const a = q(k), b = q(k + 1), o = plan(c) * .985 * e, i = (s.w - .34) * e, A = [o, a[0], a[1]], B = [i, a[0], a[1]], C = [i, b[0], b[1]], D = [o, b[0], b[1]]; e > 0 ? G.quad(A, D, C, B, SW(1)) : G.quad(A, B, C, D, SW(1)); if (!lo) { const O = [i, s.r, c]; e > 0 ? G.tri(O, B, C, SW(1), SW(1), SW(1), [0, 0, 0, 0]) : G.tri(O, C, B, SW(1), SW(1), SW(1), [0, 0, 0, 0]); } } }
+  for (const c of s.wb) { if (c > 50 || lo > 1) continue; const m = lo ? 4 : 7, q = k => { const t = k / m * Math.PI; return [s.r + Math.sin(t) * (Ra + .004), c - Math.cos(t) * (Ra + .004)]; }; for (const e of [1, -1]) for (let k = 0; k < m; k++) { const a = q(k), b = q(k + 1), o = plan(c) * .985 * e, i = (s.w - .34) * e, A = [o, a[0], a[1]], B = [i, a[0], a[1]], C = [i, b[0], b[1]], D = [o, b[0], b[1]]; e > 0 ? G.quad(A, D, C, B, SW(1)) : G.quad(A, B, C, D, SW(1)); if (!lo) { const O = [i, s.r, c]; e > 0 ? G.tri(O, B, C, SW(1), SW(1), SW(1), [0, 0, 0, 0]) : G.tri(O, C, B, SW(1), SW(1), SW(1), [0, 0, 0, 0]); } } }
 }
 const box = (G, x, y, z, w, h, d, uv, a) => { const g = new T.BoxGeometry(w, h, d); g.translate(x, y, z); return G.add(g, uv, a); };
 
+// lo: 0 close by, 1 far away, 2 seen from the drone (no arches, painted wheels)
 export function build(s, lo) {
   const G = new Soup(), U = uvOf(s), n = lo ? 9 : 16, heavy = s.H > 2.5, tw = heavy ? .28 : .205; loft(G, s, lo);
-  for (const z of s.wb) if (z < 50) for (const e of [1, -1]) wheel(G, e * (s.w - tw / 2 - .012), s.r, z, s.r, tw, n, s.r * (heavy ? .56 : .70));
+  const disc = (z, w) => { for (const e of [1, -1]) { const x = e * (w + .012), r = s.r * .98, A = [x, .02, z - r * .82], B = [x, .02, z + r * .82], C = [x, r * 1.9, z + r * .7], E = [x, r * 1.9, z - r * .7]; e > 0 ? G.quad(A, E, C, B, SW(0)) : G.quad(A, B, C, E, SW(0)); } }; if (lo > 1) for (const z of s.wb) { if (z < 50) disc(z, s.w); } else for (const z of s.wb) if (z < 50) for (const e of [1, -1]) wheel(G, e * (s.w - tw / 2 - .012), s.r, z, s.r, tw, n, s.r * (heavy ? .56 : .70));
   const plate = (y, z, f) => { const w = .26, h = .058, q = p => [f > 0 ? .5 + p[0] / w / 2 : .5 - p[0] / w / 2, .5 - (p[1] - y) / h / 2], a = [1, f, 0, 0], A = [-w, y - h, z], B = [w, y - h, z], C = [w, y + h, z], D = [-w, y + h, z]; f > 0 ? G.quad(A, B, C, D, q, a) : G.quad(A, D, C, B, q, a); };
   const zf = s.top[s.top.length - 1][0], zr = s.top[0][0];
   plate(heavy ? .52 : s.id === 'suv' ? .56 : .46, zf + s.fd + .006, 1); if (!s.truck) plate(s.lamp === 'low' ? .80 : s.cargo || s.busy ? .62 : .78, zr - s.rd - .004, -1);
   // door mirrors
   const mz = s.busy ? 5.55 : s.truck ? 3.52 : s.cargo ? 1.55 : s.top[s.top.length - 3][0] - .16, my = s.busy ? 2.35 : s.truck ? 2.05 : curve(s.belt, mz) + .085, big = s.H > 2, mx = s.w + (heavy ? .20 : .095);
-  if (!lo || heavy) for (const e of [1, -1]) { G.add(new T.SphereGeometry(1, lo ? 5 : 8, lo ? 3 : 5).scale(big ? .10 : .105, big ? .2 : .072, big ? .07 : .065).translate(e * mx, my, mz), big ? SW(1) : SW(2)); if (!lo) { box(G, e * (s.w + .02), my - .035, mz, .14, .03, .05, SW(1)); const p = (a, b) => [e * mx + a * (big ? .08 : .085), my + b * (big ? .17 : .055), mz - (big ? .062 : .056)]; G.quad(p(-1, -1), p(-1, 1), p(1, 1), p(1, -1), SW(4)); } }
+  if (!lo || (heavy && lo < 2)) for (const e of [1, -1]) { G.add(new T.SphereGeometry(1, lo ? 5 : 8, lo ? 3 : 5).scale(big ? .10 : .105, big ? .2 : .072, big ? .07 : .065).translate(e * mx, my, mz), big ? SW(1) : SW(2)); if (!lo) { box(G, e * (s.w + .02), my - .035, mz, .14, .03, .05, SW(1)); const p = (a, b) => [e * mx + a * (big ? .08 : .085), my + b * (big ? .17 : .055), mz - (big ? .062 : .056)]; G.quad(p(-1, -1), p(-1, 1), p(1, 1), p(1, -1), SW(4)); } }
   if (s.taxi) { const g = new T.BoxGeometry(.56, .15, .17); g.translate(0, s.H + .06, 0); G.add(g, (p, u) => Math.abs(p[2]) > .08 && u ? [.8 + u[0] * .2, .9 + (1 - u[1]) * .1] : SW(5)); }
   if (s.rails && !lo) for (const e of [1, -1]) box(G, e * .625, s.H - .075, -.62, .04, .05, 1.75, SW(3));
   if (s.busy) box(G, 0, s.H + .06, -1.6, 1.7, .22, 2.8, SW(5));
   if (s.truck) { // cargo box, chassis, tank, guards
     const W = s.w0; box(G, 0, 2.05, -1.12, W * 2, 2.42, 5.5, p => Math.abs(p[0]) > W - .01 ? U.side(p) : SW(5)); G.quad([-W, .84, -3.876], [-W, 3.26, -3.876], [W, 3.26, -3.876], [W, .84, -3.876], U.tail, [0, -1, 0, 0]);
-    box(G, 0, .72, -.7, .9, .24, 6.2, SW(1)); for (const e of [1, -1]) { box(G, e * .95, .58, .75, .42, .42, 1.1, SW(1)); if (!lo) { box(G, e * 1.12, .62, -.95, .04, .1, 1.5, SW(5)); box(G, e * 1.12, .42, -.95, .04, .1, 1.5, SW(5)); box(G, e * .98, .45, -3.62, .4, .5, .03, SW(1)); } wheel(G, e * (W - .19), .5, -2.6, .5, .34, n, .28); }
+    box(G, 0, .72, -.7, .9, .24, 6.2, SW(1)); for (const e of [1, -1]) { box(G, e * .95, .58, .75, .42, .42, 1.1, SW(1)); if (!lo) { box(G, e * 1.12, .62, -.95, .04, .1, 1.5, SW(5)); box(G, e * 1.12, .42, -.95, .04, .1, 1.5, SW(5)); box(G, e * .98, .45, -3.62, .4, .5, .03, SW(1)); } if (lo < 2) wheel(G, e * (W - .19), .5, -2.6, .5, .34, n, .28); } if (lo > 1) disc(-2.6, W);
     const g = new T.BoxGeometry(2.2, .22, .1); g.translate(0, .62, -3.82); G.add(g, p => p[2] < -3.8 ? U.tail(p) : SW(1), [0, -1, 0, 0]); plate(.62, -3.885, -1); }
   return G.geo();
 }

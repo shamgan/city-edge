@@ -1,23 +1,23 @@
 // Sky, sea, trees, smoke.
-import * as T from '../vendor/three.module.min.js';
-import { SUN, rnd, setSeed } from './materials.js';
-import { hdr, TO_SCENE, HAZE } from './light-look.js';
-export { makeTrees } from './light-trees.js';
+import * as T from '../vendor/three.module.min.js?v=4a0fd75';
+import { SUN, rnd, setSeed } from './materials.js?v=4a0fd75';
+import { hdr, lk, TO_SCENE, HAZE, SMOG } from './light-look.js?v=4a0fd75';
+export { makeTrees } from './light-trees.js?v=4a0fd75';
 
-const dirGLSL = `vec3 sky(vec3 d){ float el=asin(clamp(d.y,-1.,1.))*57.29578; float v=pow(clamp((el+1.5)/91.5,0.,1.),1./1.7); float u=atan(d.z,d.x)/6.2831853; u=fract(u); return textureLod(tS,vec2(u,v),0.).rgb; }`;
+const dirGLSL = `vec3 sky(vec3 d){ float el=asin(clamp(d.y,-1.,1.))*57.29578; float v=pow(clamp((el+1.5)/91.5,0.,1.),1./1.7); float u=atan(d.z,d.x)/6.2831853; u=fract(u); float k=lk[3].w; if(k>=1.) return textureLod(tS,vec2(u,v),0.).rgb; if(lk[6].w>.5) u=fract(.5-u); vec3 m=textureLod(tM,vec2(u,v),0.).rgb; return k<=0.?m:mix(m,textureLod(tS,vec2(fract(atan(d.z,d.x)/6.2831853),v),0.).rgb,k); }`; // tS afternoon, tM morning
 
 export function makeSky(tex) {
-  tex.colorSpace = T.NoColorSpace; tex.wrapS = T.RepeatWrapping; tex.generateMipmaps = false; tex.minFilter = T.LinearFilter;
+  const prep = t => { t.colorSpace = T.NoColorSpace; t.wrapS = T.RepeatWrapping; t.generateMipmaps = false; t.minFilter = T.LinearFilter; return t; }, tM = { value: null }; prep(tex);
   const mk = env => new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, depthTest: !env, toneMapped: false, fog: false,
-    uniforms: { tS: { value: tex }, sun: { value: SUN }, hdr },
+    uniforms: { tS: { value: tex }, tM, sun: { value: SUN }, hdr, lk },
     vertexShader: `varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position=p.xyww; }`,
-    fragmentShader: `uniform sampler2D tS; uniform vec3 sun; varying vec3 vD; ${env ? '' : TO_SCENE} ${dirGLSL}
+    fragmentShader: `uniform sampler2D tS; uniform sampler2D tM; uniform vec3 sun; varying vec3 vD; ${env ? '' : TO_SCENE} ${HAZE} ${SMOG} ${dirGLSL}
       void main(){ vec3 d=normalize(vD); vec3 c=sky(d); float m=max(dot(d,sun),0.);
-      ${env ? `c=pow(c,vec3(2.2)); c=c/(1.02-c*.62)*1.5; c+=vec3(1.,.72,.42)*pow(m,24.)*1.6; if(d.y<0.) c=mix(c,vec3(.24,.21,.175),smoothstep(0.,-.12,d.y)); gl_FragColor=vec4(c,1.);`
-        : `c+=vec3(1.,.80,.50)*(pow(m,900.)*2.+pow(m,90.)*.34+pow(m,12.)*.10); c=toScene(c); if(hdr>.5) c+=vec3(1.,.74,.42)*(pow(m,2600.)*60.+pow(m,240.)*2.2); gl_FragColor=vec4(c,1.);`} }` });
+      ${env ? `c=pow(c,vec3(2.2)); c=c/(1.02-c*.62)*1.5; c+=mix(vec3(1.,.72,.42),vec3(1.,.83,.63),lk[4].w)*pow(m,24.)*1.6; if(d.y<0.) c=mix(c,vec3(.24,.21,.175),smoothstep(0.,-.12,d.y)); gl_FragColor=vec4(c,1.);`
+        : `c+=mix(vec3(1.,.80,.50),vec3(1.,.90,.72),lk[4].w)*(pow(m,900.)*2.+pow(m,90.)*.34+pow(m,12.)*.10); c=toScene(c); if(hdr>.5) c+=mix(vec3(1.,.74,.42),vec3(1.,.86,.66),lk[4].w)*(pow(m,2600.)*60.+pow(m,240.)*2.2); c*=lk[5].w; if(lk[6].x>0.) c=hdr>.5?smog(c,d,3000.):pow(lookTone(smog(lookUntone(pow(clamp(c,0.,1.),vec3(2.2))),d,3000.)),vec3(1./2.2)); gl_FragColor=vec4(c,1.);`} }` });
   const sky = new T.Mesh(new T.SphereGeometry(1, 48, 24), mk(false)); sky.frustumCulled = false; sky.renderOrder = -10;
   const env = new T.Scene(); const e = new T.Mesh(new T.SphereGeometry(10, 48, 24), mk(true)); e.frustumCulled = false; env.add(e);
-  return { sky, env };
+  return { sky, env, morning(t) { tM.value = t ? prep(t) : tex; return !!t; } }; // without the morning picture the afternoon one is mirrored
 }
 
 export function makeSea(nm) {
