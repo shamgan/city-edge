@@ -1,24 +1,42 @@
 // Game loop and the "factory" mission.
-import * as T from '../vendor/three.module.min.js?v=970881a';
-import { createWorld } from './world.js?v=970881a';
-import { buildFactory } from './city.js?v=970881a';
-import { stepWorld } from './step.js?v=970881a';
-import { Rig, ease, tall } from './camera.js?v=970881a';
-import { Laws } from './laws.js?v=970881a';
-import { Sound } from './audio.js?v=970881a';
-import { TEXT, MAX, textOf } from './content.js?v=970881a';
-import { rush } from './mission-rush.js?v=970881a';
-import { drawCert, weakest, faults } from './cert.js?v=970881a';
-import * as mats from './materials.js?v=970881a';
-import { $, show, wait, input, bindInput, drawBase, route, minimap, bigMap, call, press, arrival, notebook, fileBoxes, chooseSite, pickReasons, pickFollow, pickCare, tip, goal, el } from './ui.js?v=970881a';
+import * as T from '../vendor/three.module.min.js?v=1b164cb';
+import { createWorld } from './world.js?v=1b164cb';
+import { buildFactory } from './city.js?v=1b164cb';
+import { stepWorld } from './step.js?v=1b164cb';
+import { Rig, ease, tall } from './camera.js?v=1b164cb';
+import { Laws } from './laws.js?v=1b164cb';
+import { Sound } from './audio.js?v=1b164cb';
+import { TEXT, MAX, textOf } from './content.js?v=1b164cb';
+import { rush } from './mission-rush.js?v=1b164cb';
+import { drawCert, weakest, faults } from './cert.js?v=1b164cb';
+import * as mats from './materials.js?v=1b164cb';
+import { $, show, wait, input, bindInput, drawBase, route, minimap, bigMap, call, press, arrival, notebook, fileBoxes, chooseSite, pickReasons, pickFollow, pickCare, tip, goal, el } from './ui.js?v=1b164cb';
 
 const KEY = 'city-edge-2', U = TEXT.ui, KS = ['A', 'B', 'C', 'D'], fill = t => t.replaceAll('{name}', G.name);
 let M = null; // the running mission: where its stops are, what the HUD says, how it runs
 const G = { mission: 'factory', name: '', stage: 'survey', pts: { A: null, B: null, C: null, D: null, site: 0, why: 0, follow: 0 }, first: null, outcome: 'first', concepts: [], drive: null, target: null, second: null, miss: {} }; // miss: wrong answers so far, so that a reload does not give a fresh first try
 const sound = new Sound(); let W, P, cam, laws, release, ghost, path = null, horn = 0;
 const store = { get: k => { try { return JSON.parse(sessionStorage.getItem(k)); } catch (e) { return null; } }, set: (k, v) => { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage is optional */ } } };
-const save = () => store.set(KEY, { mission: G.mission, care: G.care, name: G.name, stage: G.stage, pts: G.pts, first: G.first, outcome: G.outcome, second: G.second, miss: G.miss, concepts: G.concepts, drive: [laws.pts, laws.log, laws.warned] });
+const save = () => { store.set(KEY, { mission: G.mission, care: G.care, name: G.name, stage: G.stage, pts: G.pts, first: G.first, outcome: G.outcome, second: G.second, miss: G.miss, concepts: G.concepts, drive: [laws.pts, laws.log, laws.warned] }); drawLost(); };
 const done = () => KS.filter(k => G.pts[k] !== null).length, concept = c => { if (!G.concepts.includes(c)) G.concepts.push(c); };
+
+// ---- how many points are gone so far, also for a question that is still open after a wrong answer ----
+const PART = { site: MAX.site.first, why: MAX.reason[0] * 2, follow: MAX.follow[0] };
+function lost() { // [name, lost, out of, reached]
+  const at = M.stages.indexOf(G.stage), past = at >= 0 ? at : G.stage === 'survey' ? 0 : M.stages.length, names = (textOf(G.mission).parts || TEXT.lost.parts), top = MAX.survey[0];
+  return [['stops', KS.reduce((n, k) => n + (G.pts[k] !== null ? top - G.pts[k] : G.miss[k] ? top - MAX.survey[1] : 0), 0), top * 4, 1], ...M.stages.map((p, i) => [p, i < past ? PART[p] - G.pts[p] : i === past ? M.risk(p) : 0, PART[p], i < past || (i === past && G.stage !== 'survey')])].map(([p, ...r]) => [names[p], ...r]).concat([[TEXT.lost.drive, MAX.drive - laws.pts, MAX.drive, 1]]);
+}
+let lostN = -1; function drawLost() {
+  if (!M || !laws) return; const T = TEXT.lost, n = G.stage === 'done' ? -1 : lost().reduce((a, r) => a + r[1], 0); if (n === lostN) return; lostN = n; const f = t => t.replace('{n}', n).replace('{m}', 100 - n), b = $('#pts'); show(b, n >= 0); show($('#lost2'), n >= 0); if (n < 0) { document.body.style.removeProperty('--lost'); return; }
+  b.replaceChildren(el('b', { textContent: f(T.chip) }), el('span', { textContent: f(T.can) })); b.setAttribute('aria-label', `${f(T.board)}. ${T.open}`); $('#lost2').textContent = f(T.board); document.body.style.setProperty('--lost', JSON.stringify(f(T.board)));
+}
+// the list behind the small number: go on, or start again
+async function scoreBoard() {
+  if (input.freeze || G.stage === 'done') return; stop(); const T = TEXT.lost, L = lost(), n = L.reduce((a, r) => a + r[1], 0), p = show($('#score')), f = (t, a, of) => t.replace('{n}', a).replace('{m}', 100 - a).replace('{of}', of);
+  const go = el('button', { className: 'go', textContent: T.go }), again = el('button', { className: 'alt', textContent: T.again }); p.replaceChildren(el('h2', { textContent: T.title }), el('p', { textContent: n ? f(T.sum, n) : T.none }), el('ul', { className: 'nl' }, ...L.map(([name, a, of, on]) => el('li', { className: a ? 'less' : '' }, el('b', { textContent: name }), el('span', { textContent: a ? f(T.row, a, of) : on ? T.full : f(T.ahead, 0, of) })))), ...(laws.pts < MAX.drive && G.stage === 'survey' ? [el('p', { className: 'ex', textContent: T.hint })] : []), el('div', { className: 'ft' }, go, again));
+  await new Promise(r => { press(go).then(r); again.onclick = () => { if (!again.dataset.sure) { again.dataset.sure = performance.now(); again.textContent = T.sure; } else if (performance.now() - again.dataset.sure > 500) restart(); }; }); show(p, false); input.freeze = false;
+}
+function restart(name = G.name, mission = G.mission) { store.set(KEY, null); store.set(KEY + '-name', name); store.set(KEY + '-mission', mission); location.reload(); }
 
 // ---- things drawn in the street: light column at the stop, route on the right-hand side of the road ----
 let beam, ribbon; const RN = 26;
@@ -52,7 +70,7 @@ function hudStep() {
   $('#speed b').textContent = Math.round(Math.abs(P.speed) * 3.6); $('#limit').textContent = laws.limit; $('#road').className = laws.on ? 'p' + laws.pace : '';
   const n = W.traffic.nextLight ? W.traffic.nextLight(P) : null, li = $('#light'); if (n && n.dist < 45) { show(li); li.className = n.state; li.setAttribute('aria-label', { red: 'רמזור אדום', yellow: 'רמזור צהוב', green: 'רמזור ירוק' }[n.state]); } else show(li, false);
   const t = G.target; path = t ? M.path(t) : null; if (path) { const l = path.reduce((s, p, i) => i ? s + Math.hypot(p[0] - path[i - 1][0], p[1] - path[i - 1][1]) : 0, 0); goal(U.goal.replace('{plot}', M.name(t)).replace('{m}', Math.max(0, Math.round(l / 10) * 10)), M.goal(t)); } M.tick && M.tick();
-  minimap(P, G.stage === 'done' || !M ? [] : marks(), path); zone(); if (laws.on) $('#pts').textContent = `${U.drivePts}: ${laws.pts}`;
+  minimap(P, G.stage === 'done' || !M ? [] : marks(), path); zone(); drawLost();
 }
 let zc = null; function zone() { let u = null; for (const z of W.city.zones) if (P.x > z.x0 - 7 && P.x < z.x1 + 7 && P.z > z.z0 - 7 && P.z < z.z1 + 7) { const s = Math.sin(P.h), c = Math.cos(P.h), rx = P.x - c * 5, rz = P.z + s * 5; if (rx > z.x0 - 7 && rx < z.x1 + 7 && rz > z.z0 - 7 && rz < z.z1 + 7) { u = z.use; break; } u = u || z.use; } if (P.x > 424) u = 'open'; if (P.x < -440) u = 'tour'; if (!u && P.z < -318) u = 'open'; /* the fields between the city and the suburb */ if (u && u !== zc) { zc = u; const [n, c] = TEXT.uses[u]; const e = $('#use'); e.textContent = n; e.style.setProperty('--u', c); } }
 function loop(t) { if (!running) return; requestAnimationFrame(loop); const raw = Math.max(0, t - last) / 1000 || .016; /* time never runs backwards after a pause */ last = t; update(Math.min(.05, raw) * (W.crash.slow || 1)); W.render();
@@ -106,6 +124,7 @@ async function build(k, quick) { // the site rises, smoke follows the wind, the 
   const n = $('#news'), good = k === TEXT.best; n.querySelector('strong').textContent = TEXT.news[k][0]; n.children[2].textContent = TEXT.news[k][1]; n.querySelector('em span').textContent = TEXT.newsTrust; n.querySelectorAll('em i').forEach((e, i) => e.classList.toggle('f', i < (good ? 4 : 2))); show(n); sfx(good); cam.flyTo([p.x - 46 * F, 66, p.z + 118 * F], [p.x + (tall() ? 26 : 50), 18, p.z - 6], 5600, tall() ? 66 : 48); await Promise.race([wait(6500), wait(900).then(() => press(n))]); show(n, false);
 }
 const factory = {
+  stages: ['site', 'why', 'follow'], risk: p => (p === 'site' ? (G.second ? (G.second === TEXT.best ? 15 : 30) : G.first && G.first !== TEXT.best ? 15 : 0) : p === 'why' ? (G.miss.why ? (2 - G.miss.why.got / MAX.reason[0]) * (MAX.reason[0] - MAX.reason[1]) : 0) : G.miss.follow === undefined ? 0 : MAX.follow[0] - MAX.follow[1]),
   keys: KS, stop: k => W.PLOTS[k].stop, short: k => TEXT.short[k], name: k => TEXT.plots[k].name, goal: k => TEXT.plots[k].goal, here: k => Math.hypot(P.x - W.PLOTS[k].stop[0], P.z - W.PLOTS[k].stop[1]) < 8.5, path: k => route(P.x, P.z, ...W.PLOTS[k].stop), run: mission,
   photo: () => { const p = W.PLOTS[TEXT.best]; return [[p.x + 46, 52, p.z + 172], [p.x - 46, 20, p.z - 10], 40, [p.x - 5, p.z + 20, 220]]; },
 };
@@ -146,7 +165,7 @@ async function openCert(d, photo) {
 }
 function save_() { const a = el('a', { href: URL.createObjectURL(file), download: file.name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
 function saver() { $('#save').onclick = save_; $('#share').onclick = async () => { try { await navigator.share({ files: [file], title: file.name.replace('.png', '') }); } catch (e) { if (e.name !== 'AbortError') save_(); /* this phone cannot share it: it is saved instead */ } }; }
-function freeDrive() { laws.on = false; W.resize(); setTarget(null); goal(U.free, U.freeSub); path = null; show($('#file'), false); show($('#home')); show($('#toCert')); $('#pts').textContent = ''; drive(); }
+function freeDrive() { laws.on = false; W.resize(); setTarget(null); goal(U.free, U.freeSub); path = null; show($('#file'), false); show($('#home')); show($('#toCert')); drive(); }
 
 // ---- start screen ----
 const LOCK = '<svg viewBox="0 0 24 24"><path d="M6 10V7a6 6 0 0 1 12 0v3h2v12H4V10zm3 0h6V7a3 3 0 0 0-6 0z"/></svg>';
@@ -175,8 +194,8 @@ async function boot() {
   { const all = [...document.querySelectorAll('.snd')], draw = () => { for (const b of all) { b.classList.toggle('off', !sound.on); b.lastElementChild.textContent = U.sound[sound.on ? 0 : 1]; b.setAttribute('aria-pressed', !sound.on); } }, flip = () => { sound.mute(sound.on); store.set(KEY + '-mute', sound.on ? null : 1); draw(); }; for (const b of all) b.onclick = flip; if (store.get(KEY + '-mute')) sound.mute(true); draw(); addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat && !/^INPUT$/.test(e.target.tagName)) flip(); }); }
   $('#map').onclick = async () => { if (input.freeze) return; stop(); const free = G.stage === 'done'; const pick = !free && !M.order, t = await bigMap(P, free ? [] : marks(), pick, G.mission === 'rush'); if (t) setTarget(marks().find(m => m.t === t).k); input.freeze = false; };
   $('#file').onclick = async () => { if (M.notes) { if (input.freeze || !done()) return; stop(); await M.notes(); input.freeze = false; return; } const l = KS.filter(k => G.pts[k] !== null); if (input.freeze || !l.length) return; stop(); for (const k of l) await notebook(k, l.length, false); input.freeze = false; };
-  $('#fresh').onclick = () => { store.set(KEY, null); store.set(KEY + '-name', $('#fresh').dataset.name || G.name); store.set(KEY + '-mission', $('#fresh').dataset.mission || G.mission); location.reload(); };
-  $('#home').onclick = () => $('#fresh').click();
+  $('#fresh').onclick = () => restart($('#fresh').dataset.name, $('#fresh').dataset.mission); $('#pts').onclick = scoreBoard;
+  $('#home').onclick = () => restart();
 }
 // what a mission in another file may use
 const kit = { zone: z => { W.city.zones.push(z); drawBase(W.city.zones, W.city.suburb.roads); }, G, sound, input, done, concept, save, fill, sfx, hud, drive, stop, leg, setTarget, ask, askBtn, noBtn, labels, relabel: () => relabel && relabel(), question, holdBtn, shift, finish, get W() { return W; }, get P() { return P; }, get cam() { return cam; }, get laws() { return laws; } };

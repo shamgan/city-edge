@@ -1,14 +1,14 @@
 // Mission 2: the suburb "גבעת התות" north of the city, the open land in between, the road up there,
 // and the four things the player may build (hidden until chosen). Everything here is added after the city,
 // with its own random numbers, so that the city of mission 1 does not change.
-import * as T from '../vendor/three.module.min.js?v=970881a';
-import { L, rnd, pick, setSeed } from './materials.js?v=970881a';
-import { Geo } from './city-geo.js?v=970881a';
-import { XS, ZS, HALF, PLOTS } from './city.js?v=970881a';
-import { makeKit, W, DK, STEEL, CREAM, CONC } from './city-kit.js?v=970881a';
-import { SignGeo } from './city-signs.js?v=970881a';
-import { panel, shelter } from './city-street.js?v=970881a';
-import { speed30 } from './propgeo.js?v=970881a';
+import * as T from '../vendor/three.module.min.js?v=1b164cb';
+import { L, rnd, pick, setSeed } from './materials.js?v=1b164cb';
+import { Geo } from './city-geo.js?v=1b164cb';
+import { XS, ZS, HALF, PLOTS } from './city.js?v=1b164cb';
+import { makeKit, W, DK, STEEL, CREAM, CONC } from './city-kit.js?v=1b164cb';
+import { SignGeo } from './city-signs.js?v=1b164cb';
+import { panel, shelter } from './city-street.js?v=1b164cb';
+import { speed30 } from './propgeo.js?v=1b164cb';
 const P = L.plain, PI = Math.PI, EX = 410, KERB = 403.5;
 // centre lines of the streets: a ring with round corners, one street through the middle, one way out to the main road
 export const SUB = { x0: 222, z0: -598, x1: 402, z1: -452, w: 254, m: 310, e: 366, s: -486, n: -566, r: 3.4, p: 1.8 };

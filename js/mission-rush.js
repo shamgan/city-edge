@@ -1,8 +1,8 @@
 // Mission 2, "שעת שיא": drive Maya from the suburb to work, see how the morning jam is made, choose two remedies.
 // All words are in content-rush.js. main.js hands over what it owns as K (see `kit` there).
-import { RUSH as R, RUSH_MAX as X } from './content-rush.js?v=970881a';
-import { $, show, wait, el, call, press, arrival, face, fileBoxes, pickCare, tip, route } from './ui.js?v=970881a';
-import { ease, tall } from './camera.js?v=970881a';
+import { RUSH as R, RUSH_MAX as X } from './content-rush.js?v=1b164cb';
+import { $, show, wait, el, call, press, arrival, face, fileBoxes, pickCare, tip, route } from './ui.js?v=1b164cb';
+import { ease, tall } from './camera.js?v=1b164cb';
 
 const KS = ['A', 'B', 'C', 'D'], BEST = 'bus+office', EX = 410, CITY = [-73.2, -110, 0], HUB = [-70, 0];
 const hm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.round(m % 60)).padStart(2, '0')}`, mins = t => { const [h, m] = t.split(':'); return h * 60 + +m; };
@@ -138,5 +138,6 @@ export function rush(K) {
     K.zone({ x0: 331, z0: -441, x1: 398, z1: -344, use: 'cbd' }); // the second business district is on the map from now on
     await mayor([R.outro[0]]); cam.flyTo(...fly(view.D(), 4200)); await mayor([R.outro[1]], 0); G.care = await pickCare(() => sound.tap(), R.care); await mayor(R.bye, 0); G.stage = 'done'; K.save(); downtown(); await K.finish();
   }
-  return { keys: KS, order: true, unseen: k => k === 'C' && G.pts.B === null, /* same place as B */ stop, here, path, tick, run, notes: () => note(null), name: k => R.stops[k].at || R.stops[k].name, short: k => R.stops[k].name, goal: k => R.stops[k].goal, photo: () => [[442, 46, -506], [388, 0, -384], 50, [384, -400, 230]] };
+  return { stages: ['follow', 'why', 'site'], risk: p => (p === 'follow' ? (G.miss.follow === undefined ? 0 : X.graph[0] - X.graph[1]) : p === 'why' ? X.chain[0] - X.chain[Math.min(G.miss.why || 0, X.chain.length - 1)] : X.site.first - (G.second ? (G.second === BEST ? X.site.second : /bus|office/.test(G.second) ? X.site.part : 0) : G.first && G.first !== BEST ? X.site.second : X.site.first)),
+    keys: KS, order: true, unseen: k => k === 'C' && G.pts.B === null, /* same place as B */ stop, here, path, tick, run, notes: () => note(null), name: k => R.stops[k].at || R.stops[k].name, short: k => R.stops[k].name, goal: k => R.stops[k].goal, photo: () => [[442, 46, -506], [388, 0, -384], 50, [384, -400, 230]] };
 }

@@ -1,8 +1,8 @@
 // Sky, sea, trees, smoke.
-import * as T from '../vendor/three.module.min.js?v=970881a';
-import { SUN, rnd, setSeed } from './materials.js?v=970881a';
-import { hdr, lk, TO_SCENE, HAZE, SMOG } from './light-look.js?v=970881a';
-export { makeTrees } from './light-trees.js?v=970881a';
+import * as T from '../vendor/three.module.min.js?v=1b164cb';
+import { SUN, rnd, setSeed } from './materials.js?v=1b164cb';
+import { hdr, lk, TO_SCENE, HAZE, SMOG } from './light-look.js?v=1b164cb';
+export { makeTrees } from './light-trees.js?v=1b164cb';
 
 const dirGLSL = `vec3 sky(vec3 d){ float el=asin(clamp(d.y,-1.,1.))*57.29578; float v=pow(clamp((el+1.5)/91.5,0.,1.),1./1.7); float u=atan(d.z,d.x)/6.2831853; u=fract(u); float k=lk[3].w; if(k>=1.) return textureLod(tS,vec2(u,v),0.).rgb; if(lk[6].w>.5) u=fract(.5-u); vec3 m=textureLod(tM,vec2(u,v),0.).rgb; return k<=0.?m:mix(m,textureLod(tS,vec2(fract(atan(d.z,d.x)/6.2831853),v),0.).rgb,k); }`; // tS afternoon, tM morning
 
