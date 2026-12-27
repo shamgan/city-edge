@@ -1,19 +1,19 @@
 // Assembles the scene and renders it.
-import * as T from '../vendor/three.module.min.js?v=1b164cb';
-import { cityMaterial, loadSurfaces, SUN } from './materials.js?v=1b164cb';
-import { cityBaker, bake, bakeOnly } from './light-look.js?v=1b164cb';
-import { makeDay } from './light-day.js?v=1b164cb';
-import { loadLeaves, wind } from './light-trees.js?v=1b164cb';
-import { Post } from './light-post.js?v=1b164cb';
-import { buildCity, buildFactory, PLOTS } from './city.js?v=1b164cb';
-import { makeSky, makeSea, makeTrees, Smoke } from './nature.js?v=1b164cb';
-import { loadCar } from './vehicles.js?v=1b164cb';
-import { Grid, Player } from './player.js?v=1b164cb';
-import { Traffic } from './traffic.js?v=1b164cb';
-import { Signals } from './signals.js?v=1b164cb';
-import { People } from './people.js?v=1b164cb';
-import { Props } from './props.js?v=1b164cb';
-import { Crash } from './crash.js?v=1b164cb';
+import * as T from '../vendor/three.module.min.js?v=8799cc4';
+import { cityMaterial, loadSurfaces, SUN } from './materials.js?v=8799cc4';
+import { cityBaker, bake, bakeOnly, nightSign } from './light-look.js?v=8799cc4';
+import { makeDay } from './light-day.js?v=8799cc4';
+import { loadLeaves, wind } from './light-trees.js?v=8799cc4';
+import { Post } from './light-post.js?v=8799cc4';
+import { buildCity, buildFactory, PLOTS } from './city.js?v=8799cc4';
+import { makeSky, makeSea, makeTrees, Smoke } from './nature.js?v=8799cc4';
+import { loadCar } from './vehicles.js?v=8799cc4';
+import { Grid, Player } from './player.js?v=8799cc4';
+import { Traffic } from './traffic.js?v=8799cc4';
+import { Signals } from './signals.js?v=8799cc4';
+import { People } from './people.js?v=8799cc4';
+import { Props } from './props.js?v=8799cc4';
+import { Crash } from './crash.js?v=8799cc4';
 
 const nextFrame = () => new Promise(r => setTimeout(r, 0));
 const tex = u => new Promise((ok, no) => new T.TextureLoader().load(u, ok, undefined, no));
@@ -31,7 +31,7 @@ export async function createWorld(canvas, progress) {
   const S = makeSky(sky); scene.add(S.sky); const pm = new T.PMREMGenerator(r); scene.environment = pm.fromScene(S.env, .02).texture; scene.environmentIntensity = .62; pm.dispose();
   const sun = W.sun = new T.DirectionalLight(0xffdfbc, 5.0); sun.castShadow = true; const m0 = phone ? 1536 : 2048; sun.shadow.mapSize.set(m0, m0); Object.assign(sun.shadow.camera, { near: 10, far: 700 }); scene.add(sun, sun.target);
   progress(.4); await nextFrame(); const mat = W.mat = cityMaterial(phone);
-  progress(.6); await nextFrame(); const city = W.city = buildCity(mat); scene.add(city.group);
+  progress(.6); await nextFrame(); const city = W.city = buildCity(mat); scene.add(city.group); if (city.sheet) { nightSign(city.sheet.mat); nightSign(city.sheet.road, 0); } W.nightSign = nightSign;
   progress(.75); await nextFrame(); const wood = makeTrees(city.trees, mat, leaves, phone); scene.add(wood.group); const own = makeTrees(city.plotTrees, mat, leaves, phone); city.plotMesh.C.add(own.group); W.trees = { update(...a) { wood.update(...a); if (city.plotMesh.C.visible) own.update(...a); } }; const baker = cityBaker(r, city.group, city.trees); bake.tK.value = baker(SUN); const sea = makeSea(water); scene.add(sea.mesh); W.sea = sea;
   progress(.85); await nextFrame();
   scene.add(car.root); W.car = car; W.grid = new Grid(city.colliders, city.trees); W.player = new Player(car, W.grid); W.traffic = new Traffic(scene); W.traffic.parked(city.parked); W.signals = new Signals(scene, W.traffic); W.people = new People(scene, phone ? 64 : 90); W.props = new Props(scene, mat, city.props); W.crash = new Crash(W); W.people.attach && W.people.attach(W);
@@ -49,7 +49,8 @@ export async function createWorld(canvas, progress) {
     // move in whole shadow texels along the light's own axes: edges do not crawl
     const u = R * 2 / m; ax.set(0, 1, 0).cross(SUN).normalize(); ay.copy(SUN).cross(ax).normalize(); v.set(foc.x, 0, foc.z); const a = Math.round(v.dot(ax) / u) * u, b = Math.round(v.dot(ay) / u) * u, d = v.dot(SUN); v.set(0, 0, 0).addScaledVector(ax, a).addScaledVector(ay, b).addScaledVector(SUN, d); sun.target.position.copy(v); sun.position.copy(v).addScaledVector(SUN, 330); bakeOnly.value = sun.castShadow ? 0 : 1; };
   // Light of the day: setSun('am'|'pm'), dayTo('am'|'pm', ms), setDay(0 morning .. 1 afternoon), all but setDay return a promise; W.smog = 0..1
-  const day = makeDay({ r, scene, sun, sky: S, baker, loadMorning: () => tex('assets/sky-am.jpg'), turn: () => { fr = 0; } }); W.setSun = day.setSun; W.dayTo = day.dayTo; W.setDay = day.setDay; Object.defineProperties(W, { smog: { get: () => day.smog, set: v => { day.smog = v; } }, day: { get: () => day.day } }); setTimeout(day.preload, 5000);
+  // Evening: evening(0 afternoon .. 1 blue hour, ms), cut([[x0, z0, x1, z1], ...]) no power there, [] = all on; addLamps([[x, y, z, 'lamp'|'lantern'], ...]) -> promise of a function that removes them; relight() after new shops or lamps while it is dark
+  const day = makeDay({ W, r, scene, sun, sky: S, baker, loadMorning: () => tex('assets/sky-am.jpg'), turn: () => { fr = 0; } }); W.setSun = day.setSun; W.dayTo = day.dayTo; W.setDay = day.setDay; W.evening = day.evening; W.cut = day.cut; W.addLamps = day.lamps; W.relight = day.relight; Object.defineProperties(W, { smog: { get: () => day.smog, set: v => { day.smog = v; } }, day: { get: () => day.day }, eve: { get: () => day.eve } }); setTimeout(day.preload, 5000);
   let fr = 0; if (phone) r.shadowMap.autoUpdate = false;
   W.render = () => { r.info.reset(); if (phone) r.shadowMap.needsUpdate = r.shadowMap.needsUpdate || (fr++ & 1) === 0; cam.updateMatrixWorld(); day.frame(cam.position.y, sea.u.tm.value); aim(); W.trees.update(cam, foc.x, foc.z, foc.R, W.tier > 2 ? .6 : 1); W.traffic.draw(cam, W.far || 230); if (post && W.tier < 3) post.render(scene, cam); else r.render(scene, cam); };
   W.resize(); progress(.95); await nextFrame(); return W;

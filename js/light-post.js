@@ -1,6 +1,6 @@
 // Post chain for computers: 4x multisampled linear target, half-size ambient occlusion from the depth, bloom, sun glare, tone curve.
-import * as T from '../vendor/three.module.min.js?v=1b164cb';
-import { TONE, hdr, look } from './light-look.js?v=1b164cb';
+import * as T from '../vendor/three.module.min.js?v=8799cc4';
+import { TONE, hdr, look } from './light-look.js?v=8799cc4';
 
 const VS = 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }';
 export class Post {
@@ -37,7 +37,7 @@ export class Post {
     if (this.ao) { let u = this.mA.uniforms; u.tD.value = D; u.px.value.set(2 / this.w, 2 / this.h); this.pass(this.mA, this.O[0]); u = this.mB.uniforms; u.t.value = this.O[0].texture; u.px.value.set(2 / this.w, 2 / this.h); this.pass(this.mB, this.O[1]); }
     let src = this.A; this.B.forEach((b, i) => { const u = this.mD.uniforms; u.t.value = src.texture; u.px.value.set((i ? .5 : 1) / src.width, (i ? .5 : 1) / src.height); u.first.value = i ? 0 : 1; this.pass(this.mD, b); src = b; });
     for (let i = 2; i >= 0; i--) { const u = this.mU.uniforms; u.t.value = src.texture; u.b.value = this.B[i].texture; u.px.value.set(1 / src.width, 1 / src.height); this.pass(this.mU, this.U[i]); src = this.U[i]; }
-    const u = this.mF.uniforms, p = (this.v3 ||= new T.Vector3()).copy(this.sun).multiplyScalar(1000).add(cam.position).project(cam), f = cam.getWorldDirection(this.v4 ||= new T.Vector3()).dot(this.sun); u.sun.value.set(p.x * .5 + .5, p.y * .5 + .5, f); u.t.value = this.A.texture; u.tA.value = this.O[1].texture; u.tB.value = src.texture; u.tD.value = D; u.asp.value = this.w / this.h; u.am.value = look[19]; u.on.value = this.ao ? 1 : 0; this.pass(this.mF, null);
+    const u = this.mF.uniforms, p = (this.v3 ||= new T.Vector3()).copy(this.sun).multiplyScalar(1000).add(cam.position).project(cam), f = cam.getWorldDirection(this.v4 ||= new T.Vector3()).dot(this.sun); u.sun.value.set(p.x * .5 + .5, p.y * .5 + .5, look[26] > 0 ? f * Math.max(0, 1 - look[26] * 2) : f); u.t.value = this.A.texture; u.tA.value = this.O[1].texture; u.tB.value = src.texture; u.tD.value = D; u.asp.value = this.w / this.h; u.am.value = look[19]; u.on.value = this.ao ? 1 : 0; this.pass(this.mF, null);
     r.shadowMap.autoUpdate = sh; r.shadowMap.needsUpdate = nu;
   }
 }

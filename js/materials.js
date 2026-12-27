@@ -1,7 +1,7 @@
 // Surfaces: photographs (assets/tex, CC0) and painted facades live in one texture array,
 // so the whole city is drawn with a single material. Glass gets rooms and reflections in the shader.
-import * as T from '../vendor/three.module.min.js?v=1b164cb';
-import { TONE, bake, BAKE_PARS, BAKE_SUN, BAKE_AO } from './light-look.js?v=1b164cb';
+import * as T from '../vendor/three.module.min.js?v=8799cc4';
+import { TONE, bake, BAKE_PARS, BAKE_SUN, BAKE_AO } from './light-look.js?v=8799cc4';
 
 export const SUN = new T.Vector3(-0.72, 0.5, 0.48).normalize();
 export const L = { resA:0, resB:1, ribbon:2, glassDark:3, glassFin:4, hotel:5, shop:6, metal:7, stone:8,
@@ -136,7 +136,13 @@ export function cityMaterial(lite) {
           float g2=dot(a2,vec3(.333))/max(.001,dot(l3(textureLod(tA,vec3(.5,.5,vL),8.).rgb),vec3(.333))); alb*=mix(1.,g2,vL<11.5?.35:.6)*mix(.78,1.18,n);
           if(vL>11.5&&vL<12.5){ float dry=smoothstep(.42,.86,vn(wx*.027+7.)*.7+n*.35)*.7+smoothstep(420.,520.,vW.x)*.6; alb*=1.42; alb=mix(alb,alb*vec3(1.62,1.28,1.25),min(1.,dry)); }
           if(vL>15.5&&vL<16.5) alb*=vec3(.80,.74,.80); } }
-      if(gGlass>.4){ vec3 V=normalize(vW-cameraPosition), n=normalize(vN3); float nr; gRoom=alb*.55;
+      float nt=lk[6].z, li=0.; bool work=vL>1.5&&vL<4.5; vec3 lc=vec3(0.),rn=vec3(0.);
+      if(nt>0.&&gGlass>.04&&abs(vN3.y)<.3){ // evening: who has the light on. The seed is the plane of the wall and the corner of the building, so no two houses are alike
+        vec3 n=normalize(vN3); bool shop=vL>5.5&&vL<6.5; vec2 cu=vUv*(shop?3.:4.), id=floor(cu); float al=dot(vW.xz,vec2(n.z,-n.x)), kk=fwidth(al)/max(1e-7,fwidth(vUv.x)); if(kk<8.) work=false; /* metres per tile: small single windows belong to homes */ float se=floor(dot(vW.xz,n.xz)*.37+.13)*.731+floor((al-vUv.x*kk)*.37+.41)*.377+vT.r*3.1+vL;
+        float q=h21(id*.173+se),q2=fract(q*57.31),q3=fract(q*131.7), share=shop?.93:work?.54:kk<8.?.80:vL>4.5&&vL<5.5?.62:.50; if(work) q=mix(h21(vec2(floor(id.x*.34)*.317,id.y*.519)+se),q,.35); else q=mix(q,h21(vec2(id.x*.41,1.7)+se),.18);
+        float cool=shop?.55:work?.30:.12; lc=q2<cool?vec3(1.,.70,.40):q2>.955&&!work?vec3(.42,.62,1.):mix(vec3(1.,.46,.15),vec3(1.,.59,.27),q3); li=step(q,share)*(shop?1.:work?.12+.85*q3*q3:(kk<8.?.9:.40)+1.15*q3*q3);
+        vec2 fw=fwidth(vUv)*(shop?3.:4.); float m=smoothstep(.45,1.1,max(fw.x,fw.y)); li=mix(li,share*(work?.6:1.05),m)*power(vW.xz-n.xz*.6); lc=mix(lc,vec3(1.,.58,.27),m); }
+      if(gGlass>.4){ vec3 V=normalize(vW-cameraPosition), n=normalize(vN3); float nr; gRoom=alb*.55; rn=lc*li*(work?.42:.66);
         #ifndef LITE
         const float FAR=1.;
         #else
@@ -146,9 +152,11 @@ export function cityMaterial(lite) {
         if(nr>0.01&&abs(n.y)<.3){ bool shop=vL>5.5&&vL<6.5; vec2 k=shop?vec2(3.):vec2(4.); vec2 cu=vUv*k, id=floor(cu)+floor(vT.rg*97.)+floor(vW.xz*.02), c=fract(cu); float h=h21(id*.173+vL),h2=fract(h*57.31);
           vec2 sz=shop?vec2(4.27,3.9):vec2(3.2,3.); float lay=shop?floor(h*3.99):4.+step(.5,h2); vec3 rm=room(n,V,c,sz,shop?6.:4.2,h2,lay)*(shop?1.25:.20+.5*step(.84,h));
           if(!shop){ float cv=h2*.62, x=abs(c.x-.5)*2.; float cur=vL>2.5&&vL<4.5?0.:smoothstep(1.-cv,1.-cv+.02,x+.02*sin(c.y*9.)); vec3 cl=mix(vec3(.50,.46,.38),vec3(.34,.37,.40),step(.6,fract(h*13.)))*(.62+.38*abs(sin(vUv.x*230.+sin(c.y*7.))));
-            if(h>.62&&h<.80){ cur=step(1.-h2*.9,c.y); cl=vec3(.45,.43,.39)*(.55+.45*step(.35,fract(vUv.y*170.))); } rm=mix(rm,cl*.55,cur*.92); }
+            if(h>.62&&h<.80){ cur=step(1.-h2*.9,c.y); cl=vec3(.45,.43,.39)*(.55+.45*step(.35,fract(vUv.y*170.))); } rn=mix(rn,lc*li*mix(rm/(.20+.5*step(.84,h))*2.6,cl*1.5,cur*.92),nr); rm=mix(rm,cl*.55,cur*.92); } else rn=mix(rn,lc*li*rm*2.2,nr);
           gRoom=mix(gRoom,rm,nr*smoothstep(.4,.8,gGlass)); }
+        if(nt>0.) gRoom=mix(gRoom,rn+vec3(.0016,.0022,.0040),nt);
         alb=mix(alb,vec3(0.),smoothstep(.4,.8,gGlass)); gMet=0.; gRough=min(gRough,.045); }
+      else if(nt>0.) gRoom=lc*li*gGlass*1.15*nt; // far away the glass is thinner than a pixel, its light is still there
       if(vL>6.5&&vL<7.5) gMet=.25;
       diffuseColor.rgb=alb;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(gRough,.03,1.);')
@@ -160,10 +168,10 @@ export function cityMaterial(lite) {
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=gRoom*.9;')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n if(gGlass>.4){ material.specularColor=vec3(vL>2.5&&vL<4.5?.30:.11); material.specularColorBlended=material.specularColor; }')
       .replace(...BAKE_SUN('gK', 'vW.y'))
-      .replace(...BAKE_AO('bakeSky(gK,vW.y)'))
+      .replace(...BAKE_AO('bakeSky(gK,vW.y)', 'lampAt(vW.xz+(abs(vN3.y)<.5?vN3.xz*1.6:vec2(0.)),vW.y,1.-smoothstep(.3,.7,vN3.y))'))
       // what stands opposite is mirrored too: below the skyline the glass shows walls, not sky
       .replace('#include <opaque_fragment>', `if(gGlass>.4){ vec3 V=normalize(vW-cameraPosition), rr=reflect(V,inverseTransformDirection(normal,viewMatrix)); vec2 az=normalize(rr.xz+1e-4); vec2 far=vW.xz+az*34.; float yy=vW.y+rr.y*34.; vec2 bl=floor(far/14.); float top=6.+26.*h21(bl)-max(0.,vW.y-18.)*.35; float hid=1.-smoothstep(-.8,.8,yy-top);
-        float w=step(.42,fract(yy*.3125))*step(.38,fract((far.x+far.y)*.29)); vec3 opp=mix(vec3(.34,.30,.24),vec3(.09,.105,.12),w)*(.55+.7*h21(bl+5.)); float F=dot(material.specularColor,vec3(.333))+(1.-dot(material.specularColor,vec3(.333)))*pow(1.-clamp(abs(dot(V,normalize(vN3))),0.,1.),5.); outgoingLight=mix(outgoingLight,outgoingLight-reflectedLight.indirectSpecular+opp*F*1.1,hid); outgoingLight*=1.; }
+        float w=step(.42,fract(yy*.3125))*step(.38,fract((far.x+far.y)*.29)); vec3 opp=mix(vec3(.34,.30,.24),vec3(.09,.105,.12),w)*(.55+.7*h21(bl+5.)); if(lk[6].z>0.) opp=mix(opp,vec3(.010,.013,.022)+(1.-w)*vec3(.42,.24,.10)*step(.55,h21(bl*.7+floor((far.x+far.y)*.29)*.31+floor(yy*.3125))),lk[6].z); float F=dot(material.specularColor,vec3(.333))+(1.-dot(material.specularColor,vec3(.333)))*pow(1.-clamp(abs(dot(V,normalize(vN3))),0.,1.),5.); outgoingLight=mix(outgoingLight,outgoingLight-reflectedLight.indirectSpecular+opp*F*1.1,hid); outgoingLight*=1.; }
       #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => 'city' + (lite ? 'L' : '');

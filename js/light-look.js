@@ -1,6 +1,6 @@
 // The look shared by every material and by the post chain: haze, tone curve, colour grade,
 // and a baked map of the city (open sky, long building shadows, shade under trees).
-import * as T from '../vendor/three.module.min.js?v=1b164cb';
+import * as T from '../vendor/three.module.min.js?v=8799cc4';
 
 // Filmic curve that can be inverted, so pictures painted for the screen (sky, smoke) survive the post chain.
 export const TONE = `
@@ -15,7 +15,7 @@ export const TO_SCENE = TONE + ' uniform float hdr; vec3 toScene(vec3 c){ return
 
 // Everything that depends on the hour, shared by reference with every material (light-day.js writes it):
 // 0 sun direction | 1,2 haze away from the sun, near and far, w: where the sun is, as seen on the horizon | 3 haze towards the sun, w: which sky (0 morning, 1 afternoon)
-// 4 its change with distance, w: 1 in the morning | 5 glow round the sun, w: exposure | 6 smog: density, drift, -, mirrored sky | 7 sun, for the see-through model
+// 4 its change with distance, w: 1 in the morning | 5 glow round the sun, w: exposure | 6 smog: density, drift, night (0 day .. 1 blue hour, light-eve.js), mirrored sky | 7 sun, for the see-through model
 export const PM = [-.7204, .5003, .4803, 0, .42, .47, .53, -.83, .40, .385, .31, .55, .92, .74, .55, 1, 0, 0, 0, 0, .50, .36, .20, 1, 0, 0, 0, 0, -.72, .5, .48, 0];
 export const AM = [.7204, .5003, .4803, 0, .43, .49, .56, .83, .58, .65, .70, .55, .80, .72, .61, 0, -.44, -.40, -.36, 1, .34, .28, .20, 1, 0, 0, 0, 0, .72, .5, .48, 0];
 export const look = new Float32Array(PM), lk = { value: look };
@@ -48,7 +48,13 @@ const SIZE = 1200, PX = 1024, NORTH = 300, SZ = SIZE + NORTH, PZ = PX * SZ / SIZ
 const white = new T.DataTexture(new Uint8Array([255, 255, 0, 255]), 1, 1); white.needsUpdate = true;
 export const bake = { tK: { value: white }, bK: { value: new T.Vector2(1 / SIZE, 1) } }; // bK.y=1: shadow map near, baked shadow far; 0 while the sun moves
 export const bakeOnly = { value: 0 }; bake.bO = bakeOnly;
-export const BAKE_PARS = `uniform sampler2D tK; uniform vec2 bK; uniform float bO;
+// evening only, read inside `if(lk[6].z>0.)`: tN light of street lamps and shop windows (rgb on the ground, a on walls and things) | cR districts without power, cL what is left there
+const none = new T.DataTexture(new Uint8Array(4), 1, 1); none.needsUpdate = true;
+bake.tN = { value: none }; bake.cR = { value: [0, 1, 2].map(() => new T.Vector4(1, 1, 0, 0)) }; bake.cL = { value: 1 };
+export const POWER = `uniform vec4 cR[3]; uniform float cL; float power(vec2 p){ float k=1.; for(int i=0;i<3;i++) if(p.x>cR[i].x&&p.y>cR[i].y&&p.x<cR[i].z&&p.y<cR[i].w) k=cL; return k; }`;
+export const mapView = () => { const c = new T.OrthographicCamera(-SIZE / 2, SIZE / 2, SIZE / 2 + NORTH, -SIZE / 2, 1, 400); c.position.set(0, 300, 0); c.up.set(0, 0, -1); c.lookAt(0, 0, 0); c.updateMatrixWorld(); return [c, PX, PZ]; };
+export const BAKE_PARS = `uniform sampler2D tK; uniform sampler2D tN; uniform vec2 bK; uniform float bO; ${POWER}
+ vec3 lampAt(vec2 p,float y,float wall){ vec4 k=texture2D(tN,vec2(p.x*bK.x+.5,${(SIZE / 2 / SZ).toFixed(3)}-p.y*${(1 / SZ).toFixed(10)})); return mix(k.rgb*(1.-smoothstep(4.5,6.5,y)),vec3(1.,.70,.40)*k.a*(1.-smoothstep(1.5,9.5,y)),wall)*2.3; }
  vec4 bakeAt(vec2 p){ return texture2D(tK,vec2(p.x*bK.x+.5,${(SIZE / 2 / SZ).toFixed(3)}-p.y*${(1 / SZ).toFixed(10)})); }
  float bakeSun(vec4 k,float y,float w){ float s=smoothstep(-1.2,-.15,y-k.b*160.)*mix(k.a,1.,smoothstep(.8,3.5,y)); return mix(1.,s,max(w,bO)*bK.y); }
  float bakeSky(vec4 k,float y){ return mix(mix(k.r,k.g,clamp(y*.1,0.,1.)),1.,clamp((y-10.)*.028,0.,1.)); }`;
@@ -59,7 +65,7 @@ export const BAKE_SUN = (K, Y) => ['#include <lights_fragment_begin>', T.ShaderC
 		  vec2 q=abs(vDirectionalShadowCoord[ 0 ].xy/vDirectionalShadowCoord[ 0 ].w-.5); w=smoothstep(.45,.5,max(q.x,q.y));
 		#endif
 		  directLight.color*=bakeSun(${K},${Y},w); }`)];
-export const BAKE_AO = sky => ['#include <aomap_fragment>', `{ float ao=${sky}; reflectedLight.indirectDiffuse*=ao*mix(vec3(1.10,.98,.88),vec3(1.),ao); reflectedLight.indirectSpecular*=mix(ao,1.,.35); }`];
+export const BAKE_AO = (sky, lamp) => ['#include <aomap_fragment>', `{ float ao=${sky}; reflectedLight.indirectDiffuse*=ao*mix(vec3(1.10,.98,.88),vec3(1.),ao); reflectedLight.indirectSpecular*=mix(ao,1.,.35); if(lk[6].z>0.) reflectedLight.indirectDiffuse+=material.diffuseColor*${lamp}*lk[6].z; }`];
 // for materials without their own world position
 export function useBake(s, up = '.6') {
   Object.assign(s.uniforms, bake);
@@ -69,7 +75,13 @@ export function useBake(s, up = '.6') {
  bw=instanceMatrix*bw;
  #endif
  vBW=(modelMatrix*bw).xyz; }`);
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n varying vec3 vBW;\n' + BAKE_PARS).replace(...BAKE_SUN('bakeAt(vBW.xz)', 'vBW.y')).replace(...BAKE_AO(`mix(bakeSky(bakeAt(vBW.xz),vBW.y),1.,${up})`));
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n varying vec3 vBW;\n' + BAKE_PARS).replace(...BAKE_SUN('bakeAt(vBW.xz)', 'vBW.y')).replace(...BAKE_AO(`mix(bakeSky(bakeAt(vBW.xz),vBW.y),1.,${up})`, 'lampAt(vBW.xz,vBW.y,.75)'));
+}
+
+// Signs shine in the evening (own = share of their colour) unless the power is cut; own 0: painted on the road, lit by the lamps. By day nothing changes.
+export function nightSign(m, own = .5) {
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, bake); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n varying vec3 vBW;').replace('#include <fog_vertex>', '#include <fog_vertex>\n vBW=(modelMatrix*vec4(transformed,1.)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n varying vec3 vBW;\n' + BAKE_PARS).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n if(lk[6].z>0.) totalEmissiveRadiance+=diffuseColor.rgb*(lampAt(vBW.xz,vBW.y,${own > 0 ? '1.' : '0.'})+${own.toFixed(2)}*power(vBW.xz))*lk[6].z;`); }; m.customProgramCacheKey = () => 'nsign' + own; return m;
 }
 
 // Returns bake(SUN) -> texture. Programs are kept, so the second sun position is quick.

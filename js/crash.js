@@ -1,8 +1,8 @@
 // Crashes: contacts of the player's car and of every car it has hit, damage, debris, knocked-over objects. (owner: crash agent)
-import { KINDS } from './vehicles.js?v=1b164cb';
-import { clamp, smooth, C, S, boxBox, boxCircle, solve, push, soft, tyres } from './crash-phys.js?v=1b164cb';
-import { Fx } from './crash-fx.js?v=1b164cb';
-import { Damage } from './crash-damage.js?v=1b164cb';
+import { KINDS } from './vehicles.js?v=8799cc4';
+import { clamp, smooth, C, S, boxBox, boxCircle, solve, push, soft, tyres } from './crash-phys.js?v=8799cc4';
+import { Fx } from './crash-fx.js?v=8799cc4';
+import { Damage } from './crash-damage.js?v=8799cc4';
 const R = Math.random, abs = Math.abs, hyp = Math.hypot, turn = a => Math.atan2(Math.sin(a), Math.cos(a));
 const MASS = [[11, 2.5, 12000], [6, 2.42, 9000], [4.7, 1.94, 2200], [0, 1.84, 1300]]; // length from, width, kg; a car's own w (half width) and KINDS mass win
 const TOUCH = 3, GAP = 1.2; // closing speed that counts as a crash (m/s), quiet time that ends an incident (s)

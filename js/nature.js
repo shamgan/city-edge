@@ -1,8 +1,9 @@
 // Sky, sea, trees, smoke.
-import * as T from '../vendor/three.module.min.js?v=1b164cb';
-import { SUN, rnd, setSeed } from './materials.js?v=1b164cb';
-import { hdr, lk, TO_SCENE, HAZE, SMOG } from './light-look.js?v=1b164cb';
-export { makeTrees } from './light-trees.js?v=1b164cb';
+import * as T from '../vendor/three.module.min.js?v=8799cc4';
+import { SUN, rnd, setSeed } from './materials.js?v=8799cc4';
+import { hdr, lk, TO_SCENE, HAZE, SMOG } from './light-look.js?v=8799cc4';
+import { DUSK } from './light-dusk.js?v=8799cc4';
+export { makeTrees } from './light-trees.js?v=8799cc4';
 
 const dirGLSL = `vec3 sky(vec3 d){ float el=asin(clamp(d.y,-1.,1.))*57.29578; float v=pow(clamp((el+1.5)/91.5,0.,1.),1./1.7); float u=atan(d.z,d.x)/6.2831853; u=fract(u); float k=lk[3].w; if(k>=1.) return textureLod(tS,vec2(u,v),0.).rgb; if(lk[6].w>.5) u=fract(.5-u); vec3 m=textureLod(tM,vec2(u,v),0.).rgb; return k<=0.?m:mix(m,textureLod(tS,vec2(fract(atan(d.z,d.x)/6.2831853),v),0.).rgb,k); }`; // tS afternoon, tM morning
 
@@ -11,10 +12,10 @@ export function makeSky(tex) {
   const mk = env => new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, depthTest: !env, toneMapped: false, fog: false,
     uniforms: { tS: { value: tex }, tM, sun: { value: SUN }, hdr, lk },
     vertexShader: `varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position=p.xyww; }`,
-    fragmentShader: `uniform sampler2D tS; uniform sampler2D tM; uniform vec3 sun; varying vec3 vD; ${env ? '' : TO_SCENE} ${HAZE} ${SMOG} ${dirGLSL}
-      void main(){ vec3 d=normalize(vD); vec3 c=sky(d); float m=max(dot(d,sun),0.);
-      ${env ? `c=pow(c,vec3(2.2)); c=c/(1.02-c*.62)*1.5; c+=mix(vec3(1.,.72,.42),vec3(1.,.83,.63),lk[4].w)*pow(m,24.)*1.6; if(d.y<0.) c=mix(c,vec3(.24,.21,.175),smoothstep(0.,-.12,d.y)); gl_FragColor=vec4(c,1.);`
-        : `c+=mix(vec3(1.,.80,.50),vec3(1.,.90,.72),lk[4].w)*(pow(m,900.)*2.+pow(m,90.)*.34+pow(m,12.)*.10); c=toScene(c); if(hdr>.5) c+=mix(vec3(1.,.74,.42),vec3(1.,.86,.66),lk[4].w)*(pow(m,2600.)*60.+pow(m,240.)*2.2); c*=lk[5].w; if(lk[6].x>0.) c=hdr>.5?smog(c,d,3000.):pow(lookTone(smog(lookUntone(pow(clamp(c,0.,1.),vec3(2.2))),d,3000.)),vec3(1./2.2)); gl_FragColor=vec4(c,1.);`} }` });
+    fragmentShader: `uniform sampler2D tS; uniform sampler2D tM; uniform vec3 sun; varying vec3 vD; ${env ? '' : TO_SCENE} ${HAZE} ${SMOG} ${dirGLSL} ${DUSK}
+      void main(){ vec3 d=normalize(vD); vec3 c=sky(d); float m=max(dot(d,sun),0.); vec3 pic=c; if(lk[6].z>0.) m*=1.-smoothstep(.35,.6,lk[6].z);
+      ${env ? `c=pow(c,vec3(2.2)); c=c/(1.02-c*.62)*1.5; c+=mix(vec3(1.,.72,.42),vec3(1.,.83,.63),lk[4].w)*pow(m,24.)*1.6; if(d.y<0.) c=mix(c,vec3(.24,.21,.175),smoothstep(0.,-.12,d.y)); if(lk[6].z>0.) c=mix(c,dusk(d,pic,0.),lk[6].z); gl_FragColor=vec4(c,1.);`
+        : `c+=mix(vec3(1.,.80,.50),vec3(1.,.90,.72),lk[4].w)*(pow(m,900.)*2.+pow(m,90.)*.34+pow(m,12.)*.10); c=toScene(c); if(hdr>.5) c+=mix(vec3(1.,.74,.42),vec3(1.,.86,.66),lk[4].w)*(pow(m,2600.)*60.+pow(m,240.)*2.2); c*=lk[5].w; if(lk[6].x>0.) c=hdr>.5?smog(c,d,3000.):pow(lookTone(smog(lookUntone(pow(clamp(c,0.,1.),vec3(2.2))),d,3000.)),vec3(1./2.2)); if(lk[6].z>0.){ vec3 e=dusk(d,pic,1.); float g=smoothstep(0.,.62,lk[6].z); c=mix(c*(1.-.45*g),hdr>.5?e:pow(lookTone(e),vec3(1./2.2)),g); } gl_FragColor=vec4(c,1.);`} }` });
   const sky = new T.Mesh(new T.SphereGeometry(1, 48, 24), mk(false)); sky.frustumCulled = false; sky.renderOrder = -10;
   const env = new T.Scene(); const e = new T.Mesh(new T.SphereGeometry(10, 48, 24), mk(true)); e.frustumCulled = false; env.add(e);
   return { sky, env, morning(t) { tM.value = t ? prep(t) : tex; return !!t; } }; // without the morning picture the afternoon one is mirrored
@@ -45,10 +46,10 @@ export class Smoke {
     this.n = n; this.i = 0; this.pos = new Float32Array(n * 3); this.dat = new Float32Array(n * 3); this.life = new Float32Array(n).fill(9e9); this.vel = new Float32Array(n * 3); this.max = new Float32Array(n).fill(1); this.sz = new Float32Array(n * 2);
     const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); setSeed(5); for (let k = 0; k < 46; k++) { const a = rnd() * 6.28, r = rnd() * 34, R = 12 + rnd() * 20, X = 64 + Math.cos(a) * r, Y = 64 + Math.sin(a) * r, g = x.createRadialGradient(X, Y, 0, X, Y, R); g.addColorStop(0, 'rgba(255,255,255,.17)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); }
     const g = new T.BufferGeometry(); g.setAttribute('position', this.pa = new T.BufferAttribute(this.pos, 3)); g.setAttribute('dat', this.da = new T.BufferAttribute(this.dat, 3)); this.pa.usage = this.da.usage = T.DynamicDrawUsage;
-    this.u = { t: { value: new T.CanvasTexture(c) }, tint: { value: new T.Color(...tint) }, h: { value: 800 }, hdr };
+    this.u = { t: { value: new T.CanvasTexture(c) }, tint: { value: new T.Color(...tint) }, h: { value: 800 }, hdr, lk };
     this.mesh = new T.Points(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: this.u, toneMapped: false,
       vertexShader: `attribute vec3 dat; varying vec2 vA; uniform float h; void main(){ vec4 m=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*m; gl_PointSize=min(900.,dat.x*h*projectionMatrix[1][1]*.5/max(.1,-m.z)); vA=dat.yz; if(dat.y<=.001) gl_Position=vec4(9.,9.,9.,1.); }`,
-      fragmentShader: `uniform sampler2D t; uniform vec3 tint; varying vec2 vA; ${TO_SCENE} void main(){ vec2 p=gl_PointCoord-.5; float c=cos(vA.y),s=sin(vA.y); p=mat2(c,-s,s,c)*p+.5; float a=texture2D(t,p).a; float l=.80+.34*(1.-gl_PointCoord.y); gl_FragColor=vec4(toScene(tint*l*mix(vec3(1.),vec3(1.06,1.,.92),.7)),hdr>.5?pow(a*vA.x,.86):a*vA.x); }` }));
+      fragmentShader: `uniform sampler2D t; uniform vec3 tint; varying vec2 vA; ${TO_SCENE} uniform vec4 lk[8]; void main(){ vec2 p=gl_PointCoord-.5; float c=cos(vA.y),s=sin(vA.y); p=mat2(c,-s,s,c)*p+.5; float a=texture2D(t,p).a; float l=.80+.34*(1.-gl_PointCoord.y); gl_FragColor=vec4(toScene((lk[6].z>0.?mix(vec3(1.),vec3(.30,.31,.38),lk[6].z):vec3(1.))*tint*l*mix(vec3(1.),vec3(1.06,1.,.92),.7)),hdr>.5?pow(a*vA.x,.86):a*vA.x); }` }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 5;
   }
   emit(x, y, z, vx, vy, vz, s0, s1, life, a) { const i = this.i = (this.i + 1) % this.n; this.pos.set([x, y, z], i * 3); this.vel.set([vx, vy, vz], i * 3); this.life[i] = 0; this.max[i] = life; this.sz[i * 2] = s0; this.sz[i * 2 + 1] = s1; this.dat[i * 3 + 1] = a; this.dat[i * 3 + 2] = Math.random() * 6.28; this['a' + i] = a; }

@@ -1,9 +1,11 @@
 // Player car: engine, tyres, suspension, and the grid of fixed obstacles. Hits are resolved in crash.js. (owner: crash agent)
-import { XS, ZS, HALF } from './city.js?v=1b164cb';
-import { clamp, tyres } from './crash-phys.js?v=1b164cb';
+import { XS, ZS, HALF } from './city.js?v=8799cc4';
+import { clamp, tyres } from './crash-phys.js?v=8799cc4';
 
 export class Grid { // spatial hash of building boxes and tree trunks
-  constructor(boxes, trees) { this.m = new Map(); this.s = 30; const put = (o, x0, z0, x1, z1) => { for (let i = Math.floor(x0 / 30); i <= Math.floor(x1 / 30); i++) for (let j = Math.floor(z0 / 30); j <= Math.floor(z1 / 30); j++) { const k = i * 1000 + j; (this.m.get(k) || this.m.set(k, []).get(k)).push(o); } }; for (const b of boxes) put(b, b.x0 - 3, b.z0 - 3, b.x1 + 3, b.z1 + 3); for (const t of trees) put({ x: t[0], z: t[1], r: t[2] ? .3 : .26 }, t[0] - 3, t[1] - 3, t[0] + 3, t[1] + 3); }
+  constructor(boxes, trees) { this.m = new Map(); this.s = 30; this.add(boxes, trees); }
+  add(boxes, trees = []) { // also for places that are built later
+    const put = (o, x0, z0, x1, z1) => { for (let i = Math.floor(x0 / 30); i <= Math.floor(x1 / 30); i++) for (let j = Math.floor(z0 / 30); j <= Math.floor(z1 / 30); j++) { const k = i * 1000 + j; (this.m.get(k) || this.m.set(k, []).get(k)).push(o); } }; for (const b of boxes) put(b, b.x0 - 3, b.z0 - 3, b.x1 + 3, b.z1 + 3); for (const t of trees) put({ x: t[0], z: t[1], r: t[2] ? .3 : .26 }, t[0] - 3, t[1] - 3, t[0] + 3, t[1] + 3); }
   near(x, z) { return this.m.get(Math.floor(x / 30) * 1000 + Math.floor(z / 30)) || []; }
 }
 
@@ -66,7 +68,7 @@ export class Player {
   }
   extra(x, z, m = 0) { const t = this.town; return !!t && x > t.box.x0 - 2 && x < t.box.x1 + 6 && z > t.box.z0 - 2 && z < t.box.z1 + 2 && (t.onRoad(x, z) || (m > 0 && (t.onRoad(x + m, z) || t.onRoad(x - m, z) || t.onRoad(x, z + m) || t.onRoad(x, z - m)))); } // the streets of the suburb, outside the grid
   onRoad() { return this.extra(this.x, this.z, 1) || XS.some(x => Math.abs(this.x - x) < HALF + 1) || ZS.some(z => Math.abs(this.z - z) < HALF + 1); }
-  ground(x, z) { if (x < -452) return -.05 - (x < -470 ? .3 + (-470 - x) * .027 : (-452 - x) * .017); if (x > XS[7] + HALF) return .07; if (x < XS[0] - HALF) return .15; if (Math.abs(z) > 300 + HALF) return this.town && z < -440 && x < XS[7] - HALF ? this.extra(x, z) ? this.town.heights.road : this.town.heights.walk : 0; return XS.some(q => Math.abs(x - q) < HALF) || ZS.some(q => Math.abs(z - q) < HALF) ? 0 : .15; }
+  ground(x, z) { if (this.town && this.town.far) return this.town.onRoad(x, z) ? this.town.heights.road : this.town.heights.walk; if (x < -452) return -.05 - (x < -470 ? .3 + (-470 - x) * .027 : (-452 - x) * .017); if (x > XS[7] + HALF) return .07; if (x < XS[0] - HALF) return .15; if (Math.abs(z) > 300 + HALF) return this.town && z < -440 && x < XS[7] - HALF ? this.extra(x, z) ? this.town.heights.road : this.town.heights.walk : 0; return XS.some(q => Math.abs(x - q) < HALF) || ZS.some(q => Math.abs(z - q) < HALF) ? 0 : .15; }
 }
 // lifted wheels come down with a thump, without swinging through
 function fall(o, k, v, dt) { const a = o[k], b = a + o[v] * dt; if (a === 0 ? Math.abs(o[v]) < .12 : a * b <= 0) { if (a) { o.hv -= Math.min(.5, Math.abs(o[v]) * .3); } o[v] = 0; return 0; } return b; }

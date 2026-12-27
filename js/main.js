@@ -1,16 +1,16 @@
 // Game loop and the "factory" mission.
-import * as T from '../vendor/three.module.min.js?v=1b164cb';
-import { createWorld } from './world.js?v=1b164cb';
-import { buildFactory } from './city.js?v=1b164cb';
-import { stepWorld } from './step.js?v=1b164cb';
-import { Rig, ease, tall } from './camera.js?v=1b164cb';
-import { Laws } from './laws.js?v=1b164cb';
-import { Sound } from './audio.js?v=1b164cb';
-import { TEXT, MAX, textOf } from './content.js?v=1b164cb';
-import { rush } from './mission-rush.js?v=1b164cb';
-import { drawCert, weakest, faults } from './cert.js?v=1b164cb';
-import * as mats from './materials.js?v=1b164cb';
-import { $, show, wait, input, bindInput, drawBase, route, minimap, bigMap, call, press, arrival, notebook, fileBoxes, chooseSite, pickReasons, pickFollow, pickCare, tip, goal, el } from './ui.js?v=1b164cb';
+import * as T from '../vendor/three.module.min.js?v=8799cc4';
+import { createWorld } from './world.js?v=8799cc4';
+import { buildFactory } from './city.js?v=8799cc4';
+import { stepWorld } from './step.js?v=8799cc4';
+import { Rig, ease, tall } from './camera.js?v=8799cc4';
+import { Laws } from './laws.js?v=8799cc4';
+import { Sound } from './audio.js?v=8799cc4';
+import { TEXT, MAX, textOf } from './content.js?v=8799cc4';
+import { rush } from './mission-rush.js?v=8799cc4';
+import { drawCert, weakest, faults } from './cert.js?v=8799cc4';
+import * as mats from './materials.js?v=8799cc4';
+import { $, show, wait, input, bindInput, drawBase, route, minimap, bigMap, call, press, arrival, notebook, fileBoxes, chooseSite, pickReasons, pickFollow, pickCare, tip, goal, el } from './ui.js?v=8799cc4';
 
 const KEY = 'city-edge-2', U = TEXT.ui, KS = ['A', 'B', 'C', 'D'], fill = t => t.replaceAll('{name}', G.name);
 let M = null; // the running mission: where its stops are, what the HUD says, how it runs
@@ -58,7 +58,7 @@ const CH = [[14, -22, 40], [14, -13, 33]]; // chimney tops of the factory
 export function update(dt) {
   time += dt; const driving = cam.mode === 'chase'; stepWorld(W, dt, input); laws.step(dt);
   emitT -= dt; if (emitT <= 0) { emitT = .11; if (factoryOn) { const f = W.factory.position; for (const [x, z, h] of CH) W.smoke.emit(f.x + x, h + 1, f.z + z, 1.5 + Math.random(), 3.4 + Math.random(), Math.random() - .5, 3, 26 + Math.random() * 8, 11, .40); } if (flare > 0) W.flare.emit(flareAt[0] + 14, 38, flareAt[1] - 20, 2 + Math.random(), 2.6 + Math.random() * 1.6, Math.random() * 2 - 1, 4, 40 + Math.random() * 12, 15, .6); } flare = Math.max(0, flare - dt);
-  cam.step(dt, time); const c = cam.p; const shore = Math.max(0, 1 - Math.max(0, c.x + 470) / 110);
+  if (M && M.step) M.step(dt, time); cam.step(dt, time); const c = cam.p; const shore = Math.max(0, 1 - Math.max(0, c.x + 470) / 110);
   sound.car({ v: P.speed, thr: driving && !input.freeze ? input.gas : 0, skid: driving ? Math.min(1, +P.skid || 0) : 0, scrape: W.crash.scrape || 0, shore, live: driving, off: !P.onRoad() });
   if (driving) W.focus(P.x + Math.sin(P.h + cam.yaw) * 38, P.z + Math.cos(P.h + cam.yaw) * 38); else W.focus(cam.l.x, cam.l.z, Math.max(95, Math.min(250, c.distanceTo(cam.l) * 1.1)));
   if (beam.visible) beam.material.opacity = (.55 + Math.sin(time * 4) * .14) * Math.max(0, Math.min(1, (Math.hypot(c.x - beam.position.x, c.z - beam.position.z) - 9) / 16)); // fades as we drive in
@@ -192,13 +192,15 @@ async function boot() {
   $('#enter').onsubmit = e => { e.preventDefault(); if (st.disabled) return; G.mission = chosen; G.name = nm.value.trim(); nm.blur(); begin(); };
   // sound on or off: a button on the start screen, while driving and in the drone view, and the M key; the choice is kept until the page closes
   { const all = [...document.querySelectorAll('.snd')], draw = () => { for (const b of all) { b.classList.toggle('off', !sound.on); b.lastElementChild.textContent = U.sound[sound.on ? 0 : 1]; b.setAttribute('aria-pressed', !sound.on); } }, flip = () => { sound.mute(sound.on); store.set(KEY + '-mute', sound.on ? null : 1); draw(); }; for (const b of all) b.onclick = flip; if (store.get(KEY + '-mute')) sound.mute(true); draw(); addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat && !/^INPUT$/.test(e.target.tagName)) flip(); }); }
-  $('#map').onclick = async () => { if (input.freeze) return; stop(); const free = G.stage === 'done'; const pick = !free && !M.order, t = await bigMap(P, free ? [] : marks(), pick, G.mission === 'rush'); if (t) setTarget(marks().find(m => m.t === t).k); input.freeze = false; };
+  $('#map').onclick = async () => { if (input.freeze || (M.noMap && M.noMap())) return; stop(); const free = G.stage === 'done'; const pick = !free && !M.order, t = await bigMap(P, free ? [] : marks(), pick, G.mission === 'rush'); if (t) setTarget(marks().find(m => m.t === t).k); input.freeze = false; };
   $('#file').onclick = async () => { if (M.notes) { if (input.freeze || !done()) return; stop(); await M.notes(); input.freeze = false; return; } const l = KS.filter(k => G.pts[k] !== null); if (input.freeze || !l.length) return; stop(); for (const k of l) await notebook(k, l.length, false); input.freeze = false; };
   $('#fresh').onclick = () => restart($('#fresh').dataset.name, $('#fresh').dataset.mission); $('#pts').onclick = scoreBoard;
   $('#home').onclick = () => restart();
 }
 // what a mission in another file may use
 const kit = { zone: z => { W.city.zones.push(z); drawBase(W.city.zones, W.city.suburb.roads); }, G, sound, input, done, concept, save, fill, sfx, hud, drive, stop, leg, setTarget, ask, askBtn, noBtn, labels, relabel: () => relabel && relabel(), question, holdBtn, shift, finish, get W() { return W; }, get P() { return P; }, get cam() { return cam; }, get laws() { return laws; } };
-function begin() { sound.start(); show($('#title'), false); M = G.mission === 'rush' ? rush(kit) : factory; save(); M.run(); }
+// mission 3 brings its own places: they are fetched only when it is chosen
+const st0 = t => { $('#prize span').textContent = t; };
+async function begin() { sound.start(); show($('#title'), false); if (G.mission === 'wave') { const f = show($('#fade')); f.classList.add('on'); try { M = (await import('./mission-wave.js?v=8799cc4')).wave(kit); } catch (e) { console.error(e); f.classList.remove('on'); show(f, false); show($('#title')); st0(U.noNet); return; } } else M = G.mission === 'rush' ? rush(kit) : factory; save(); M.run(); }
 if (location.hash === '#dev') window.dev = { G, get path() { return path; }, get W() { return W; }, get P() { return P; }, get cam() { return cam; }, get laws() { return laws; }, update, begin, input, halt: () => { running = false; }, setTarget, result, sound, skip: () => { skip = true; $('#arrive .go').click(); } };
 boot();
