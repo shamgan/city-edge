@@ -93,6 +93,6 @@ body.keys #stick,body.keys #gas,body.keys #brake,body.keys #rev,body.keys #horn{
 @media(min-width:900px) and (min-height:600px){#left{width:176px}#mini{width:176px;height:176px}#goal{max-width:420px}}
 @media(prefers-reduced-motion:reduce){.sheet,.paper,#labels .no,#file i.p,#pts.p,#road.p2 #limit{animation:none}#note dl div{transition:none}}
 /* very wide screens (a classroom projector, a large monitor): the interface grows with them */
-@media(min-width:1700px) and (min-height:800px){#hud,.panel,.sheet,.paper,#ask,#wind,#cert .act{zoom:1.35}#miss{zoom:1.25}#enter,#cred,#title .t p{zoom:1.2}#labels button{font-size:21px}}
+@media(min-width:1700px) and (min-height:800px){#hud,.panel,.sheet,.paper,#ask,#wind,#cert .act{zoom:1.35}#miss{zoom:1.25}#enter{zoom:1.35}#cred,#title .t p{zoom:1.2}#by,#mute2{zoom:1.4}#labels button{font-size:21px}}
 /* a phone held sideways: boards use the width, the result stands beside the road */
 @media(orientation:landscape) and (max-height:480px){.panel.wide{width:calc(100% - 20px)}.wide .graphs{grid-template-columns:repeat(4,1fr)}.wide .opts{grid-template-columns:1fr 1fr;align-items:start}.wide .nl.sm{grid-template-columns:1fr 1fr;margin-bottom:8px}.nl:not(.sm){grid-template-columns:1fr 1fr}.chain{gap:12px}.chain li{padding-block:4px}.chain li+li:after{top:-11px}.chain li:before{top:2px;font-size:28px}#res{inset-inline:12px auto;width:min(46%,400px);bottom:10px;margin:0}#res strong{font-size:32px}#res div{margin-top:4px}}

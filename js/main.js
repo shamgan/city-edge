@@ -1,16 +1,16 @@
 // Game loop and the "factory" mission.
-import * as T from '../vendor/three.module.min.js?v=b7f1d0e';
-import { createWorld } from './world.js?v=b7f1d0e';
-import { buildFactory } from './city.js?v=b7f1d0e';
-import { stepWorld } from './step.js?v=b7f1d0e';
-import { Rig, ease, tall } from './camera.js?v=b7f1d0e';
-import { Laws } from './laws.js?v=b7f1d0e';
-import { Sound } from './audio.js?v=b7f1d0e';
-import { TEXT, MAX, textOf } from './content.js?v=b7f1d0e';
-import { rush } from './mission-rush.js?v=b7f1d0e';
-import { drawCert, weakest, faults } from './cert.js?v=b7f1d0e';
-import * as mats from './materials.js?v=b7f1d0e';
-import { $, show, wait, input, bindInput, drawBase, route, minimap, bigMap, call, press, arrival, notebook, fileBoxes, chooseSite, pickReasons, pickFollow, pickCare, tip, goal, el } from './ui.js?v=b7f1d0e';
+import * as T from '../vendor/three.module.min.js?v=a62be14';
+import { createWorld } from './world.js?v=a62be14';
+import { buildFactory } from './city.js?v=a62be14';
+import { stepWorld } from './step.js?v=a62be14';
+import { Rig, ease, tall } from './camera.js?v=a62be14';
+import { Laws } from './laws.js?v=a62be14';
+import { Sound } from './audio.js?v=a62be14';
+import { TEXT, MAX, textOf } from './content.js?v=a62be14';
+import { rush } from './mission-rush.js?v=a62be14';
+import { drawCert, weakest, faults } from './cert.js?v=a62be14';
+import * as mats from './materials.js?v=a62be14';
+import { $, show, wait, input, bindInput, drawBase, route, minimap, bigMap, call, press, arrival, notebook, fileBoxes, chooseSite, pickReasons, pickFollow, pickCare, tip, goal, el } from './ui.js?v=a62be14';
 
 const KEY = 'city-edge-2', U = TEXT.ui, KS = ['A', 'B', 'C', 'D'], fill = t => t.replaceAll('{name}', G.name);
 let M = null; // the running mission: where its stops are, what the HUD says, how it runs

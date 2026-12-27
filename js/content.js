@@ -1,6 +1,6 @@
 // כל הטקסטים של המשחק. אפשר לערוך כאן בלי לגעת בקוד.
 // {name} שם השחקן, {plot} שם המגרש, {m} מטרים, {n} מספר, {v} מהירות, {max} המהירות המותרת.
-import { RUSH } from './content-rush.js?v=b7f1d0e';
+import { RUSH } from './content-rush.js?v=a62be14';
 export const textOf = id => id === 'rush' ? RUSH : TEXT; // הטקסטים של כל משימה
 export const TEXT = {
   uses: { // שימושי קרקע: שם וצבע במפה
