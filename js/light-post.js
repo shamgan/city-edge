@@ -1,6 +1,6 @@
 // Post chain for computers: 4x multisampled linear target, half-size ambient occlusion from the depth, bloom, sun glare, tone curve.
-import * as T from '../vendor/three.module.min.js?v=c4c9351';
-import { TONE, hdr, look } from './light-look.js?v=c4c9351';
+import * as T from '../vendor/three.module.min.js?v=e6c9cc1';
+import { TONE, hdr, look } from './light-look.js?v=e6c9cc1';
 
 const VS = 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }';
 export class Post {

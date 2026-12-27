@@ -1,6 +1,6 @@
 // Player car: engine, tyres, suspension, and the grid of fixed obstacles. Hits are resolved in crash.js. (owner: crash agent)
-import { XS, ZS, HALF } from './city.js?v=c4c9351';
-import { clamp, tyres } from './crash-phys.js?v=c4c9351';
+import { XS, ZS, HALF } from './city.js?v=e6c9cc1';
+import { clamp, tyres } from './crash-phys.js?v=e6c9cc1';
 
 export class Grid { // spatial hash of building boxes and tree trunks
   constructor(boxes, trees) { this.m = new Map(); this.s = 30; this.add(boxes, trees); }

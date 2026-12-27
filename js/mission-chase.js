@@ -1,12 +1,12 @@
 // Mission 4, "המרדף": poison in a stream. Find where it came in, where it goes, follow the lorry to the factory that sent it,
 // see who is hurt; choose two actions that stop it. Words: content-chase.js. Places: chase-world.js. Loaded by main.js on demand.
-import { CHASE as R, CHASE_MAX as X } from './content-chase.js?v=c4c9351';
-import { $, show, wait, el, call, press, tip, drawPlace, usePlace } from './ui.js?v=c4c9351';
-import { tall } from './camera.js?v=c4c9351';
-import { KS, fly, tools } from './mission-kit.js?v=c4c9351';
-import { buildChase } from './chase-world.js?v=c4c9351';
-import { VX } from './chase-valley.js?v=c4c9351';
-import { roadCars } from './chase-road.js?v=c4c9351';
+import { CHASE as R, CHASE_MAX as X } from './content-chase.js?v=e6c9cc1';
+import { $, show, wait, el, call, press, tip, drawPlace, usePlace } from './ui.js?v=e6c9cc1';
+import { tall } from './camera.js?v=e6c9cc1';
+import { KS, fly, tools } from './mission-kit.js?v=e6c9cc1';
+import { buildChase } from './chase-world.js?v=e6c9cc1';
+import { VX } from './chase-valley.js?v=e6c9cc1';
+import { roadCars } from './chase-road.js?v=e6c9cc1';
 
 const YELLOW = [.86, .55, .03], EAST = 0, SOUTH = 1, NORTH = 3; // directions of the streets, as in traffic.js
 // the way of the lorry through the city: straight unless a junction is listed here; it stops beside the factory

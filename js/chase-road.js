@@ -1,8 +1,8 @@
 // The long road of mission 4, before and after the valley: open country downstream (south) and a wood upstream (north),
 // the speed limits, and the other cars. Local coordinates as in chase-valley.js: north (-z) is upstream.
-import { Geo, L, P, rnd, pick, ridge, rod, wire, Signs, person, place, WOOD, WHITE, STEEL, DARK, TIN } from './wave-kit.js?v=c4c9351';
-import { house } from './wave-village.js?v=c4c9351';
-import { PROPS, speed30 } from './propgeo.js?v=c4c9351';
+import { Geo, L, P, rnd, pick, ridge, rod, wire, Signs, person, place, WOOD, WHITE, STEEL, DARK, TIN } from './wave-kit.js?v=e6c9cc1';
+import { house } from './wave-village.js?v=e6c9cc1';
+import { PROPS, speed30 } from './propgeo.js?v=e6c9cc1';
 
 export const SOUTH = 1180, NORTH = -740, FROM_S = 1100, FROM_N = -640; // ends of the road; where the player enters from each side
 const ZONES = [[-300, 'road', 80], [90, 'city', 50], [250, 'sub', 30], [520, 'city', 50], [1e9, 'road', 80]], zone = z => ZONES.find(q => z < q[0]); // open road, fields, neighbourhood, bridge, open road
@@ -67,16 +67,19 @@ export function buildRoad(C, group, { sx, rx, VX, Y }) {
 // ---- the other cars on the road: they come towards the player, or drive ahead of him, and keep to the limit ----
 export function roadCars(W, { rx, slope, VX }) {
   const tr = W.traffic, l = []; let dir = 0;
-  const put = (c, z, d) => { Object.assign(c, { z, x: VX + rx(z) - d * 1.9, h: slope(z) + (d > 0 ? Math.PI : 0), v: zone(z)[2] * .85 / 3.6, a: 0, on: true, y: .07 }); c.vip.d = d; c.vip.hurt = false; c.body = c.dent = null; c.wreck = c.hz = c.hazard = c.stun = 0; c.pitch = c.roll = 0; };
+  const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), base = (z, d) => slope(z) + (d > 0 ? Math.PI : 0), lane = (z, d) => VX + rx(z) - d * 1.9;
+  const put = (c, z, d) => { Object.assign(c, { z, x: VX + rx(z) - d * 1.9, h: slope(z) + (d > 0 ? Math.PI : 0), v: zone(z)[2] * .85 / 3.6, a: 0, on: true, y: .07 }); Object.assign(c.vip, { d, hurt: 0, dx: 0, dh: 0 }); c.body = c.dent = null; c.wreck = c.hz = c.hazard = c.stun = 0; c.pitch = c.roll = 0; };
   const move = (c, dt, pl) => { // called from traffic.step, before the crash check
-    const o = c.vip; if (!c.on || c.body) return; if (c.dent) o.hurt = true; if (o.hurt) { c.v = c.a = 0; c.hz = 1; return; }
-    let v = zone(c.z)[2] * .9 / 3.6, s = 99; for (const q of [pl, tr.vip, ...l]) { if (!q || q === c || q.on === false) continue; const e = (q.z - c.z) * o.d; if (e > 0 && e < s && Math.abs(q.x - VX - rx(q.z) + o.d * 1.9) < 2.2) s = e; }
-    if (s < 70) v = Math.min(v, Math.sqrt(Math.max(0, s - 8.5) * 6)); const a = Math.max(-7 * dt, Math.min(2 * dt, v - c.v)); c.v += a; c.a = a / dt; c.z += o.d * c.v * dt; c.x = VX + rx(c.z) - o.d * 1.9; c.h = slope(c.z) + (o.d > 0 ? Math.PI : 0); c.spin += c.v * dt / (c.r || .33);
+    const o = c.vip; if (!c.on) return; if (c.body) { o.hurt = .001; return; } // crash.js moves it now
+    let v = zone(c.z)[2] * .9 / 3.6, s = 99; for (const q of [pl, tr.vip, ...l]) { if (!q || q === c || q.on === false) continue; const e = (q.z - c.z) * o.d; if (e > 0 && e < s && Math.abs(q.x - lane(q.z, o.d)) < 2.2) s = e; }
+    if (o.hurt) { // it stands where the crash left it, with hazard lights; after a while it drives on, if it still can
+      c.v = c.a = 0; c.hz = 1; o.hurt += dt; const dh = wrap(c.h - base(c.z, o.d)); if (o.hurt < 7 || s < 14 || Math.abs(dh) > .6 || (c.dent && c.dent[2] > .42)) return; o.dx = c.x - lane(c.z, o.d); o.dh = dh + Math.atan(o.dx / 7) * o.d; o.hurt = c.hz = 0; }
+    if (s < 70) v = Math.min(v, Math.sqrt(Math.max(0, s - 8.5) * 6)); const a = Math.max(-7 * dt, Math.min(2 * dt, v - c.v)); c.v += a; c.a = a / dt; c.z += o.d * c.v * dt; { const k = Math.exp(-c.v * dt / 7); o.dx *= k; o.dh *= k; } c.x = lane(c.z, o.d) + o.dx; c.h = base(c.z, o.d) + o.dh - Math.atan(o.dx / 7) * o.d; c.spin += c.v * dt / (c.r || .33);
   };
   const free = (z, me) => z > NORTH + 8 && z < SOUTH - 8 && l.every(q => q === me || !q.on || Math.abs(q.z - z) > 42), hide = c => { c.on = false; c.x = 0; c.z = -9999; };
   return {
     start(d) { dir = d; this.stop(); for (const kd of W.phone ? [1, 4, 0] : [1, 4, 0, 2]) { const c = tr.hand(kd, move); if (c) l.push(c); } const p = W.player; l.forEach((c, i) => { const z = p.z + dir * [150, 270, 390, 95][i], k = i === 3 ? dir : -dir; if (free(z, c)) put(c, z, k); else hide(c); }); },
-    stop() { for (const c of l) { hide(c); c.vip = null; c.seg = null; c.body = c.dent = null; c.wreck = 0; } l.length = 0; },
+    stop() { for (const c of l) { const i = c.body ? W.crash.bodies.indexOf(c.body) : -1; if (i >= 0) W.crash.drop(c.body, i); hide(c); c.vip = null; c.seg = null; c.body = c.dent = null; c.wreck = 0; } l.length = 0; },
     step() { const p = W.player; for (const c of l) { const s = c.on ? (c.z - p.z) * dir : -999; if (c.body || (s > -75 && s < 520 && c.z > NORTH && c.z < SOUTH)) continue; const z = p.z + dir * (330 + rnd() * 130), k = rnd() < .75 ? -dir : dir; if (free(z, c)) put(c, z, k); else hide(c); } },
   };
 }
