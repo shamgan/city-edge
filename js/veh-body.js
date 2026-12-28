@@ -1,6 +1,6 @@
 // Traffic vehicles built in code: a smooth lofted body (cross-sections along the car) plus one painted detail map per kind.
 // Local space: +x = left side, +y = up, +z = front, metres, wheels standing on y = 0. (owner: vehicles agent)
-import * as T from '../vendor/three.module.min.js?v=cad5f17';
+import * as T from '../vendor/three.module.min.js?v=c5e1228';
 
 // ---- numbers of each kind --------------------------------------------------------------------------------------------
 // top = height of the centre line, belt = height of the window base, both [z, y] from tail to nose; w = half width; wb = axles; r = wheel radius
@@ -12,9 +12,20 @@ const van = { L: 5.3, w: .985, H: 2.06, y0: .24, r: .35, wb: [-1.62, 1.70], sec:
 const bus = { L: 11.7, w: 1.26, H: 3.08, y0: .27, r: .48, wb: [-3.1, 3.55], sec: FLAT, roofW: 1.14, top: [[-5.78, 1.3], [-5.70, 2.86], [-5.45, 3.03], [-4.8, 3.06], [4.9, 3.06], [5.42, 3.02], [5.56, 2.90], [5.66, 1.12]], belt: [[-5.78, 1.10], [5.66, 1.05]], fd: .19, rd: .07, dlo: null, cab: [.62, 1.72, 4.75], lamp: 'bus', busy: 1 };
 const cab = { L: 7.8, w: 1.18, H: 3.35, y0: .42, r: .5, wb: [99, 2.72], sec: FLAT, roofW: 1.05, top: [[1.76, 1.6], [1.78, 2.55], [1.92, 2.68], [3.0, 2.70], [3.36, 2.60], [3.70, 1.44]], belt: [[1.76, 1.42], [3.70, 1.36]], fd: .19, rd: .02, dlo: [2.0, 3.46], pil: [], cab: [.55, 2.02, 2.66], lamp: 'truck' };
 export const SPEC = [
-  { ...sedan, id: 'sedan', len: 4.66 }, { ...hatch, id: 'hatch', len: 4.06 }, { ...suv, id: 'suv', len: 4.62 }, { ...sedan, id: 'taxi', len: 4.66, taxi: 1 },
+  { ...sedan, id: 'sedan', len: 4.66 }, { ...hatch, id: 'hatch', len: 4.13 }, { ...suv, id: 'suv', len: 4.65 }, { ...sedan, id: 'taxi', len: 4.66, taxi: 1 },
   { ...van, id: 'van', len: 5.3 }, { ...cab, id: 'truck', len: 7.8, truck: 1, w0: 1.21 }, { ...bus, id: 'bus', len: 11.7 },
 ];
+
+// ---- saloon, small car and SUV: modelled in Blender, with the same surfaces as the player's family car. The curves above stay for the parts that are added here ----
+const OWN = {}; // id -> { lod: [geometry data], map: canvas with one number per pixel }
+export async function loadTraffic() {
+  const [mod, im] = await Promise.all([import('../assets/veh-cars.js?v=c5e1228'), new Promise((ok, no) => new T.ImageLoader().load(new URL('../assets/veh-cars.webp?v=c5e1228', import.meta.url).href, ok, undefined, no))]);
+  const raw = atob(mod.default), u8 = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) u8[i] = raw.charCodeAt(i); const b = u8.buffer, n = new DataView(b).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n;
+  H.forEach((h, k) => { const c = document.createElement('canvas'); c.width = 2048; c.height = 1024; c.getContext('2d', { willReadFrequently: true }).drawImage(im, 0, -1024 * k);
+    OWN[h.k] = { map: c, lod: h.lod.map(l => { const g = new T.BufferGeometry(), P = new Int16Array(b, o + l.p, l.v * 3), N = new Int8Array(b, o + l.n, l.v * 4), U = new Uint16Array(b, o + l.u, l.v * 2), p = new Float32Array(l.v * 3), q = new Float32Array(l.v * 3), a = new Float32Array(l.v * 4); for (let i = 0; i < l.v; i++) { for (let e = 0; e < 3; e++) { p[i * 3 + e] = P[i * 3 + e] / 32767 * 4; q[i * 3 + e] = N[i * 4 + e] / 127; } a[i * 4 + 1] = N[i * 4 + 3]; } g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('normal', new T.BufferAttribute(q, 3)); g.setAttribute('uv', new T.BufferAttribute(Float32Array.from(U, v => v / 65535), 2)); g.setAttribute('aP', new T.BufferAttribute(a, 4)); g.setIndex([...new Uint16Array(b, o + l.x, l.i)]); return g; }) };
+    const y = h.H, z = h.L / 2, sy = { sedan: .985, hatch: 1.01, suv: 1.10 }[h.k], sz = { sedan: 1.02, hatch: .905, suv: 1.02 }[h.k]; for (const s of SPEC) if (s.id === h.k || (s.taxi && h.k === 'sedan')) Object.assign(s, { own: h.k, L: h.L, H: y, w: h.w, wb: h.wb, r: h.r, y0: .24, cab: [.38, 1.16 * sy, -.04], belt: [[-z, 1.0 * sy], [z, 1.0 * sy]], dlo: [{ sedan: -1.30, hatch: -1.50, suv: -1.66 }[h.k], 1], pl: [.455 * sy, 2.272 * sz + .022, .742 * sy, -2.202 * sz - .008], mir: [h.w + .06, 1.065 * sy, .73 * sz], rail: s.rails && [.59, 1.632] }); });
+}
+const join = (a, b) => { const g = new T.BufferGeometry(), n = a.attributes.position.count; for (const k of ['position', 'normal', 'uv', 'aP']) { const A = a.attributes[k], B = b.attributes[k], f = new Float32Array(A.array.length + B.array.length); f.set(A.array); f.set(B.array, A.array.length); g.setAttribute(k, new T.BufferAttribute(f, A.itemSize)); } g.setIndex([...a.index.array, ...Array.from(b.index.array, i => i + n)]); return g; };
 
 // ---- geometry ----------------------------------------------------------------------------------------------------------
 const lerp = (a, b, t) => a + (b - a) * t, cl = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -70,31 +81,41 @@ function loft(G, s, lo) { // body shell
   const u0 = s.y0 + .015; G.quad([-s.w * .84, u0, zr], [s.w * .84, u0, zr], [s.w * .84, u0, zf], [-s.w * .84, u0, zf], SW(1));
   for (const c of s.wb) { if (c > 50 || lo > 1) continue; const m = lo ? 4 : 7, q = k => { const t = k / m * Math.PI; return [s.r + Math.sin(t) * (Ra + .004), c - Math.cos(t) * (Ra + .004)]; }; for (const e of [1, -1]) for (let k = 0; k < m; k++) { const a = q(k), b = q(k + 1), o = plan(c) * .985 * e, i = (s.w - .34) * e, A = [o, a[0], a[1]], B = [i, a[0], a[1]], C = [i, b[0], b[1]], D = [o, b[0], b[1]]; e > 0 ? G.quad(A, D, C, B, SW(1)) : G.quad(A, B, C, D, SW(1)); if (!lo) { const O = [i, s.r, c]; e > 0 ? G.tri(O, B, C, SW(1), SW(1), SW(1), [0, 0, 0, 0]) : G.tri(O, C, B, SW(1), SW(1), SW(1), [0, 0, 0, 0]); } } }
 }
+function under(G, s, lo) { // underside and wheel wells of a car that brings its own body
+  const x = s.w * .82, y = s.y0, a = s.wb[0] - .8, b = s.wb[1] + .68, Ra = s.r * 1.16; G.quad([-x, y, a], [x, y, a], [x, y, b], [-x, y, b], SW(1)); if (lo > 1) return;
+  for (const c of s.wb) { const m = lo ? 5 : 8, q = k => { const t = (k / m * 1.16 - .08) * Math.PI; return [s.r + Math.sin(t) * Ra, c - Math.cos(t) * Ra]; }; for (const e of [1, -1]) for (let k = 0; k < m; k++) { const p = q(k), r = q(k + 1), o = (s.w - .045) * e, i = (s.w - .36) * e, A = [o, ...p], B = [i, ...p], C = [i, ...r], D = [o, ...r], O = [i, s.r, c]; if (e > 0) { G.quad(A, D, C, B, SW(1)); G.tri(O, B, C, SW(1), SW(1), SW(1), [0, 0, 0, 0]); } else { G.quad(A, B, C, D, SW(1)); G.tri(O, C, B, SW(1), SW(1), SW(1), [0, 0, 0, 0]); } } }
+}
 const box = (G, x, y, z, w, h, d, uv, a) => { const g = new T.BoxGeometry(w, h, d); g.translate(x, y, z); return G.add(g, uv, a); };
 
 // lo: 0 close by, 1 far away, 2 seen from the drone (no arches, painted wheels)
 export function build(s, lo) {
-  const G = new Soup(), U = uvOf(s), n = lo ? 9 : 16, heavy = s.H > 2.5, tw = heavy ? .28 : .205; loft(G, s, lo);
+  const G = new Soup(), U = uvOf(s), n = lo ? 9 : 16, heavy = s.H > 2.5, tw = heavy ? .28 : .205; if (s.own) under(G, s, lo); else loft(G, s, lo);
   const disc = (z, w) => { for (const e of [1, -1]) { const x = e * (w + .012), r = s.r * .98, A = [x, .02, z - r * .82], B = [x, .02, z + r * .82], C = [x, r * 1.9, z + r * .7], E = [x, r * 1.9, z - r * .7]; e > 0 ? G.quad(A, E, C, B, SW(0)) : G.quad(A, B, C, E, SW(0)); } }; if (lo > 1) for (const z of s.wb) { if (z < 50) disc(z, s.w); } else for (const z of s.wb) if (z < 50) for (const e of [1, -1]) wheel(G, e * (s.w - tw / 2 - .012), s.r, z, s.r, tw, n, s.r * (heavy ? .56 : .70));
   const plate = (y, z, f) => { const w = .26, h = .058, q = p => [f > 0 ? .5 + p[0] / w / 2 : .5 - p[0] / w / 2, .5 - (p[1] - y) / h / 2], a = [1, f, 0, 0], A = [-w, y - h, z], B = [w, y - h, z], C = [w, y + h, z], D = [-w, y + h, z]; f > 0 ? G.quad(A, B, C, D, q, a) : G.quad(A, D, C, B, q, a); };
   const zf = s.top[s.top.length - 1][0], zr = s.top[0][0];
-  plate(heavy ? .52 : s.id === 'suv' ? .56 : .46, zf + s.fd + .006, 1); if (!s.truck) plate(s.lamp === 'low' ? .80 : s.cargo || s.busy ? .62 : .78, zr - s.rd - .004, -1);
+  if (s.own) { plate(s.pl[0], s.pl[1], 1); plate(s.pl[2], s.pl[3], -1); } else plate(heavy ? .52 : s.id === 'suv' ? .56 : .46, zf + s.fd + .006, 1); if (!s.truck && !s.own) plate(s.lamp === 'low' ? .80 : s.cargo || s.busy ? .62 : .78, zr - s.rd - .004, -1);
   // door mirrors
-  const mz = s.busy ? 5.55 : s.truck ? 3.52 : s.cargo ? 1.55 : s.top[s.top.length - 3][0] - .16, my = s.busy ? 2.35 : s.truck ? 2.05 : curve(s.belt, mz) + .085, big = s.H > 2, mx = s.w + (heavy ? .20 : .095);
-  if (!lo || (heavy && lo < 2)) for (const e of [1, -1]) { G.add(new T.SphereGeometry(1, lo ? 5 : 8, lo ? 3 : 5).scale(big ? .10 : .105, big ? .2 : .072, big ? .07 : .065).translate(e * mx, my, mz), big ? SW(1) : SW(2)); if (!lo) { box(G, e * (s.w + .02), my - .035, mz, .14, .03, .05, SW(1)); const p = (a, b) => [e * mx + a * (big ? .08 : .085), my + b * (big ? .17 : .055), mz - (big ? .062 : .056)]; G.quad(p(-1, -1), p(-1, 1), p(1, 1), p(1, -1), SW(4)); } }
+  const mz = s.own ? s.mir[2] : s.busy ? 5.55 : s.truck ? 3.52 : s.cargo ? 1.55 : s.top[s.top.length - 3][0] - .16, my = s.own ? s.mir[1] : s.busy ? 2.35 : s.truck ? 2.05 : curve(s.belt, mz) + .085, big = s.H > 2, mx = s.own ? s.mir[0] : s.w + (heavy ? .20 : .095);
+  if (!lo || (heavy && lo < 2)) for (const e of [1, -1]) { G.add(new T.SphereGeometry(1, lo ? 5 : 8, lo ? 3 : 5).scale(big ? .10 : .105, big ? .2 : .072, big ? .07 : .065).translate(e * mx, my, mz), big ? SW(1) : SW(2)); if (!lo) { box(G, e * (s.own ? s.w - .03 : s.w + .02), my - .035, mz, .14, .03, .05, SW(1)); const p = (a, b) => [e * mx + a * (big ? .08 : .085), my + b * (big ? .17 : .055), mz - (big ? .062 : .056)]; G.quad(p(-1, -1), p(-1, 1), p(1, 1), p(1, -1), SW(4)); } }
   if (s.taxi) { const g = new T.BoxGeometry(.56, .15, .17); g.translate(0, s.H + .06, 0); G.add(g, (p, u) => Math.abs(p[2]) > .08 && u ? [.8 + u[0] * .2, .9 + (1 - u[1]) * .1] : SW(5)); }
-  if (s.rails && !lo) for (const e of [1, -1]) box(G, e * .625, s.H - .075, -.62, .04, .05, 1.75, SW(3));
+  if (s.rails && !lo) for (const e of [1, -1]) box(G, e * (s.rail ? s.rail[0] : .625), s.rail ? s.rail[1] : s.H - .075, -.62, .035, .04, 1.6, SW(s.rail ? 4 : 3));
   if (s.busy) box(G, 0, s.H + .06, -1.6, 1.7, .22, 2.8, SW(5));
   if (s.truck) { // cargo box, chassis, tank, guards
     const W = s.w0; box(G, 0, 2.05, -1.12, W * 2, 2.42, 5.5, p => Math.abs(p[0]) > W - .01 ? U.side(p) : SW(5)); G.quad([-W, .84, -3.876], [-W, 3.26, -3.876], [W, 3.26, -3.876], [W, .84, -3.876], U.tail, [0, -1, 0, 0]);
     box(G, 0, .72, -.7, .9, .24, 6.2, SW(1)); for (const e of [1, -1]) { box(G, e * .95, .58, .75, .42, .42, 1.1, SW(1)); if (!lo) { box(G, e * 1.12, .62, -.95, .04, .1, 1.5, SW(5)); box(G, e * 1.12, .42, -.95, .04, .1, 1.5, SW(5)); box(G, e * .98, .45, -3.62, .4, .5, .03, SW(1)); } if (lo < 2) wheel(G, e * (W - .19), .5, -2.6, .5, .34, n, .28); } if (lo > 1) disc(-2.6, W);
     const g = new T.BoxGeometry(2.2, .22, .1); g.translate(0, .62, -3.82); G.add(g, p => p[2] < -3.8 ? U.tail(p) : SW(1), [0, -1, 0, 0]); plate(.62, -3.885, -1); }
-  return G.geo();
+  return s.own ? join(OWN[s.own].lod[lo], G.geo()) : G.geo();
 }
 
 // ---- detail map ----------------------------------------------------------------------------------------------------------
 // three canvases are painted together: colour | roughness, metal, glass | paint (takes the car's own colour), lamp
 const M = { paint: ['#ffffff', [.30, .22, 0], [1, 0]], shade: ['#b9b9b9', [.36, .2, 0], [1, 0]], gap: ['#1b1b1c', [.7, 0, 0], [.25, 0]], black: ['#161718', [.62, 0, 0], [0, 0]], gloss: ['#0a0b0c', [.12, .1, 0], [0, 0]], glass: ['#0b0f11', [.05, 0, 1], [0, 0]], chrome: ['#dfe2e4', [.16, .95, 0], [0, 0]], alu: ['#a9adb1', [.30, .85, 0], [0, 0]], grey: ['#5a5e62', [.5, .3, 0], [0, 0]], lens: ['#c9d2d8', [.08, .55, 0], [0, 0]], led: ['#ffffff', [.12, 0, 0], [0, 1]], proj: ['#dfe8f2', [.05, .5, 0], [0, 0]], red: ['#7d0d0a', [.12, 0, 0], [0, 1]], redoff: ['#4d0a09', [.12, 0, 0], [0, 0]], amber: ['#b8610c', [.14, 0, 0], [0, 1]], white: ['#f2f2ee', [.42, 0, 0], [0, 0]], rubber: ['#17181a', [.86, 0, 0], [0, 0]], disc: ['#77797b', [.4, .8, 0], [0, 0]], sign: ['#ffd23c', [.5, 0, 0], [0, .35]], line: ['#c65f2e', [.4, 0, 0], [0, 0]], teal: ['#0f6a72', [.35, .05, 0], [0, 0]], door: ['#d9dad6', [.5, .05, 0], [0, 0]], led2: ['#ffb02e', [.5, 0, 0], [0, .8]] };
+// the map of a car that brings its own: every number stands for a material
+const KEY = ['paint', 'paint', 'black', 'glass', 'black', 'gap', 'amber', 'red', 'led', 'lens', 'chrome', 'gloss', 'alu', 'black'];
+function stamp(map, C, W, H) {
+  const w = map.width, h = map.height, src = map.getContext('2d').getImageData(0, 0, w, h).data, c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), im = x.createImageData(w, h), q = new Uint32Array(im.data.buffer);
+  C.forEach((g, i) => { const lut = KEY.map(k => { const v = M[k][i], r = i ? [0, 1, 2].map(e => Math.round((v[e] || 0) * 255)) : [1, 3, 5].map(e => parseInt(v.slice(e, e + 2), 16)); return (255 << 24 | r[2] << 16 | r[1] << 8 | r[0]) >>> 0; }); for (let p = 0, n = w * h; p < n; p++) q[p] = lut[(src[p * 4] + 8) >> 4]; x.putImageData(im, 0, 0); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.beginPath(); g.rect(0, 0, W, H / 2); g.rect(0, H / 2, W * .8, H / 2); g.clip(); g.drawImage(c, 0, 0, W, H); g.restore(); });
+}
 const css = v => `rgb(${[0, 1, 2].map(k => Math.round((v[k] || 0) * 255)).join()})`;
 export function paint(s, W, H) {
   const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c.getContext('2d', { willReadFrequently: true }); }, C = [mk(), mk(), mk()];
@@ -103,6 +124,7 @@ export function paint(s, W, H) {
   const line = (p, w = .008) => { poly('gap', p, w); poly('paint', p.map(q => [q[0] + .009, q[1] + .004]), w * .55); }; // a panel gap with a light edge beside it
   D('paint', c => c.fillRect(0, 0, W, H));
   const belt = z => curve(s.belt, z), top = z => curve(s.top, z), zf = s.top[s.top.length - 1][0], zr = s.top[0][0], big = s.H > 2, w = s.w;
+  if (s.own) stamp(OWN[s.own].map, C, W, H); else views(); function views() {
   // ---- side view: x = z (nose to the right), y up, metres
   tf = c => { c.beginPath(); c.rect(0, 0, W, H / 2); c.clip(); c.setTransform(W / s.L, 0, 0, -H / 2 / s.H, W / 2, H / 2); };
   if (s.dlo) { // side windows follow the roof line
@@ -147,6 +169,7 @@ export function paint(s, W, H) {
   if (s.cargo) { rect('black', -1.2, 0, 2.4, .48); for (const e of [-1, 1]) { rect('black', e > 0 ? .07 : -.83, 1.30, .76, .52, .05); rect('glass', e > 0 ? .10 : -.80, 1.33, .70, .46, .04); } line([[0, 1.95], [0, .74]], .012); line([[-.88, .50], [.88, .50]], .01); line([[-.88, .50], [-.86, 1.92]], .008); line([[.88, .50], [.86, 1.92]], .008); both(p => { rect('red', p(.955, 0)[0] - .06, 1.06, .12, .44, .02); rect('amber', p(.955, 0)[0] - .055, 1.22, .11, .10, .01); }); rect('black', .06, .96, .16, .05, .01); }
   if (s.busy) { rect('black', -1.05, 1.75, 2.1, 1.08, .08); rect('glass', -.98, 1.82, 1.96, .94, .06); rect('teal', -1.3, .3, 2.6, 1.0); rect('gloss', -.8, .78, 1.6, .46, .03); for (let k = 0; k < 6; k++) poly('grey', [[-.76, .82 + k * .075], [.76, .82 + k * .075]], .014); both(p => { for (const [y, m] of [[1.30, 'red'], [1.12, 'amber'], [.94, 'red'], [.78, 'lens']]) dot(m, p(1.08, 0)[0], y, .075); }); rect('shade', -1.4, 0, 2.8, .36); line([[-1.2, .5], [1.2, .5]], .01); }
   if (s.truck) { rect('door', -1.37, .84, 2.74, 2.42); line([[0, 3.2], [0, .9]], .02); for (const x of [-.62, -.35, .35, .62]) { rect('alu', x - .018, .92, .036, 2.24); rect('grey', x - .06, 1.30, .14, .05); } rect('grey', -1.37, .84, 2.74, .07); rect('grey', -1.37, 3.18, 2.74, .08); for (const e of [-1.21, 1.15]) rect('grey', e, .84, .06, 2.42); for (const y of [1.2, 2.0, 2.8]) for (const x of [-1.18, 1.08]) rect('alu', x, y, .1, .08); rect('black', -1.37, .5, 2.74, .26); both(p => { rect('gloss', Math.min(p(.70, 0)[0], p(1.08, 0)[0]), .53, .38, .17, .02); rect('red', p(.80, 0)[0] - .07, .55, .14, .13, .02); rect('amber', p(.94, 0)[0] - .05, .55, .10, .13, .02); }); for (let k = 0; k < 6; k++) for (const e of [-1, 1]) rect(k % 2 ? 'white' : 'redoff', e > 0 ? .3 + k * .13 : -.43 - k * .13, .85, .13, .05); }
+  }
   // ---- wheel, swatches, sign
   tf = c => { c.beginPath(); c.rect(W * .8, H * .5, W * .2, H * .28); c.clip(); c.setTransform(W * .098, 0, 0, H * .125, W * .9, H * .64); };
   D('black', c => c.fillRect(-1.1, -1.2, 2.2, 2.4)); dot('disc', 0, 0, .66); dot('grey', 0, 0, .30); const nn = big ? 0 : s.id === 'suv' ? 5 : 10; D('alu', c => { c.beginPath(); c.arc(0, 0, .955, 0, 7); c.stroke(); }, .11); if (nn) for (let k = 0; k < nn; k++) { const a = k / nn * 6.283; if (nn === 5) for (const e of [-.16, .16]) poly('alu', [[0, 0], [Math.cos(a + e) * .95, Math.sin(a + e) * .95]], .13); else poly('alu', [[0, 0], [Math.cos(a) * .95, Math.sin(a) * .95]], .105); } else { dot('alu', 0, 0, .90); for (let k = 0; k < 10; k++) dot('black', Math.cos(k * .628) * .66, Math.sin(k * .628) * .66, .11); dot('grey', 0, 0, .34); } dot('alu', 0, 0, .20); dot('black', 0, 0, .09); for (let k = 0; k < 5; k++) dot('gap', Math.cos(k * 1.257 + .3) * .30, Math.sin(k * 1.257 + .3) * .30, .035);

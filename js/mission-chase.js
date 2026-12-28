@@ -1,12 +1,12 @@
 // Mission 4, "המרדף": poison in a stream. Find where it came in, where it goes, follow the lorry to the factory that sent it,
 // see who is hurt; choose two actions that stop it. Words: content-chase.js. Places: chase-world.js. Loaded by main.js on demand.
-import { CHASE as R, CHASE_MAX as X } from './content-chase.js?v=cad5f17';
-import { $, show, wait, el, call, press, tip, drawPlace, usePlace } from './ui.js?v=cad5f17';
-import { tall } from './camera.js?v=cad5f17';
-import { KS, fly, tools } from './mission-kit.js?v=cad5f17';
-import { buildChase } from './chase-world.js?v=cad5f17';
-import { VX } from './chase-valley.js?v=cad5f17';
-import { roadCars } from './chase-road.js?v=cad5f17';
+import { CHASE as R, CHASE_MAX as X } from './content-chase.js?v=c5e1228';
+import { $, show, wait, el, call, press, tip, drawPlace, usePlace } from './ui.js?v=c5e1228';
+import { tall } from './camera.js?v=c5e1228';
+import { KS, fly, tools } from './mission-kit.js?v=c5e1228';
+import { buildChase } from './chase-world.js?v=c5e1228';
+import { VX } from './chase-valley.js?v=c5e1228';
+import { roadCars } from './chase-road.js?v=c5e1228';
 
 const YELLOW = [.86, .55, .03], EAST = 0, SOUTH = 1, NORTH = 3; // directions of the streets, as in traffic.js
 // the way of the lorry through the city: straight unless a junction is listed here; it stops beside the factory
@@ -117,7 +117,7 @@ export function chase(K) {
         if (k === 'B' && n < 1) await cam.behind(1500); else if (k === 'C' && n < 2) { await seen(); await fade('', null, R.toCity, async () => { await city(); start4(); await cam.behind(10); }); } else if (k === 'D' && (n < 3 || plant)) { await proof(); await fade('', null, R.toValley, async () => { run4 = null; await valley(); P.place(...U.back); cars.start(1); await cam.behind(10); }); }
         K.setTarget(k); await K.leg(!i); if (k === 'C') { show($('#gauge'), false); document.body.classList.remove('follow'); } await arrive(k); await look(k, { view, act, spots, done: after }); if (k === 'B') U.block.hide(); }
       G.stage = 'follow'; K.save();
-    } else await fade('', null, R.stops.D.name, async () => { await load(); await valley(); if (G.stage === 'end') await build(R.best, true); else await cam.flyTo(...fly(view.D(), 10)); });
+    } else await fade('', null, R.stops.D.name, async () => { await load(); await valley(); if (/end|open/.test(G.stage)) await build(R.best, true); else await cam.flyTo(...fly(view.D(), 10)); });
     await ending('chief', { graph: () => (G.miss.graph ? G.pts.follow : graph()), build, balance, built: () => {}, last: () => { cam.flyTo(...fly(pick([at2(20, 24, 196), at2(-34, 0, 130), 54], [at2(24, 34, 206), at2(-32, -4, 130), 62]), 4200)); }, leave: () => { P.place(...U.south(60)); } });
   }
   return { stages: ['follow', 'why', 'site'], early: p => p === 'follow' && !!G.miss.graph, risk, keys: KS, order: true, unseen: k => (at === 'valley') === (k === 'C'), noMap: () => at === 'valley', quiet: k => k === 'C', stop, here, path, run, notes: () => note(null),

@@ -1,6 +1,7 @@
 // What every mission with stops, a notebook, a chain and a choice of two actions shares. R = its texts, X = its points.
-import { $, show, wait, el, call, press, arrival, stepName, face, tip, fileBoxes, pickCare } from './ui.js?v=cad5f17';
-import { tall } from './camera.js?v=cad5f17';
+import { $, show, wait, el, call, press, arrival, stepName, face, tip, fileBoxes, pickCare } from './ui.js?v=c5e1228';
+import { tall } from './camera.js?v=c5e1228';
+import { voice, speaker } from './voice.js?v=c5e1228';
 export const KS = ['A', 'B', 'C', 'D'];
 export const hm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.round(m % 60)).padStart(2, '0')}`;
 const mins = t => { const [h, m] = t.split(':'); return h * 60 + +m; };
@@ -22,9 +23,9 @@ export function tools(K, R, X) {
   // ---- the notebook: who said what, and one line from every stop ----
   async function note(k) {
     const p = show($('#note')), l = el('ul', { className: 'nl' }), kids = [el('h2', { textContent: k ? R.noteTitle : R.notes })];
-    if (k) { const w = R.stops[k], q = el('div', { className: 'q' }); q.innerHTML = face(w.who[2]); q.append(el('div', {}, el('b', { textContent: `${w.who[0]}, ${w.who[1]}` }), el('p', { textContent: w.says }))); kids.push(q); }
+    if (k) { const w = R.stops[k], q = el('div', { className: 'q' }); q.innerHTML = face(w.who[2]); q.append(el('div', {}, el('b', { textContent: `${w.who[0]}, ${w.who[1]}` }), el('p', { textContent: w.says })), speaker()); kids.push(q); voice.say(w.who[2], w.says); }
     for (const i of KS) if (G.pts[i] !== null) l.append(el('li', { className: i === k ? 'new' : '' }, el('b', { textContent: R.stops[i].name }), el('span', { textContent: R.stops[i].note })));
-    const go = el('button', { className: 'go', textContent: !k || R.drives.includes(k) ? R.back : R.next }); p.replaceChildren(...kids, l, el('div', { className: 'ft' }, go, el('span', { textContent: R.noteSub.replace('{n}', K.done()) }))); p.querySelector('.new')?.scrollIntoView({ block: 'center' }); await press(go); show(p, false);
+    const go = el('button', { className: 'go', textContent: !k || R.drives.includes(k) ? R.back : R.next }); p.replaceChildren(...kids, l, el('div', { className: 'ft' }, go, el('span', { textContent: R.noteSub.replace('{n}', K.done()) }))); p.querySelector('.new')?.scrollIntoView({ block: 'center' }); await press(go); voice.hush(); show(p, false);
   }
 
   const chips = l => { extra.replaceChildren(...l.map(([n, v, c = '']) => el('span', { className: 'chip ' + c }, n + ' ', el('b', { textContent: v })))); return [...extra.querySelectorAll('b')]; };
@@ -69,7 +70,7 @@ export function tools(K, R, X) {
         if (!G.second) { await say(R.wrongCall[half(G.first) ? 'one' : 'none']); G.second = await decide(G.first); G.outcome = G.second === R.best ? 'second' : 'moved'; K.save(); if (G.outcome === 'moved') await m.build(G.second); }
         if (G.outcome === 'moved') await say(R.fixCall); }
       await m.build(R.best); G.pts.site = X.site[G.outcome === 'moved' && half(G.second) ? 'part' : G.outcome]; G.stage = 'end'; K.save(); }
-    m.built(); await say([R.outro[0]]); if (m.balance && await m.balance()) { K.concept(R.extra); K.save(); } m.last(); await say([R.outro[1]], 0); G.care = await pickCare(() => sound.tap(), R.care); await say(R.bye, 0); G.stage = 'done'; K.save(); await m.leave(); await K.finish();
+    m.built(); if (G.stage !== 'open') { await say([R.outro[0]]); if (m.balance && await m.balance()) { K.concept(R.extra); K.save(); } m.last(); await say([R.outro[1]], 0); G.care = await pickCare(() => sound.tap(), R.care); G.stage = 'open'; K.save(); } else m.last(); await K.open(); await say(R.bye, 0); G.stage = 'done'; K.save(); await m.leave(); await K.finish();
   }
 
   return { extra, cut, fade, note, chips, arrive, board, look, reveal, risk, result, ending };

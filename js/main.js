@@ -1,28 +1,32 @@
 // Game loop and the "factory" mission.
-import * as T from '../vendor/three.module.min.js?v=cad5f17';
-import { createWorld } from './world.js?v=cad5f17';
-import { buildFactory } from './city.js?v=cad5f17';
-import { stepWorld } from './step.js?v=cad5f17';
-import { Rig, ease, tall } from './camera.js?v=cad5f17';
-import { Laws } from './laws.js?v=cad5f17';
-import { Sound } from './audio.js?v=cad5f17';
-import { TEXT, MAX, textOf } from './content.js?v=cad5f17';
-import { rush } from './mission-rush.js?v=cad5f17';
-import { drawCert, weakest, faults } from './cert.js?v=cad5f17';
-import * as mats from './materials.js?v=cad5f17';
-import { $, show, wait, input, bindInput, drawBase, route, minimap, bigMap, call, press, arrival, notebook, fileBoxes, chooseSite, pickReasons, pickFollow, pickCare, tip, goal, el, stepName } from './ui.js?v=cad5f17';
+import * as T from '../vendor/three.module.min.js?v=c5e1228';
+import { createWorld } from './world.js?v=c5e1228';
+import { buildFactory } from './city.js?v=c5e1228';
+import { stepWorld } from './step.js?v=c5e1228';
+import { Rig, ease, tall } from './camera.js?v=c5e1228';
+import { Laws } from './laws.js?v=c5e1228';
+import { Sound } from './audio.js?v=c5e1228';
+import { TEXT, MAX, textOf } from './content.js?v=c5e1228';
+import { rush } from './mission-rush.js?v=c5e1228';
+import { drawCert, weakest, faults } from './cert.js?v=c5e1228';
+import * as mats from './materials.js?v=c5e1228';
+import { kept } from './keep.js?v=c5e1228';
+import { voice, speaker } from './voice.js?v=c5e1228';
+import { openQuestion } from './open.js?v=c5e1228';
+import { $, show, wait, input, bindInput, drawBase, route, minimap, bigMap, call, press, arrival, notebook, fileBoxes, chooseSite, pickReasons, pickFollow, pickCare, tip, goal, el, stepName, meet } from './ui.js?v=c5e1228';
 
 const KEY = 'city-edge-2', U = TEXT.ui, KS = ['A', 'B', 'C', 'D'], fill = t => t.replaceAll('{name}', G.name);
 let M = null; // the running mission: where its stops are, what the HUD says, how it runs
 const G = { mission: 'factory', name: '', stage: 'survey', pts: { A: null, B: null, C: null, D: null, site: 0, why: 0, follow: 0 }, first: null, outcome: 'first', concepts: [], drive: null, target: null, second: null, miss: {} }; // miss: wrong answers so far, so that a reload does not give a fresh first try
 const sound = new Sound(); let W, P, cam, laws, release, ghost, path = null, horn = 0;
 const store = { get: k => { try { return JSON.parse(sessionStorage.getItem(k)); } catch (e) { return null; } }, set: (k, v) => { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage is optional */ } } };
-const save = () => { store.set(KEY, { mission: G.mission, care: G.care, name: G.name, stage: G.stage, pts: G.pts, first: G.first, outcome: G.outcome, second: G.second, miss: G.miss, concepts: G.concepts, drive: [laws.pts, laws.log, laws.warned] }); drawLost(); };
+const save = () => { if (G.stage !== 'done') kept.put(G.mission, { care: G.care, name: G.name, stage: G.stage, pts: G.pts, first: G.first, outcome: G.outcome, second: G.second, miss: G.miss, concepts: G.concepts, open: G.open, more: G.more, where: M?.where ? M.where() : G.stage === 'survey' ? TEXT.keep.stops.replace('{n}', done()) : TEXT.keep.after, drive: [laws.pts, laws.log, laws.warned] }); drawLost(); };
 const done = () => KS.filter(k => G.pts[k] !== null).length, concept = c => { if (!G.concepts.includes(c)) G.concepts.push(c); };
 
 // ---- how many points are gone so far, also for a question that is still open after a wrong answer ----
 const PART = { site: MAX.site.first, why: MAX.reason[0] * 2, follow: MAX.follow[0] };
 function lost() { // [name, lost, out of, reached]
+  if (M.rows) return M.rows().concat([[TEXT.lost.drive, MAX.drive - laws.pts, MAX.drive, 1]]);
   const at = M.stages.indexOf(G.stage), past = at >= 0 ? at : G.stage === 'survey' ? 0 : M.stages.length, names = (textOf(G.mission).parts || TEXT.lost.parts), top = MAX.survey[0];
   return [['stops', KS.reduce((n, k) => n + (G.pts[k] !== null ? top - G.pts[k] : G.miss[k] ? top - MAX.survey[1] : 0), 0), top * 4, 1], ...M.stages.map((p, i) => { const fin = i < past || !!M.early?.(p); return [p, fin ? PART[p] - G.pts[p] : i === past ? M.risk(p) : 0, PART[p], fin || (i === past && G.stage !== 'survey')]; })].map(([p, ...r]) => [names[p], ...r]).concat([[TEXT.lost.drive, MAX.drive - laws.pts, MAX.drive, 1]]);
 }
@@ -33,10 +37,10 @@ let lostN = -1; function drawLost() {
 // the list behind the small number: go on, or start again
 async function scoreBoard() {
   if (input.freeze || G.stage === 'done') return; stop(); const T = TEXT.lost, L = lost(), n = L.reduce((a, r) => a + r[1], 0), p = show($('#score')), f = (t, a, of) => t.replace('{n}', a).replace('{m}', 100 - a).replace('{of}', of);
-  const go = el('button', { className: 'go', textContent: T.go }), again = el('button', { className: 'alt', textContent: T.again }); p.replaceChildren(el('h2', { textContent: T.title }), el('p', { textContent: n ? f(T.sum, n) : T.none }), el('ul', { className: 'nl' }, ...L.map(([name, a, of, on]) => el('li', { className: a ? 'less' : '' }, el('b', { textContent: name }), el('span', { textContent: a ? f(T.row, a, of) : on ? T.full : f(T.ahead, 0, of) })))), ...(laws.pts < MAX.drive && G.stage === 'survey' ? [el('p', { className: 'ex', textContent: T.hint })] : []), el('div', { className: 'ft' }, go, again));
-  await new Promise(r => { press(go).then(r); again.onclick = () => { if (!again.dataset.sure) { again.dataset.sure = performance.now(); again.textContent = T.sure; } else if (performance.now() - again.dataset.sure > 500) restart(); }; }); show(p, false); input.freeze = false;
+  const go = el('button', { className: 'go', textContent: T.go }), again = el('button', { className: 'alt', textContent: T.again }), out = el('button', { className: 'alt', textContent: T.leave }); p.replaceChildren(el('h2', { textContent: T.title }), el('p', { textContent: n ? f(T.sum, n) : T.none }), el('ul', { className: 'nl' }, ...L.map(([name, a, of, on]) => el('li', { className: a ? 'less' : '' }, el('b', { textContent: name }), el('span', { textContent: a ? f(T.row, a, of) : on ? T.full : f(T.ahead, 0, of) })))), ...(laws.pts < MAX.drive && G.stage === 'survey' ? [el('p', { className: 'ex', textContent: T.hint })] : []), el('div', { className: 'ft' }, go, out, again));
+  await new Promise(r => { press(go).then(r); out.onclick = () => { save(); history.replaceState(null, ''); location.reload(); }; again.onclick = () => { if (!again.dataset.sure) { again.dataset.sure = performance.now(); again.textContent = T.sure; } else if (performance.now() - again.dataset.sure > 500) restart(); }; }); show(p, false); input.freeze = false;
 }
-function restart(name = G.name, mission = G.mission) { store.set(KEY, null); store.set(KEY + '-name', name); store.set(KEY + '-mission', mission); location.reload(); }
+function restart(name = G.name, mission = G.mission) { kept.drop(mission); store.set(KEY + '-name', name); store.set(KEY + '-mission', mission); location.reload(); }
 
 // ---- things drawn in the street: light column at the stop, route on the right-hand side of the road ----
 let beam, ribbon; const RN = 26;
@@ -73,7 +77,7 @@ function hudStep() {
   const t = G.target; path = t ? M.path(t) : null; if (path) { const l = path.reduce((s, p, i) => i ? s + Math.hypot(p[0] - path[i - 1][0], p[1] - path[i - 1][1]) : 0, 0); goal(U.goal.replace('{plot}', M.name(t)).replace('{m}', Math.max(0, Math.round(l / 10) * 10)), M.goal(t)); } M.tick && M.tick();
   minimap(P, G.stage === 'done' || !M ? [] : marks(), path); zone(); drawLost();
 }
-let zc = null; function zone() { let u = null; for (const z of W.city.zones) if (P.x > z.x0 - 7 && P.x < z.x1 + 7 && P.z > z.z0 - 7 && P.z < z.z1 + 7) { const s = Math.sin(P.h), c = Math.cos(P.h), rx = P.x - c * 5, rz = P.z + s * 5; if (rx > z.x0 - 7 && rx < z.x1 + 7 && rz > z.z0 - 7 && rz < z.z1 + 7) { u = z.use; break; } u = u || z.use; } if (P.x > 424) u = P.town && P.town.use ? P.town.use(P.z) : 'open'; if (P.x < -440) u = 'tour'; if (!u && P.z < -318) u = 'open'; /* the fields between the city and the suburb */ if (u && u !== zc) { zc = u; const [n, c] = TEXT.uses[u]; const e = $('#use'); e.textContent = n; e.style.setProperty('--u', c); } }
+let zc = null, zAt = null; /* zAt = the land use beside the car right now */ function zone() { let u = null; for (const z of W.city.zones) if (P.x > z.x0 - 7 && P.x < z.x1 + 7 && P.z > z.z0 - 7 && P.z < z.z1 + 7) { const s = Math.sin(P.h), c = Math.cos(P.h), rx = P.x - c * 5, rz = P.z + s * 5; if (rx > z.x0 - 7 && rx < z.x1 + 7 && rz > z.z0 - 7 && rz < z.z1 + 7) { u = z.use; break; } u = u || z.use; } if (P.x > 424) u = P.town && P.town.use ? P.town.use(P.z) : 'open'; if (P.x < -440) u = 'tour'; if (!u && P.z < -318) u = 'open'; /* the fields between the city and the suburb */ zAt = u; if (u && u !== zc) { zc = u; const [n, c] = TEXT.uses[u]; const e = $('#use'); e.textContent = n; e.style.setProperty('--u', c); } }
 function loop(t) { if (!running) return; requestAnimationFrame(loop); const raw = Math.max(0, t - last) / 1000 || .016; /* time never runs backwards after a pause */ last = t; update(Math.min(.05, raw) * (W.crash.slow || 1)); W.render();
   if (raw < .5) { frames++; ft += raw; if (ft > 2.5) { const f = frames / ft; frames = ft = 0; low = f < 27 ? low + 1 : 0; if (fps) fps.textContent = `${Math.round(f)} fps, רמה ${W.tier}`; if (low >= 2) { low = 0; degrade(); } } } }
 let fps = null;
@@ -81,11 +85,11 @@ function degrade() { if (W.setTier) { if (W.tier < 5) W.setTier(W.tier + 1); ret
 
 // ---- mission: surveying the plots ----
 const hud = v => show($('#hud'), v), sfx = ok => (ok ? sound.good() : sound.bad());
-function drive() { cam.chase(); show($('#drone'), false); hud(true); $('#hud').classList.remove('calm'); release(); input.freeze = false; }
+function drive() { voice.hush(); cam.chase(); show($('#drone'), false); hud(true); $('#hud').classList.remove('calm'); release(); input.freeze = false; }
 function stop() { input.freeze = true; release(); }
 function nextTarget() { const l = M.keys.filter(k => G.pts[k] === null).map(k => [k, M.order ? 0 : Math.hypot(M.stop(k)[0] - P.x, M.stop(k)[1] - P.z)]).sort((a, b) => a[1] - b[1]); setTarget(l.length ? (l.length === 4 ? 'A' : l[0][0]) : null); }
 function setTarget(k) { G.target = k; beam.visible = !!k && !(M.quiet && M.quiet(k)); if (k) beam.position.set(M.stop(k)[0], 0, M.stop(k)[1]); }
-const ask = t => { $('#ask p').textContent = t; }, askBtn = (t, c = 'go') => { const b = el('button', { className: c, textContent: t }); $('#ask .bt').replaceChildren(b); b.focus({ preventScroll: true }); return b; }, noBtn = () => $('#ask .bt').replaceChildren();
+const ask = t => { $('#ask p').textContent = t; voice.say('', t); }, askBtn = (t, c = 'go') => { const b = el('button', { className: c, textContent: t }); $('#ask .bt').replaceChildren(b); b.focus({ preventScroll: true }); return b; }, noBtn = () => $('#ask .bt').replaceChildren();
 const v1 = new T.Vector3(), v2 = new T.Vector3();
 
 // in the drone view the picture moves away from the card, so the plot stays in the clear part of the screen
@@ -124,6 +128,7 @@ async function build(k, quick) { // the site rises, smoke follows the wind, the 
   sound.rumble(3.6); const t0 = time; while (time - t0 < 3.4) { f.position.y = -44 * (1 - ease(Math.min(1, (time - t0) / 3.4))); if (Math.random() < .8) W.dust.emit(p.x + (Math.random() - .5) * 46, 1, p.z + (Math.random() - .5) * 66, 0, 2.5, 0, 5, 18, 3.2, .5); await wait(40); } f.position.y = 0; factoryOn = true; await wait(1300);
   const n = $('#news'), good = k === TEXT.best; n.querySelector('strong').textContent = TEXT.news[k][0]; n.children[2].textContent = TEXT.news[k][1]; n.querySelector('em span').textContent = TEXT.newsTrust; n.querySelectorAll('em i').forEach((e, i) => e.classList.toggle('f', i < (good ? 4 : 2))); show(n); sfx(good); cam.flyTo([p.x - 46 * F, 66, p.z + 118 * F], [p.x + (tall() ? 26 : 50), 18, p.z - 6], 5600, tall() ? 66 : 48); await Promise.race([wait(6500), wait(900).then(() => press(n))]); show(n, false);
 }
+const open_ = () => openQuestion(G.mission, G, save, sound);
 const factory = {
   stages: ['site', 'why', 'follow'], risk: p => (p === 'site' ? (G.second ? (G.second === TEXT.best ? 15 : 30) : G.first && G.first !== TEXT.best ? 15 : 0) : p === 'why' ? (G.miss.why ? (2 - G.miss.why.got / MAX.reason[0]) * (MAX.reason[0] - MAX.reason[1]) : 0) : G.miss.follow === undefined ? 0 : MAX.follow[0] - MAX.follow[1]),
   keys: KS, stop: k => W.PLOTS[k].stop, short: k => TEXT.short[k], name: k => TEXT.plots[k].name, goal: k => TEXT.plots[k].goal, here: k => Math.hypot(P.x - W.PLOTS[k].stop[0], P.z - W.PLOTS[k].stop[1]) < 8.5, path: k => route(P.x, P.z, ...W.PLOTS[k].stop), run: mission,
@@ -141,18 +146,19 @@ async function mission() {
     await build(TEXT.best); G.pts.site = MAX.site[G.outcome]; G.stage = 'why'; save(); }
   else await build(TEXT.best, true);
   if (G.stage === 'why') { const r = await pickReasons(MAX.reason, sfx, G.miss, save); G.pts.why = r.pts; if (r.pts === MAX.reason[0] * 2) concept('גורמי מיקום'); G.stage = 'follow'; save(); }
-  if (G.stage === 'follow') { sound.ring(); await call('mayor', TEXT.mayor, TEXT.followCall); P.place(W.PLOTS.D.stop[0] + 4.85, W.PLOTS.D.stop[1] + 34, Math.PI); /* our car waits at the plot, across the road: the traffic lives around it, and the bus lane is free */ const r = await pickFollow(sfx, G.miss, save); G.pts.follow = MAX.follow[r]; if (!r) concept('נגישות'); bus(); const p = W.PLOTS.D, f = tall() ? 1.25 : 1; await cam.flyTo([p.x + 74 * f, 13, p.z + 66 * f], [p.x + 24, 9, p.z - 2], 2400, tall() ? 64 : 46); await wait(2400); await call('mayor', TEXT.mayor, [fill(TEXT.outro[0])]); G.care = await pickCare(() => sound.tap()); await call('mayor', TEXT.mayor, [fill(TEXT.outro[1])]); G.stage = 'done'; save(); }
+  if (G.stage === 'follow') { sound.ring(); await call('mayor', TEXT.mayor, TEXT.followCall); P.place(W.PLOTS.D.stop[0] + 4.85, W.PLOTS.D.stop[1] + 34, Math.PI); /* our car waits at the plot, across the road: the traffic lives around it, and the bus lane is free */ const r = await pickFollow(sfx, G.miss, save); G.pts.follow = MAX.follow[r]; if (!r) concept('נגישות'); bus(); const p = W.PLOTS.D, f = tall() ? 1.25 : 1; await cam.flyTo([p.x + 74 * f, 13, p.z + 66 * f], [p.x + 24, 9, p.z - 2], 2400, tall() ? 64 : 46); await wait(2400); await call('mayor', TEXT.mayor, [fill(TEXT.outro[0])]); G.care = await pickCare(() => sound.tap()); G.stage = 'open'; save(); }
+  if (G.stage === 'open') { await open_(); await call('mayor', TEXT.mayor, [fill(TEXT.outro[1])]); G.stage = 'done'; save(); }
   await finish();
 }
 // the new line: a bus comes down the intercity road past the factory, towards the camera
 function bus() { const T = W.traffic; T.eastBus = true; const b = T.cars.find(c => c.bus && !c.body); if (!b) return; for (const c of T.cars) if (c !== b && c.on && !c.body && c.x < 410 && c.x > 396 && c.z > 62 && c.z < 185) c.on = false; b.line = 1; b.on = T.start(b, 7, 3, 1, 4); b.v = 9; }
 export function result() { // geography 85 + driving 15; a total never ends in 9, and the lines still add up
-  const p = G.pts, survey = KS.reduce((a, k) => a + (p[k] || 0), 0); let geo = survey + p.site + p.why + p.follow, drv = laws.pts; if ((geo + drv) % 10 === 9) geo < MAX.geo ? geo++ : drv++; const d = new Date();
-  return { mission: G.mission, name: G.name, score: geo + drv, geo, drive: drv, log: { ...laws.log }, concepts: [...G.concepts], outcome: G.outcome, first: G.first, care: G.care, weak: weakest({ survey, site: p.site, why: p.why, follow: p.follow, drive: laws.pts }), date: `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}` };
+  const p = G.pts, own = M.sum?.(), survey = KS.reduce((a, k) => a + (p[k] || 0), 0); let geo = own ? own.geo : survey + p.site + p.why + p.follow, drv = laws.pts; if ((geo + drv) % 10 === 9) geo < MAX.geo ? geo++ : drv++; const d = new Date();
+  return { mission: G.mission, name: G.name, score: geo + drv, geo, drive: drv, log: { ...laws.log }, concepts: [...G.concepts], outcome: G.outcome, first: G.first, care: G.care, all: own?.all, right: own?.right, weak: own ? own.weak : weakest({ survey, site: p.site, why: p.why, follow: p.follow, drive: laws.pts }), date: `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}` };
 }
 async function finish() { // photo of the city as the player left it
   hud(false); const [at, look, fov, foc] = M.photo(), ph = document.createElement('canvas'); ph.width = 1080; ph.height = 760; const r = W.r, c = W.cam; cam.mode = 'still'; const was = running; running = false; r.setPixelRatio(1); r.setSize(1620, 1140, false); c.aspect = 1620 / 1140; c.fov = fov; c.updateProjectionMatrix(); c.position.set(...at); c.lookAt(...look); W.focus(...foc); const far = W.far; W.far = 420; W.render(); ph.getContext('2d').drawImage(r.domElement, 0, 0, 1080, 760); W.far = far; cam.fov = 0; W.resize(); last = performance.now(); if (was) running = true; else { running = true; requestAnimationFrame(loop); } // the old loop is still queued: never start a second one
-  const d = result(); store.set(KEY, null); sound.win(); await openCert(d, ph);
+  const d = result(); kept.drop(G.mission); kept.win(G.mission, d.score); sound.win(); await openCert(d, ph);
 }
 // the certificate takes the height that the buttons leave; on a very small screen the page scrolls
 function fitCert() { const c = $('#cert'); if (c.hidden) return; const side = innerWidth > innerHeight; $('#certC').style.maxHeight = side ? '' : `${Math.max(300, c.clientHeight - $('#cert .act').offsetHeight - 34)}px`; }
@@ -170,24 +176,34 @@ function freeDrive() { M.free && M.free(); laws.on = false; W.resize(); setTarge
 
 // ---- start screen ----
 let chosen = 'factory', ready = () => {};
-const AT = { factory: '44% 70%', rush: '46% 78%', wave: '72% 70%', chase: '52% 80%' }, WIDE = { factory: 1440, rush: 1360, wave: 1440, chase: 1098 }, pic = (e, k, sizes) => { e.style.setProperty('--at', AT[k]); return Object.assign(e, { sizes, srcset: `assets/g-${k}-s.webp 720w, assets/g-${k}.webp ${WIDE[k]}w`, src: `assets/g-${k}-s.webp` }); };
+const AT = { factory: '44% 70%', rush: '42% 80%', wave: '72% 70%', chase: '70% 80%', final: '62% 82%' }, WIDE = { factory: 1440, rush: 1440, wave: 1440, chase: 1440, final: 1440 }, pic = (e, k, sizes) => { e.style.setProperty('--at', AT[k]); return Object.assign(e, { sizes, srcset: `assets/g-${k}-s.webp 720w, assets/g-${k}.webp ${WIDE[k]}w`, src: `assets/g-${k}-s.webp` }); };
 const named = (e, m) => { e.replaceChildren(el('i', { textContent: m.n }), m.name); return e; }, oops = t => { for (const e of document.querySelectorAll('.oops')) show(e, !!t).textContent = t; };
 // the opening screen has two parts: all the games, and one game with its details, the name and the start
-function lobby(back) { show($('#brief'), false); show($('#lobby')); $('#title').scrollTop = 0; if (back) $(`#miss [data-g=${chosen}]`).focus({ preventScroll: true }); }
+function lobby(back) { show($('#brief'), false); show($('#lobby')); $('#title').scrollTop = 0; if (back) $(`[data-g=${chosen}]`).focus({ preventScroll: true }); }
 function brief(k, tile) {
-  const m = TEXT.missions[k], a = tile && tile.querySelector('img').getBoundingClientRect(), p = $('#pic'), [h, l, n] = $('#info').children; chosen = k; pic(p, k, '(orientation:landscape) 56vw, 100vw'); named(h, m); l.textContent = m.line; n.textContent = m.learn;
+  const m = TEXT.missions[k], a = tile && tile.querySelector('img').getBoundingClientRect(), p = $('#pic'), [h, l, n] = $('#info').children; chosen = k; pic(p, k, '(orientation:landscape) 56vw, 100vw'); named(h, m); l.textContent = m.line; n.textContent = m.learn; saved();
   show($('#lobby'), false); show($('#brief')); $('#title').scrollTop = 0; ready(); h.focus({ preventScroll: true }); if (history.state?.game !== k) history.pushState({ game: k }, ''); // the phone's back button returns to all the games
   if (a && !matchMedia('(prefers-reduced-motion:reduce)').matches) { const b = p.getBoundingClientRect(), x = a.left + a.width / 2 - b.left - b.width / 2, y = a.top + a.height / 2 - b.top - b.height / 2; p.animate([{ transform: `translate(${x}px,${y}px) scale(${a.width / b.width})` }, { transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.7,.2,1)' }); }
 }
 function home(first) {
-  $('#miss').replaceChildren(...Object.entries(TEXT.missions).map(([k, m]) => { const b = el('button', { type: 'button' }, el('span', {}, named(el('b'), m), m.hook), pic(el('img', { alt: '' }), k, '(orientation:landscape) 35vw, 50vw')); b.dataset.g = k; b.onclick = () => brief(k, b); return el('li', {}, b); }));
+  $('#four').onclick = () => brief('final'); $('#miss').replaceChildren(...Object.entries(TEXT.missions).filter(([k]) => k !== 'final').map(([k, m]) => { const b = el('button', { type: 'button' }, el('span', {}, named(el('b'), m), m.hook), pic(el('img', { alt: '' }), k, '(orientation:landscape) 35vw, 50vw')); b.dataset.g = k; b.onclick = () => brief(k, b); return el('li', {}, b); }));
   const up = () => { if (history.state?.game) history.back(); else lobby(true); }; $('#back').onclick = up; addEventListener('keydown', e => { if (e.code === 'Escape' && !$('#title').hidden && !$('#brief').hidden) up(); });
   addEventListener('popstate', e => { if ($('#title').hidden) return; const k = e.state?.game; if (TEXT.missions[k]) brief(k); else lobby(true); }); if (first) brief(first); else if (history.state?.game) history.replaceState(null, '');
   { const a = $('#mail'), to = ['1002376832', 'educ.org.il'].join('@'); a.textContent = to; a.href = `mailto:${to}?subject=${encodeURIComponent('עיר על הקצה: עדכון על המשחק')}`; } // put together here, so that address collectors do not find it in the page
   $('#prize span').textContent = TEXT.cert.prize; try { localStorage.removeItem('city-edge-certs'); } catch (e) { /* the game used to keep certificates here */ }
 }
+// a game that was stopped in the middle goes on from the last thing that was kept
+function goOn(id) { const o = kept.game(id); if (!o || !W) return; Object.assign(G, { mission: id, care: o.care, name: o.name, pts: o.pts, first: o.first, outcome: o.outcome, second: o.second || null, miss: o.miss || {}, stage: o.stage, concepts: o.concepts, open: o.open, more: o.more }); [laws.pts, laws.log, laws.warned] = o.drive; fileBoxes(done()); begin(); }
+// the home screen shows the latest of these games, a delete button, and the results on the pictures
+function saved() {
+  const T = TEXT.keep, [first] = kept.games(), g = first?.[1]; show($('#saved'), !!first && !!W); if (first) { $('#resume').replaceChildren(el('b', { textContent: T.resume.replace('{m}', TEXT.missions[first[0]].name).replace('{name}', g.name) }), el('small', { textContent: g.where || '' })); $('#resume').onclick = () => goOn(first[0]); }
+  { const w = $('#wipe'); w.textContent = T.wipe; w.dataset.sure = ''; w.onclick = () => { if (!w.dataset.sure) { w.dataset.sure = 1; w.textContent = T.sure; return; } kept.drop(first[0]); saved(); }; }
+  for (const [k, m] of Object.entries(TEXT.missions)) { const b = $(`[data-g=${k}]`), s = kept.best(k); b?.querySelector('.done')?.remove(); if (b && s !== null) b.append(el('em', { className: 'done', textContent: T.best.replace('{n}', s) })); void m; }
+  { const o = kept.game(chosen), b = $('#goon'); show(b, !!o && !!W); if (o) { b.replaceChildren(el('b', { textContent: T.goon.replace('{name}', o.name) }), el('small', { textContent: o.where || '' })); b.onclick = () => goOn(chosen); } }
+  { const b = $('#forget'); b.textContent = kept.any() ? T.all : T.none; b.disabled = !kept.any(); b.onclick = () => { kept.clear(); $('#name').value = ''; saved(); b.textContent = T.gone; }; }
+}
 async function boot() {
-  { const m = store.get(KEY + '-mission'), o = store.get(KEY), u = o && o.name && o.stage !== 'done' ? null : history.state?.game; store.set(KEY + '-mission', null); home([m, u].find(k => TEXT.missions[k])); } const bar = $('#bar i'), nm = $('#name'), st = $('#start'); const ok = ready = () => { st.disabled = !W; if (W) { st.textContent = 'יוצאים לדרך'; oops(''); } }; nm.oninput = ok; const again = store.get(KEY + '-name'); if (again) { nm.value = again; store.set(KEY + '-name', null); }
+  { const m = store.get(KEY + '-mission'), u = history.state?.game; store.set(KEY + '-mission', null); home([m, u].find(k => TEXT.missions[k])); } const bar = $('#bar i'), nm = $('#name'), st = $('#start'); const ok = ready = () => { st.disabled = !W; if (W) { st.textContent = 'יוצאים לדרך'; oops(''); } }; nm.oninput = ok; const again = store.get(KEY + '-name'); if (again) { nm.value = again; store.set(KEY + '-name', null); }
   try { W = await createWorld($('#view'), p => { bar.style.width = p * 100 + '%'; }); } catch (e) { console.error(e); st.textContent = 'לא נטען'; oops('המכשיר הזה לא הצליח לטעון את העיר בתלת־ממד. נסו לרענן, או לפתוח בכרום מעודכן.'); return; }
   P = W.player; cam = new Rig(W); laws = new Laws(W); guides(); drawBase(W.city.zones, W.city.suburb ? W.city.suburb.roads : []); if (W.city.limits) P.limits = W.city.limits; if (W.city.suburb) P.town = W.city.suburb; $('#file span').textContent = U.file; fileBoxes(0);
   { ghost = buildFactory(W.mat); mats.ghost(ghost); ghost.castShadow = false; ghost.visible = false; ghost.renderOrder = 4; W.scene.add(ghost); }
@@ -200,24 +216,25 @@ async function boot() {
   W.crash.onImpact = e => { if (cam.mode === 'title') return; const c = Math.cos(cam.ch), s = Math.sin(cam.ch), pan = Math.max(-1, Math.min(1, -((e.x - P.x) * c - (e.z - P.z) * s) / 3)); sound.crash(e.v, e.kind, pan * .5); if (e.v > 4 && navigator.vibrate) { try { navigator.vibrate(Math.min(140, e.v * 9)); } catch (x) { /* not allowed here */ } } laws.impact(e); };
   W.traffic.honk = d => { if (d < 40) sound.horn(.05); };
   for (const c of W.traffic.cars) c.on = false; P.step(.016, input, []); addEventListener('resize', () => { W.resize(); frameLean(); if (relabel && !$('#drone').hidden) relabel(); fitCert(); }); document.body.classList.remove('loading'); ok(); if (/fps/.test(location.hash)) { fps = el('div', { style: 'position:fixed;bottom:0;left:0;z-index:9;background:#000;padding:2px 8px;font-size:13px' }); document.body.append(fps); } last = performance.now(); requestAnimationFrame(loop); saver();
-  const old = store.get(KEY); if (old && old.name && old.stage !== 'done') { nm.value = old.name; ok(); const b = show($('#resume')); b.textContent = `להמשיך את "${TEXT.missions[old.mission || 'factory'].name}" של ${old.name}`; b.onclick = () => { Object.assign(G, { mission: old.mission || 'factory', care: old.care, name: old.name, pts: old.pts, first: old.first, outcome: old.outcome, second: old.second || null, miss: old.miss || {}, stage: old.stage, concepts: old.concepts }); [laws.pts, laws.log, laws.warned] = old.drive; fileBoxes(done()); begin(); }; }
+  saved(); $('#ask').append(speaker());
   $('#enter').onsubmit = e => { e.preventDefault(); if (st.disabled) return; if (!nm.value.trim()) { oops('כתבו שם פרטי או כינוי, ואז אפשר לצאת לדרך.'); nm.focus(); return; } G.mission = chosen; G.name = nm.value.trim(); nm.blur(); begin(); };
-  // sound on or off: a button on the start screen, while driving and in the drone view, and the M key; the choice is kept until the page closes
-  { const all = [...document.querySelectorAll('.snd')], draw = () => { for (const b of all) { b.classList.toggle('off', !sound.on); b.lastElementChild.textContent = U.sound[sound.on ? 0 : 1]; b.setAttribute('aria-pressed', !sound.on); } }, flip = () => { sound.mute(sound.on); store.set(KEY + '-mute', sound.on ? null : 1); draw(); }; for (const b of all) b.onclick = flip; if (store.get(KEY + '-mute')) sound.mute(true); draw(); addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat && !/^INPUT$/.test(e.target.tagName)) flip(); }); }
+  // sound on or off: a button on the start screen, while driving and in the drone view, and the M key; the choice is kept on this device
+  { const all = [...document.querySelectorAll('.snd')], draw = () => { for (const b of all) { b.classList.toggle('off', !sound.on); b.lastElementChild.textContent = U.sound[sound.on ? 0 : 1]; b.setAttribute('aria-pressed', !sound.on); } }, flip = () => { sound.mute(sound.on); kept.habit('mute', sound.on ? null : 1); draw(); }; for (const b of all) b.onclick = flip; if (kept.habit('mute')) sound.mute(true); draw(); addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) flip(); }); }
   $('#map').onclick = async () => { if (input.freeze || (M.noMap && M.noMap())) return; stop(); const free = G.stage === 'done'; const pick = !free && !M.order, t = await bigMap(P, free ? [] : marks(), pick, G.mission === 'rush'); if (t) setTarget(marks().find(m => m.t === t).k); input.freeze = false; };
   $('#file').onclick = async () => { if (M.notes) { if (input.freeze || !done()) return; stop(); await M.notes(); input.freeze = false; return; } const l = KS.filter(k => G.pts[k] !== null); if (input.freeze || !l.length) return; stop(); for (const k of l) await notebook(k, l.length, false); input.freeze = false; };
   $('#fresh').onclick = () => restart($('#fresh').dataset.name, $('#fresh').dataset.mission); $('#pts').onclick = scoreBoard;
   $('#home').onclick = () => restart();
 }
 // what a mission in another file may use
-const kit = { zone: z => { W.city.zones.push(z); drawBase(W.city.zones, W.city.suburb.roads); }, G, sound, input, done, concept, save, fill, sfx, hud, drive, stop, leg, setTarget, ask, askBtn, noBtn, labels, relabel: () => relabel && relabel(), question, holdBtn, shift, finish, get W() { return W; }, get P() { return P; }, get cam() { return cam; }, get laws() { return laws; } };
+const kit = { zone: z => { W.city.zones.push(z); drawBase(W.city.zones, W.city.suburb.roads); }, G, sound, input, done, concept, save, fill, sfx, hud, drive, stop, leg, setTarget, ask, askBtn, noBtn, labels, relabel: () => relabel && relabel(), question, holdBtn, shift, finish, open: open_, use: () => { zone(); return zAt; }, get W() { return W; }, get P() { return P; }, get cam() { return cam; }, get laws() { return laws; } };
 // mission 3 brings its own places: they are fetched only when it is chosen
 // the red sports car belongs to mission 1; the others are fetched with their mission, together with a car that fits the story
+const CAST = { factory: ['mayor', 'ruti', 'sami', 'noa', 'ibrahim', 'victor'], rush: ['mayor', 'maya', 'avi', 'suha', 'tamar'], wave: ['chief', 'nila', 'rosa', 'kaio', 'amara'], chase: ['yael', 'noam', 'amit', 'rami', 'orit'], final: ['dana'] }; // their pictures are fetched before the first phone call
 async function begin() {
-  sound.start(); oops(''); show($('#title'), false);
+  sound.start(); voice.wake(); oops(''); show($('#title'), false); meet(CAST[G.mission] || []);
   if (G.mission !== 'factory') {
     const f = show($('#fade')); f.classList.add('on');
-    try { const id = G.mission, [own, late] = await Promise.all([import('./veh-own.js?v=cad5f17'), id === 'wave' ? import('./mission-wave.js?v=cad5f17') : id === 'chase' ? import('./mission-chase.js?v=cad5f17') : null]); own.swap(W, id === 'wave' ? own.pickup() : own.family(id === 'chase')); sound.motor = W.car.motor; if (id !== 'wave') W.car.passenger.visible = true; M = late ? late[id](kit) : rush(kit); }
+    try { const id = G.mission, [own, late] = await Promise.all([import('./veh-own.js?v=c5e1228'), id === 'final' ? import('./mission-final.js?v=c5e1228') : id === 'wave' ? import('./mission-wave.js?v=c5e1228') : id === 'chase' ? import('./mission-chase.js?v=c5e1228') : null]); if (id !== 'final') { own.swap(W, id === 'wave' ? own.pickup() : await own.family(id === 'chase')); sound.motor = W.car.motor; if (id !== 'wave') W.car.passenger.visible = true; } M = late ? late[id](kit) : rush(kit); }
     catch (e) { console.error(e); f.classList.remove('on'); show(f, false); show($('#title')); oops(U.noNet); return; }
   } else M = factory;
   save(); M.run();

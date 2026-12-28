@@ -1,9 +1,9 @@
 // Mission 2, "שעת שיא": drive Maya from the suburb to work, see how the morning jam is made, choose two remedies.
 // All words are in content-rush.js. main.js hands over what it owns as K (see `kit` there).
-import { RUSH as R, RUSH_MAX as X } from './content-rush.js?v=cad5f17';
-import { wait, el, call, press, tip, route } from './ui.js?v=cad5f17';
-import { KS, hm, fly, V, tools } from './mission-kit.js?v=cad5f17';
-import { ease, tall } from './camera.js?v=cad5f17';
+import { RUSH as R, RUSH_MAX as X } from './content-rush.js?v=c5e1228';
+import { wait, el, call, press, tip, route } from './ui.js?v=c5e1228';
+import { KS, hm, fly, V, tools } from './mission-kit.js?v=c5e1228';
+import { ease, tall } from './camera.js?v=c5e1228';
 
 const EX = 410, CITY = [-73.2, -110, 0], HUB = [-70, 0];
 
@@ -88,7 +88,7 @@ export function rush(K) {
         else { if (k === 'D' && n < 3) await fade('07:52', '08:41', R.jump, async () => { go('am', 1, false); W.smog = .5; downtown(); await cam.behind(10); }); else if (k === 'B' && n < 1) await cam.behind(1500); K.setTarget(k); await K.leg(!i); await arrive(k, above); }
         await look(k, { view, act, spots: q => spots[q], open: q => q === 'D' && smog(.85, 2200) }); }
       G.stage = 'follow'; K.save();
-    } else await fade('08:41', null, R.stops.D.name, async () => { await morning(); W.smog = .85; downtown(); if (G.stage === 'end') await build(R.best, true); else await cam.flyTo(...fly(view.D(), 10)); });
+    } else await fade('08:41', null, R.stops.D.name, async () => { await morning(); W.smog = .85; downtown(); if (/end|open/.test(G.stage)) await build(R.best, true); else await cam.flyTo(...fly(view.D(), 10)); });
     await ending('mayor', { graph, build, built: () => K.zone({ x0: 331, z0: -441, x1: 398, z1: -344, use: 'cbd' }), /* the second business district is on the map from now on */ last: () => { cam.flyTo(...fly(view.D(), 4200)); }, leave: downtown });
   }
   return { stages: ['follow', 'why', 'site'], risk,

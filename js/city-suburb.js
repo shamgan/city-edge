@@ -1,14 +1,15 @@
 // Mission 2: the suburb "גבעת התות" north of the city, the open land in between, the road up there,
 // and the four things the player may build (hidden until chosen). Everything here is added after the city,
 // with its own random numbers, so that the city of mission 1 does not change.
-import * as T from '../vendor/three.module.min.js?v=cad5f17';
-import { L, rnd, pick, setSeed } from './materials.js?v=cad5f17';
-import { Geo } from './city-geo.js?v=cad5f17';
-import { XS, ZS, HALF, PLOTS } from './city.js?v=cad5f17';
-import { makeKit, W, DK, STEEL, CREAM, CONC } from './city-kit.js?v=cad5f17';
-import { SignGeo } from './city-signs.js?v=cad5f17';
-import { panel, shelter } from './city-street.js?v=cad5f17';
-import { speed30 } from './propgeo.js?v=cad5f17';
+import { shrubs } from './light-trees.js?v=c5e1228';
+import * as T from '../vendor/three.module.min.js?v=c5e1228';
+import { L, rnd, pick, setSeed } from './materials.js?v=c5e1228';
+import { Geo } from './city-geo.js?v=c5e1228';
+import { XS, ZS, HALF, PLOTS } from './city.js?v=c5e1228';
+import { makeKit, W, DK, STEEL, CREAM, CONC } from './city-kit.js?v=c5e1228';
+import { SignGeo } from './city-signs.js?v=c5e1228';
+import { panel, shelter } from './city-street.js?v=c5e1228';
+import { speed30 } from './propgeo.js?v=c5e1228';
 const P = L.plain, PI = Math.PI, EX = 410, KERB = 403.5;
 // centre lines of the streets: a ring with round corners, one street through the middle, one way out to the main road
 export const SUB = { x0: 222, z0: -598, x1: 402, z1: -452, w: 254, m: 310, e: 366, s: -486, n: -566, r: 3.4, p: 1.8 };
@@ -26,9 +27,9 @@ const area = (g, l, y, la, t) => { const k = g.p.length / 3; let s = 0; for (let
 // inside a rectangle with round corners [x0, z0, x1, z1, radius west, radius east]
 const inRR = (x, z, [x0, z0, x1, z1, rw, re]) => { if (x <= x0 || x >= x1 || z <= z0 || z >= z1) return false; const r = x < (x0 + x1) / 2 ? rw : re, dx = Math.max(x0 + r - x, x - x1 + r, 0), dz = Math.max(z0 + r - z, z - z1 + r, 0); return dx * dx + dz * dz < r * r; };
 
-const TILE = [[1, .97, .95], [1.04, .92, .86], [.88, .82, .80]], WHITE = [[.98, .97, .94], [.97, .93, .86], [.95, .90, .80], [.92, .92, .90]], FLOWER = [[2.6, .22, 3.4], [3.2, 1.1, 5.2], [3.6, 1.15, .5], [1.5, .6, 4.2], [3.2, 2.8, 8]];
-// a shrub in bloom: green below, blossom above (strong tints, because they multiply the dark leaf picture)
-const bloom = (q, x, y, z, r, h, t, e = .3) => { q.cyl(x, z, y, y + h * e, r * .8, r, 7, L.grass, [.50, .72, .42], { cap: false, k: 3 }); q.cyl(x, z, y + h * e, y + h * .78, r, r * .82, 7, L.grass, t, { cap: false, k: 3 }); q.cyl(x, z, y + h * .78, y + h, r * .82, r * .42, 7, L.grass, t.map(v => v * 1.15), { k: 3, dome: h * .08 }); };
+const TILE = [[1, .97, .95], [1.04, .92, .86], [.88, .82, .80]], WHITE = [[.98, .97, .94], [.97, .93, .86], [.95, .90, .80], [.92, .92, .90]], FLOWER = [[4.6, .30, 3.6], [3.4, 1.1, 8], [5.4, 1.7, .6], [2.2, .9, 9], [4.4, 3.2, 9]];
+// a shrub in bloom: drawn together with the leaves of the trees (strong tints, because they multiply the green leaf picture)
+const bloom = (x, y, z, r, h, t, e) => shrubs.push([x, y, z, r * 1.15, h * 1.1, t, e]);
 // one house with its garden. The front looks to side f (0 south, 1 north, 2 east, 3 west); lot = [x0, z0, x1, z1]
 function home({ K, tree, parked, col }, lot, f, o = {}) {
   const { g, n } = K, [x0, z0, x1, z1] = lot, ax = f < 2, w = ax ? x1 - x0 : z1 - z0, d = ax ? z1 - z0 : x1 - x0, chance = q => rnd() < q, wall = pick(WHITE), tile = pick(TILE), y = .15;
@@ -48,8 +49,8 @@ function home({ K, tree, parked, col }, lot, f, o = {}) {
   const h = [0, PI, PI / 2, -PI / 2][f]; if (!o.nocar && chance(.62)) { const [a, b] = at((drive[0] + drive[1]) / 2, v0 + 2.4); parked(a, b, h + (chance(.4) ? PI : 0)); }
   const wk = pick(['wall', 'wall', 'hedge']), wh = wk === 'hedge' ? 1.05 : .95, t0 = o.t0 || .3, t1 = w - (o.t1 || .3), seg = (u, v) => { u = Math.max(u, t0); v = Math.min(v, t1); if (v - u > .8) K.fence(...B(u, v, .25, .25), wk, wh); }, cuts = [[gate - .1, gate + 1.9], [drive[0] - .1, drive[1] + .1]].sort((a, b) => a[0] - b[0]); seg(0, cuts[0][0]); seg(cuts[0][1], cuts[1][0]); seg(cuts[1][1], w); // t0, t1: the street corner is round there
   for (const q of [gate - .15, gate + 1.8]) box(g, B(q, q + .35, .05, .4), .14, 1.5, { t: STONE }); { const [a, b] = at(gate - .75, .1), e = ax ? [.22, .06] : [.06, .22]; n.box(a - e[0], 1.02, b - e[1], a + e[0], 1.34, b + e[1], { t: [.20, .34, .42] }); }
-  for (let i = 0; i < 5; i++) { const u = t0 + .7 + rnd() * (t1 - t0 - 1.4), [a, b] = at(u, 1 + (i < 3 ? rnd() * .8 : v0 - 2.2)); if (u > drive[0] - .7 && u < drive[1] + .7 || u > gate - .6 && u < gate + 2.4) continue; const r = .4 + rnd() * .35, h = .6 + rnd() * .6; i % 2 ? bloom(n, a, .15, b, r, h, pick(FLOWER)) : n.bush(a, .15, b, r, h, [.55, .78, .45], 7); }
-  if (chance(.4)) { const [a, b] = at(side ? hu[0] - .2 : hu[1] + .2, v0 - .5); bloom(n, a, .15, b, .95, 2.2, [2.1, .2, 2.3], .12); } // bougainvillea on the corner
+  for (let i = 0; i < 5; i++) { const u = t0 + .7 + rnd() * (t1 - t0 - 1.4), [a, b] = at(u, 1 + (i < 3 ? rnd() * .8 : v0 - 2.2)); if (u > drive[0] - .7 && u < drive[1] + .7 || u > gate - .6 && u < gate + 2.4) continue; const r = .4 + rnd() * .35, h = .6 + rnd() * .6; i % 2 ? bloom(a, .15, b, r, h, pick(FLOWER), .3) : n.bush(a, .15, b, r, h, [.55, .78, .45], 7); }
+  if (chance(.4)) { const [a, b] = at(side ? hu[0] - .2 : hu[1] + .2, v0 - .5); bloom(a, .15, b, .95, 2.2, [4.4, .20, 4.6], .12); } // bougainvillea on the corner
   // back garden: pool or pergola, fruit trees
   const back = v1 + 1; if (!o.nopool && chance(.34) && d - back > 5.4) { const r = B(hu[0] + 1.5, hu[0] + 8.5, back + .7, back + 4.1); flat([r[0] - .7, r[1] - .7, r[2] + .7, r[3] + .7], .17, L.stone, W); flat(r, .185, L.water, [.10, .55, .62]); } else if (d - back > 3) { const r = B(hu[0] + 1, hu[0] + 5, v1, v1 + 3); box(g, r, 2.5, 2.6, { t: [.62, .47, .33], bot: 1 }); posts(n, r, 2.5, [.5, .36, .24]); }
   for (let i = 0; i < 2; i++) if (chance(.72)) { const [a, b] = at(w * (.62 + rnd() * .3) * (i ? .35 : 1), d - 1.6 - rnd()); tree(a, b, 0, .55 + rnd() * .3); } if (chance(.6)) { const [a, b] = at(side ? 1.6 : w - 1.6, 2.4); tree(a, b, chance(.2) ? 1 : 0, .6); }
@@ -91,7 +92,7 @@ export function buildSuburb(C, group, mat) {
   for (let x = s.x0 + 6; x < 380; x += 8.6) if (rnd() > .25) tree(x, s.z1 - 2, 0, .62 + rnd() * .2);
 
   // ---- open land between the suburb and the city, and round the suburb ----
-  const land = new Geo(); K.use(land, land); const crown = (x, z, r, h, t = [.40, .52, .30]) => { land.cyl(x, z, 0, h * .4, .16, .12, 3, P, [.32, .25, .18], { cap: false }); land.bush(x, h * .28, z, r, h * .72, t, 5); }, field = (x0, z0, x1, z1, l, t) => land.flat(x0, z0, x1, z1, .05, l, t);
+  const land = new Geo(); K.use(land, land); const crown = (x, z, r, h) => C.trees.push([x, z, 0, h / 7.2, (x * 1.7 + z) % 6.28]), field = (x0, z0, x1, z1, l, t) => land.flat(x0, z0, x1, z1, .05, l, t);
   field(126, -450, 219, -391, L.crops, [1.1, 1.05, .7]); field(126, -387, 219, -332, L.dirt, [.98, .86, .68]); field(224, -450, 325, -332, L.dirt, [.86, .76, .60]); field(330, -449, 398.6, -392, L.crops, [.95, 1.1, .8]); field(330, -388, 398.6, -332, L.crops, [1, 1, 1]); field(126, -598, 219, -455, L.crops, [.8, 1, .75]); field(126, -700, 398, -602, L.crops, [1.25, 1.1, .6]); field(219.6, -450, 223.4, -314, L.dirt, [1.1, 1, .86]); field(325.6, -449, 329.4, -314, L.dirt, [1.1, 1, .86]);
   for (let i = 0; i < 11; i++) for (let k = 0; k < 11; k++) if (rnd() > .05) land.bush(230 + i * 9, .05, -444 + k * 10.6, 2.2, 3.5, i % 2 ? [.34, .50, .28] : [.38, .54, .30], 5); // orchard
   for (let k = 0; k < 9; k++) crown(327.6, -445 + k * 13, 1.9, 6.4 + rnd() * 2); for (let k = 0; k < 6; k++) crown(130 + k * 16, -453, 2, 6 + rnd() * 2); for (let k = 0; k < 14; k++) crown(134 + k * 19, -604, 2.2, 7 + rnd() * 2);

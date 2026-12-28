@@ -1,13 +1,13 @@
 // Draws the pedestrians: 16 different people (Microsoft Rocketbox avatars, MIT) in two draw calls, whoever they are.
 // Triangles, weights and joint matrices sit in small textures and the vertex shader fetches them, so one instanced mesh can show
 // any person in any pose. Far people, and all shadows, use the cheap level. (owner: vehicles agent)
-import * as T from '../vendor/three.module.min.js?v=cad5f17';
-import { useBake } from './light-look.js?v=cad5f17';
+import * as T from '../vendor/three.module.min.js?v=c5e1228';
+import { useBake } from './light-look.js?v=c5e1228';
 
 let D = null; // { H, clips, tex... } once loaded
 const dt = (a, w, ch = 4) => { const h = Math.ceil(a.length / ch / w), f = new Float32Array(w * h * ch); f.set(a); const t = new T.DataTexture(f, w, h, T.RGBAFormat, T.FloatType); t.minFilter = t.magFilter = T.NearestFilter; t.needsUpdate = true; return t; };
 export async function loadCrowd() {
-  const [mod, map] = await Promise.all([import('../assets/veh-people.js?v=cad5f17'), new Promise((ok, no) => new T.TextureLoader().load('assets/veh-people.jpg', ok, undefined, no))]);
+  const [mod, map] = await Promise.all([import('../assets/veh-people.js?v=c5e1228'), new Promise((ok, no) => new T.TextureLoader().load('assets/veh-people.jpg', ok, undefined, no))]);
   map.flipY = false; map.colorSpace = T.SRGBColorSpace; map.anisotropy = 4;
   const raw = atob(mod.default), u8 = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) u8[i] = raw.charCodeAt(i);
   const b = u8.buffer, n = new DataView(b).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n, B = H.bones.length;
@@ -27,10 +27,10 @@ export async function loadCrowd() {
 }
 export const crowdData = () => D;
 
-// one person frozen in a pose, as an ordinary mesh (the player's own driver). keep(x, y, z) chooses the triangles to use
-export function posed(k, clip, sec, keep) { const a = D.av[k], c = D.clips[clip], V = D.tV.image.data, I = D.tI.image.data, J = D.tJ.image.data, f = Math.floor(sec / c.dur * c.n) % c.n, row = (k * D.fr + c.f + f) * D.B * 12, P = [], U = []; const at = v => { const o = v * 8, x = V[o], y = V[o + 1], z = V[o + 2], b1 = Math.floor(V[o + 6] / 32), b0 = V[o + 6] - b1 * 32, w = V[o + 7], r = [0, 0, 0]; for (const [b, q] of [[b0, w], [b1, 1 - w]]) if (q > 0) for (let e = 0; e < 3; e++) { const m = row + b * 12 + e * 4; r[e] += q * (J[m] * x + J[m + 1] * y + J[m + 2] * z + J[m + 3]); } return [r, V[o + 4], V[o + 5]]; };
-  for (let t = a.tn; t < a.tn + a.near; t++) { const q = [0, 1, 2].map(i => at(I[t * 4 + i])); if (!q.every(v => keep(...v[0]))) continue; for (const v of q) { P.push(...v[0]); U.push(v[1], v[2]); } }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); const map = new Map(), n = P.length / 3; g.computeVertexNormals(); const N = g.attributes.normal; for (let i = 0; i < n; i++) { const h = P.slice(i * 3, i * 3 + 3).map(v => v.toFixed(3)).join(); (map.get(h) || map.set(h, []).get(h)).push(i); } for (const l of map.values()) { const m = new T.Vector3(); for (const i of l) m.add(new T.Vector3().fromBufferAttribute(N, i)); m.normalize(); for (const i of l) N.setXYZ(i, m.x, m.y, m.z); } return g; }
+// one person frozen in a pose, as an ordinary mesh (the player's own driver). keep(x, y, z) chooses the triangles to use, skin = colour that darkens the skin
+export function posed(k, clip, sec, keep, skin) { const a = D.av[k], c = D.clips[clip], V = D.tV.image.data, I = D.tI.image.data, J = D.tJ.image.data, f = Math.floor(sec / c.dur * c.n) % c.n, row = (k * D.fr + c.f + f) * D.B * 12, P = [], U = [], C = []; const at = v => { const o = v * 8, x = V[o], y = V[o + 1], z = V[o + 2], b1 = Math.floor(V[o + 6] / 32), b0 = V[o + 6] - b1 * 32, w = V[o + 7], r = [0, 0, 0]; for (const [b, q] of [[b0, w], [b1, 1 - w]]) if (q > 0) for (let e = 0; e < 3; e++) { const m = row + b * 12 + e * 4; r[e] += q * (J[m] * x + J[m + 1] * y + J[m + 2] * z + J[m + 3]); } return [r, V[o + 4], V[o + 5]]; };
+  for (let t = a.tn; t < a.tn + a.near; t++) { const q = [0, 1, 2].map(i => at(I[t * 4 + i])); if (!q.every(v => keep(...v[0]))) continue; for (const v of q) { P.push(...v[0]); U.push(v[1], v[2]); if (skin) C.push(...(I[t * 4 + 3] ? [1, 1, 1] : skin)); } }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); if (skin) g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); const map = new Map(), n = P.length / 3; g.computeVertexNormals(); const N = g.attributes.normal; for (let i = 0; i < n; i++) { const h = P.slice(i * 3, i * 3 + 3).map(v => v.toFixed(3)).join(); (map.get(h) || map.set(h, []).get(h)).push(i); } for (const l of map.values()) { const m = new T.Vector3(); for (const i of l) m.add(new T.Vector3().fromBufferAttribute(N, i)); m.normalize(); for (const i of l) N.setXYZ(i, m.x, m.y, m.z); } return g; }
 
 const HEAD = `uniform highp sampler2D tV,tI,tJ; attribute vec4 iP,iV; // iP = joint row of pose A, of pose B, mix, unused; iV = first triangle, triangles, clothes tints
   vec4 fV(float i){return texelFetch(tV,ivec2(int(mod(i,1024.)),int(i/1024.)),0);} vec4 fJ(int i){return texelFetch(tJ,ivec2(i%1008,i/1008),0);}

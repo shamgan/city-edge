@@ -1,8 +1,8 @@
 // Street trees and palms: photographed leaves on cards, three levels of detail chosen per tree,
 // light shining through the leaves, a westerly breeze.
-import * as T from '../vendor/three.module.min.js?v=cad5f17';
-import { L, rnd, setSeed } from './materials.js?v=cad5f17';
-import { useBake } from './light-look.js?v=cad5f17';
+import * as T from '../vendor/three.module.min.js?v=c5e1228';
+import { L, rnd, setSeed } from './materials.js?v=c5e1228';
+import { useBake } from './light-look.js?v=c5e1228';
 
 export const wind = { value: 0 };
 // jpg with the colours on the left and the mask on the right -> RGBA with own mip levels that keep the crown as full far away as near
@@ -33,10 +33,8 @@ function fronds(n, seg, fold, seed) { setSeed(seed); const Q = [], o = [.37, 8.7
 function tubes(list, sides) { const p = [], n = [], u = [], l = [], c = [], ix = []; for (const pts of list) { const b0 = p.length / 3; pts.forEach(([x, y, z, r, k], i) => { for (let s = 0; s <= sides; s++) { const a = s / sides * 6.28319; p.push(x + Math.cos(a) * r, y, z + Math.sin(a) * r); n.push(Math.cos(a), 0, Math.sin(a)); u.push(s / sides, y / 1.7 + pts[0][0]); l.push(L.bark); c.push(...k); if (i && s < sides) { const q = b0 + (i - 1) * (sides + 1) + s, e = sides + 1; ix.push(q, q + e, q + 1, q + 1, q + e, q + e + 1); } } }); }
   const g = new T.BufferGeometry(), F = (a, k) => new T.Float32BufferAttribute(a, k); g.setAttribute('position', F(p, 3)); g.setAttribute('normal', F(n, 3)); g.setAttribute('uv', F(u, 2)); g.setAttribute('layer', F(l, 1)); g.setAttribute('tint', F(c, 3)); g.setIndex(ix); return g; }
 
-export function makeTrees(list, mat, tex, phone) {
-  const group = new T.Group(), col = new T.Color();
-  const leafMat = k => { const m = new T.MeshStandardMaterial({ map: tex[k], alphaTest: .42, alphaToCoverage: true, side: T.DoubleSide, roughness: k ? .62 : .72, metalness: 0, envMapIntensity: .8, vertexColors: true }); if (!tex[k]) { m.color.set(0x5b6e2c); }
-    m.onBeforeCompile = s => { useBake(s, '0.'); s.uniforms.wt = wind;
+function leafMat(tex, k) { const m = new T.MeshStandardMaterial({ map: tex[k], alphaTest: .42, alphaToCoverage: true, side: T.DoubleSide, roughness: k ? .62 : .72, metalness: 0, envMapIntensity: .8, vertexColors: true }); if (!tex[k]) { m.color.set(0x5b6e2c); }
+  m.onBeforeCompile = s => { useBake(s, '0.'); s.uniforms.wt = wind;
       // breeze from the sea: the whole tree leans east, tips move faster
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n uniform float wt;').replace('#include <project_vertex>', `vec4 mvPosition=instanceMatrix*vec4(transformed,1.); { float h=max(0.,mvPosition.y-1.5), ph=instanceMatrix[3].x*.21+instanceMatrix[3].z*.17; float g=.55+.45*sin(wt*.9-instanceMatrix[3].x*.045)+.25*sin(wt*2.3+ph); mvPosition.x+=h*h*.0042*g; vec3 q=mvPosition.xyz*2.1; mvPosition.xyz+=vec3(sin(wt*3.1+q.y+q.z),sin(wt*3.7+q.x+q.z)*.7,sin(wt*2.7+q.x+q.y))*.022*smoothstep(1.,3.5,h); } mvPosition=viewMatrix*mvPosition; gl_Position=projectionMatrix*mvPosition;`);
       s.fragmentShader = s.fragmentShader.replace('normal *= faceDirection;', '').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n #ifdef DOUBLE_SIDED\n normal=normalize(vNormal);\n #endif')
@@ -44,13 +42,15 @@ export function makeTrees(list, mat, tex, phone) {
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
           #if NUM_DIR_LIGHTS > 0
           { float bk=max(0.,-dot(geometryNormal,directLight.direction)), fw=pow(max(0.,-dot(geometryViewDir,directLight.direction)),3.); reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.25,1.15,.38)*directLight.color*(bk*.13+fw*.17+.02); }
-          #endif`); }; m.customProgramCacheKey = () => 'leaf' + k; return m; };
+          #endif`); }; m.customProgramCacheKey = () => 'leaf' + k; return m; }
+export function makeTrees(list, mat, tex, phone) {
+  const group = new T.Group(), col = new T.Color();
   const br = [.62, .60, .58], pb = [1.15, 1.08, .98], limbs = [[.9, 4.3, .3], [-.8, 4.3, .7], [.2, 4.2, -1]].map(([x, y, z]) => [[.03, 1.9, .02, .12, br], [x * .5, 3.1, z * .5, .085, br], [x, y, z, .045, br]]);
   const pt = [[0, 0, 0, .36, pb], [.02, .5, 0, .25, pb], [.10, 3, .03, .205, pb], [.22, 6, .05, .185, pb], [.35, 8.3, .08, .23, [.8, .72, .55]], [.37, 8.9, .08, .1, [.7, .75, .4]]];
   const G = [ // [leaf, trunk] per level: near, middle, far
     [[crown(phone ? 6 : 8, phone ? .80 : .72, 9), tubes([[[0, 0, 0, .24, br], [.02, .35, 0, .16, br], [.03, 2.2, .02, .13, br], [0, 5, 0, .05, br]], ...limbs], 7)], [crown(3, 1.12, 21), tubes([[[0, 0, 0, .2, br], [.03, 2.2, .02, .13, br], [0, 4.6, 0, .06, br]]], 5)], [crown(1, 1.75, 5), tubes([[[0, 0, 0, .18, br], [0, 4, 0, .1, br]]], 4)]],
     [[fronds(phone ? 26 : 38, phone ? 3 : 4, 1, 3), tubes([pt], 8)], [fronds(phone ? 20 : 30, 3, 0, 4), tubes([pt.filter((p, i) => i !== 1)], 5)], [fronds(phone ? 14 : 18, 2, 0, 5), tubes([[pt[0], pt[3], pt[5]]], 4)]]];
-  const mats = [leafMat(0), leafMat(1)], count = [0, 1].map(k => list.filter(t => t[2] === k).length), kinds = [0, 1].map(k => [0, 1, 2].map(lv => { const cap = Math.max(1, count[k]); const a = new T.InstancedMesh(G[k][lv][0], mats[k], cap), b = new T.InstancedMesh(G[k][lv][1], mat, cap); a.instanceColor = new T.InstancedBufferAttribute(new Float32Array(cap * 3), 3); for (const m of [a, b]) { m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.count = 0; group.add(m); } return [a, b]; }));
+  const mats = [leafMat(tex, 0), leafMat(tex, 1)], count = [0, 1].map(k => list.filter(t => t[2] === k).length), kinds = [0, 1].map(k => [0, 1, 2].map(lv => { const cap = Math.max(1, count[k]); const a = new T.InstancedMesh(G[k][lv][0], mats[k], cap), b = new T.InstancedMesh(G[k][lv][1], mat, cap); a.instanceColor = new T.InstancedBufferAttribute(new Float32Array(cap * 3), 3); for (const m of [a, b]) { m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.count = 0; group.add(m); } return [a, b]; }));
   setSeed(77); const M = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), trees = list.map((t, i) => { const s = t[3], k = t[2]; M.compose(new T.Vector3(t[0], .1, t[1]), q.setFromAxisAngle(up, t[4]), new T.Vector3(s * (.92 + rnd() * .2), s * (k ? .82 + (i % 5) * .08 : .9 + rnd() * .22), s * (.92 + rnd() * .2)));
     const v = 1.12 + rnd() * .5, h = rnd(); col.setRGB(v * (h > .75 ? 1.12 : .96), v, v * (h < .3 ? 1.12 : .86)); return { x: t[0], z: t[1], k, s, m: M.toArray(), c: [col.r, col.g, col.b] }; });
   const fr = new T.Frustum(), pm = new T.Matrix4(), sp = new T.Sphere(), last = new Float32Array(9).fill(1e9), D = phone ? [34, 95] : [62, 170];
@@ -62,4 +62,14 @@ export function makeTrees(list, mat, tex, phone) {
     for (const k of [0, 1]) for (const lv of [0, 1, 2]) { const c = n[k][lv]; for (const m of kinds[k][lv]) { m.count = c; m.visible = c > 0; m.castShadow = lv < 2 || R > 100; for (const at of [m.instanceMatrix, m.instanceColor]) if (at) { at.clearUpdateRanges(); at.addUpdateRange(0, c * at.itemSize); at.needsUpdate = true; } } }
   }
   return { group, update, n: trees.length };
+}
+
+// shrubs in bloom: the same leaves on cards, once green and once in the colour of the flowers. list = [x, y, z, radius, height, colour, share of green]
+export const shrubs = [];
+export function makeShrubs(list, tex, phone) {
+  const group = new T.Group(), ball = (n, size, r0, y0, seed) => { setSeed(seed); const Q = []; for (let i = 0; i < n; i++) { const y = y0 + (1 - y0) * (i + .5) / n, r = Math.sqrt(1 - y * y), a = i * 2.39996 + seed, d = [Math.cos(a) * r, y, Math.sin(a) * r], C = [d[0] * r0, .40 + d[1] * r0 * .50, d[2] * r0], s = size * (.8 + rnd() * .45), f = nz([d[0] + (rnd() - .5) * .9, d[1] + .3 + (rnd() - .5) * .8, d[2] + (rnd() - .5) * .9]), ax = nz([rnd() - .5, rnd() - .5, rnd() - .5]), t = nz([f[1] * ax[2] - f[2] * ax[1], f[2] * ax[0] - f[0] * ax[2], f[0] * ax[1] - f[1] * ax[0]]), b = [f[1] * t[2] - f[2] * t[1], f[2] * t[0] - f[0] * t[2], f[0] * t[1] - f[1] * t[0]];
+    const P = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([e, g]) => [0, 1, 2].map(k => k === 1 ? Math.max(.02, C[1] + (t[1] * e + b[1] * g) * s * .6) : C[k] + (t[k] * e + b[k] * g) * s)); Q.push({ p: P, n: P.map(q => nz([q[0] * 1.2 + f[0] * .5, (q[1] - .2) * 1.3 + f[1] * .5, q[2] * 1.2 + f[2] * .5])), u: [0, 0, 1, 0, 1, 1, 0, 1], c: P.map(q => (.45 + .55 * Math.min(1, Math.hypot(q[0], q[2], (q[1] - .3) * 1.4))) * (.62 + .38 * Math.min(1, Math.max(0, q[1]) * 1.6))) }); } return quads(Q); };
+  const n = phone ? 14 : 20, m = leafMat(tex, 0), green = new T.InstancedMesh(ball(n, .56, .66, -.75, 4), m, Math.max(1, list.length)), bloom = new T.InstancedMesh(ball(n, .40, .84, -.30, 11), m, Math.max(1, list.length)); setSeed(31); const M = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), c = new T.Color();
+  list.forEach(([x, y, z, r, h, t, e = .3], i) => { q.setFromAxisAngle(up, rnd() * 6.28); const v = .9 + rnd() * .3; M.compose(new T.Vector3(x, y, z), q, new T.Vector3(r, h, r)); green.setMatrixAt(i, M); green.setColorAt(i, c.setRGB(v * 1.25, v * 1.35, v)); const k = 1.06 - e * .25; M.compose(new T.Vector3(x, y + h * e * .12, z), q, new T.Vector3(r * k, h * k, r * k)); bloom.setMatrixAt(i, M); bloom.setColorAt(i, c.setRGB(t[0] * v, t[1] * v, t[2] * v)); });
+  green.count = bloom.count = list.length; for (const o of [green, bloom]) { o.castShadow = o.receiveShadow = true; group.add(o); } return group;
 }

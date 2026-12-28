@@ -1,9 +1,9 @@
 // The rush hour of mission 2: one long queue between the suburb road and the business district, in the morning into the city,
 // in the afternoon out of it. The cars run along one path (x = 410, the bend at z = -60, then z = -60), two lanes, sorted by place,
 // so two hundred of them cost less than the forty ordinary cars. (owner: vehicles agent)
-import { XS, ZS, HALF } from './city.js?v=cad5f17';
-import { SPEC } from './veh-body.js?v=cad5f17';
-import { live } from './veh-share.js?v=cad5f17';
+import { XS, ZS, HALF } from './city.js?v=c5e1228';
+import { SPEC } from './veh-body.js?v=c5e1228';
+import { live } from './veh-share.js?v=c5e1228';
 const R = Math.random, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, sm = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); }, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const EX = 410, WZ = -60, N0 = -690, RAD = 8, U1 = WZ - RAD - N0, ARC = RAD * Math.PI / 2, U2 = U1 + ARC, WEST = -178, U = U2 + EX - RAD - WEST; // u = metres from the northern end
 const uz = z => z - N0, ux = x => U2 + EX - RAD - x, LAT = [1.65, 4.85], LINE = 10.7, CLEAR = 10.4;

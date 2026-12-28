@@ -1,6 +1,6 @@
 // Geometry collector: every shape gets a texture layer, a tint and metric uv (12.8 m per tile), and one block becomes one mesh.
-import * as T from '../vendor/three.module.min.js?v=cad5f17';
-import { L } from './materials.js?v=cad5f17';
+import * as T from '../vendor/three.module.min.js?v=c5e1228';
+import { L } from './materials.js?v=c5e1228';
 
 export class Geo {
   constructor() { this.p = []; this.n = []; this.u = []; this.l = []; this.c = []; this.i = []; }
@@ -48,7 +48,14 @@ export class Geo {
     for (let i = 0; i < s; i++) { const q = k + i * 2; ax ? this.i.push(q, q + 2, q + 3, q, q + 3, q + 1) : this.i.push(q, q + 3, q + 2, q, q + 1, q + 3); }
     for (const [a, e] of [[a0, -1], [a1, 1]]) { const c = this.p.length / 3, n = ax ? [0, 0, e] : [e, 0, 0]; for (let i = 0; i < s; i++) { this.p.push(...P(a, i / s * 6.28319)[0]); this.n.push(...n); this.u.push(0, 0); this.l.push(l); this.c.push(...t); } for (let i = 1; i < s - 1; i++) (e > 0) === !!ax ? this.i.push(c, c + i, c + i + 1) : this.i.push(c, c + i + 1, c + i); }
   }
-  bush(x, y, z, r, h, t = [.62, .78, .5], s = 6) { this.cyl(x, z, y, y + h * .42, r * .84, r, s, L.grass, t.map(v => v * .86), { cap: false, k: 3 }); this.cyl(x, z, y + h * .42, y + h, r, r * .52, s, L.grass, [t[0] * 1.18, t[1] * 1.18, t[2] * 1.1], { k: 3, dome: h * .12 }); }
+  // a lumpy crown: s = points round it. The shape and the shade differ from bush to bush
+  crown(x, y, z, r, h, t, s = 7) {
+    const b = this.p.length / 3, n = Math.max(4, Math.round(s * .72)), f = x * 1.7 + z * 2.3, lump = (a, e) => 1 + .13 * Math.sin(a * 2 + f + e * 2.1) + .10 * Math.sin(a * 3 - f * 1.3 + e * 3.7) + .06 * Math.sin(a * 5 + f * 2.1 - e * 5), P = [];
+    for (let j = 0; j <= n; j++) { const e = -.62 + (j / n) * (Math.PI / 2 + .62), w = Math.cos(e), v = (Math.sin(e) + .58) / 1.58; for (let i = 0; i <= s; i++) { const a = i / s * 6.28319 + j * .35, q = lump(i === s ? j * .35 : a, e), R = r * w * q; P.push([x + Math.cos(a) * R, y + h * v * (.90 + .10 * q), z + Math.sin(a) * R, a, w, e]); } }
+    for (const [X, Y, Z, a, w, e] of P) { const ny = Math.sin(e) * r / h + .25, m = Math.hypot(w, ny) || 1, sh = .62 + .50 * Math.max(0, (Y - y) / h) + .07 * Math.sin(a * 4 + f + e * 6); this.p.push(X, Y, Z); this.n.push(Math.cos(a) * w / m, ny / m, Math.sin(a) * w / m); this.u.push(a / 6.28319 * Math.max(1, Math.round(2.1 * r)), (Y - y) / 3); this.l.push(L.grass); this.c.push(t[0] * sh, t[1] * sh, t[2] * sh); }
+    for (let j = 0; j < n; j++) for (let i = 0; i < s; i++) { const q = b + j * (s + 1) + i, o = q + s + 1; this.i.push(q, o, o + 1); if (j < n) this.i.push(q, o + 1, q + 1); }
+  }
+  bush(x, y, z, r, h, t = [.62, .78, .5], s = 6) { this.crown(x, y, z, r, h, [t[0] * 1.12, t[1] * 1.12, t[2] * 1.05], s + 1); }
   gable(x0, z0, x1, z1, y, h, l, t, ax, wt = t, wl = L.plain, o = .5) { // pitched roof, ridge along x (ax=0) or z (ax=1), o = overhang
     if (ax) { const c = (x0 + x1) / 2, e = -h / (c - x0) * o; this.face([x1 + o, y + e, z1 + o], [x1 + o, y + e, z0 - o], [c, y + h, z0 - o], [c, y + h, z1 + o], l, t, 6.4, 1); this.face([x0 - o, y + e, z0 - o], [x0 - o, y + e, z1 + o], [c, y + h, z1 + o], [c, y + h, z0 - o], l, t, 6.4, 1); this.tri([x0, y, z1], [x1, y, z1], [c, y + h, z1], [0, 0, 1], wl, wt); this.tri([x1, y, z0], [x0, y, z0], [c, y + h, z0], [0, 0, -1], wl, wt); }
     else { const c = (z0 + z1) / 2, e = -h / (c - z0) * o; this.face([x0 - o, y + e, z1 + o], [x1 + o, y + e, z1 + o], [x1 + o, y + h, c], [x0 - o, y + h, c], l, t, 6.4, 1); this.face([x1 + o, y + e, z0 - o], [x0 - o, y + e, z0 - o], [x0 - o, y + h, c], [x1 + o, y + h, c], l, t, 6.4, 1); this.tri([x1, y, z1], [x1, y, z0], [x1, y + h, c], [1, 0, 0], wl, wt); this.tri([x0, y, z0], [x0, y, z1], [x0, y + h, c], [-1, 0, 0], wl, wt); }

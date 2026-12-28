@@ -1,9 +1,9 @@
 // From kerb to kerb: what stands on the pavements, what is painted on the asphalt, traffic and direction signs, bus stops.
-import * as T from '../vendor/three.module.min.js?v=cad5f17';
-import { L, rnd, pick } from './materials.js?v=cad5f17';
-import { Geo } from './city-geo.js?v=cad5f17';
-import { XS, ZS, HALF, WALK } from './city.js?v=cad5f17';
-import { W, DK, STEEL, CREAM, CONC } from './city-kit.js?v=cad5f17';
+import * as T from '../vendor/three.module.min.js?v=c5e1228';
+import { L, rnd, pick } from './materials.js?v=c5e1228';
+import { Geo } from './city-geo.js?v=c5e1228';
+import { XS, ZS, HALF, WALK } from './city.js?v=c5e1228';
+import { W, DK, STEEL, CREAM, CONC } from './city-kit.js?v=c5e1228';
 const P = L.plain, PI = Math.PI, HEAD = [-PI / 2, PI / 2, 0, PI]; // heading of the drivers who have side f of a block on their right
 const FACE = [2, 3, 1, 0]; // a sign for those drivers looks to this side
 // place on the pavement of side f: t = metres along the drive, d = metres from the kerb
