@@ -1,13 +1,13 @@
 // World of mission 3 "the wave": the village far from the city, the new neighbourhood, the market, the power station and the
-// remedies. Built only when the mission starts: const { buildWave } = await import('./wave-world.js?v=30f849f'); (owner: world builder)
-import { makeTrees } from './nature.js?v=30f849f';
-import { Crowd } from './veh-crowd.js?v=30f849f';
-import { setSeed } from './materials.js?v=30f849f';
-import { T, frame, makeK, waveSigns } from './wave-kit.js?v=30f849f';
-import { buildVillage, VX } from './wave-village.js?v=30f849f';
-import { buildHood } from './wave-hood.js?v=30f849f';
-import { buildMarket } from './wave-market.js?v=30f849f';
-import { buildPower, buildRemedy } from './wave-city.js?v=30f849f';
+// remedies. Built only when the mission starts: const { buildWave } = await import('./wave-world.js?v=6bd219d'); (owner: world builder)
+import { makeTrees } from './nature.js?v=6bd219d';
+import { Crowd } from './veh-crowd.js?v=6bd219d';
+import { setSeed } from './materials.js?v=6bd219d';
+import { T, frame, makeK, waveSigns } from './wave-kit.js?v=6bd219d';
+import { buildVillage, VX } from './wave-village.js?v=6bd219d';
+import { buildHood } from './wave-hood.js?v=6bd219d';
+import { buildMarket } from './wave-market.js?v=6bd219d';
+import { buildPower, buildRemedy } from './wave-city.js?v=6bd219d';
 
 export async function buildWave(W) {
   const { scene, city, phone } = W; setSeed(31007);

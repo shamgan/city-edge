@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
+<title>עיר על הקצה: התקנה, נגישות ואבטחה</title>
+<link rel="icon" href="data:,">
+<style>
+body{margin:0;background:#fff;color:#16262b;font:500 17px/1.65 "Segoe UI",Arial,sans-serif}main{max-width:48rem;margin:0 auto;padding:28px 20px 60px}h1{font-size:32px;line-height:1.2;margin:0 0 4px}h2{font-size:23px;margin:34px 0 6px;color:#0f5557}h3{font-size:18px;margin:18px 0 2px}p{margin:8px 0}ul,ol{margin:8px 0;padding-inline-start:24px}li{margin:5px 0}.d{color:#4a5b60;margin:0}table{width:100%;border-collapse:collapse;margin:12px 0;font-size:16px}caption{text-align:start;font-weight:700;padding-bottom:6px}th,td{text-align:start;vertical-align:top;border:1px solid #b9c6c9;padding:8px 10px}thead th{background:#e8f0f0}tbody th{width:36%;font-weight:600}pre{direction:ltr;text-align:left;background:#f1f4f4;border:1px solid #b9c6c9;border-radius:6px;padding:10px 12px;overflow-x:auto;font-size:14px;line-height:1.5}code{direction:ltr;unicode-bidi:isolate}@media print{main{padding:0}h2{break-after:avoid}tr{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main>
+<h1>עיר על הקצה: התקנה, נגישות ואבטחה</h1>
+<p class="d">מסמך למי שמתקין את המשחק במערכת אחרת. 29 בדצמבר 2026. יוצר המשחק: נדב שמגר.</p>
+<p>המשחק הוא דף אינטרנט שפועל כולו בדפדפן, בלי שרת, בלי הרשמה ובלי חיבור לאתרים אחרים. כל הקבצים שהוא צריך נמצאים בחבילה.</p>
+
+<h2>התקנה</h2>
+<h3>במערכת למידה שתומכת ב־SCORM (למשל Moodle)</h3>
+<ol>
+<li>מעלים את קובץ ה־ZIP כמו שהוא, כחבילת SCORM 1.2. לא פותחים אותו לפני כן.</li>
+<li>מומלץ לפתוח את הפעילות בחלון חדש, או במסגרת בגובה 600 פיקסלים לפחות.</li>
+</ol>
+<p>המשחק מדווח למערכת על סיום אחרי שהתלמיד מסיים משימה אחת לפחות, ועל הציון הגבוה ביותר שלו, מ־0 עד 100. הציון מתאים לתרגול ולא לציון רשמי, כי הוא מחושב בדפדפן של התלמיד.</p>
+<h3>באתר רגיל</h3>
+<ol>
+<li>פותחים את ה־ZIP לתיקייה באתר, ומפנים אל <code>index.html</code>.</li>
+<li>כדי לשתול את המשחק בתוך עמוד קיים, משתמשים בקוד הזה, עם הכתובת שלכם:</li>
+</ol>
+<pre>&lt;iframe src="https://YOUR-SITE/city-edge/index.html"
+  title="עיר על הקצה" width="100%" height="700"
+  allow="fullscreen; web-share; clipboard-write"
+  style="border:0"&gt;&lt;/iframe&gt;</pre>
+<h3>דרישות</h3>
+<ul>
+<li>דפדפן מעודכן שתומך בתלת־ממד (WebGL 2), בטלפון או במחשב.</li>
+<li>שרת שמגיש קובצי <code>js</code>, <code>webp</code> ו־<code>woff2</code> עם סוג הקובץ הנכון.</li>
+<li>המשחק לא נפתח בלחיצה כפולה מתוך תיקייה במחשב. הוא צריך לעלות לאתר או למערכת.</li>
+</ul>
+
+<h2>מידע אישי</h2>
+<ul>
+<li>השם או הכינוי, ההתקדמות והתשובות נשמרים רק בדפדפן של התלמיד, עד 30 יום. כפתור במסך הפתיחה מוחק אותם.</li>
+<li>המשחק לא משתמש בעוגיות, במעקב או בסטטיסטיקה, ולא מבקש גישה למצלמה, למיקרופון או למיקום.</li>
+<li>רק בתוך מערכת SCORM נשלחים ממנו נתונים: סיום, ציון ומשך השימוש, ורק אל אותה מערכת. התלמיד רואה על כך הודעה במסך הפתיחה.</li>
+</ul>
+
+<h2>נגישות</h2>
+<p>ההתאמות נעשו לפי WCAG 2.1 ברמה AA, שעליהן נשען ת"י 5568. הצהרת הנגישות המלאה, כולל מה שעדיין לא נגיש, נמצאת בקובץ <code>accessibility.html</code> ונפתחת גם מתוך המשחק.</p>
+<table>
+<caption>בדיקות הנגישות</caption>
+<thead><tr><th scope="col">בדיקה</th><th scope="col">תוצאה</th></tr></thead>
+<tbody>
+<tr><th scope="row">בדיקה אוטומטית (axe-core), במסכים של כל חמשת המשחקים</th><td>לא נותרו ליקויים שהכלי יודע לזהות. כלי אוטומטי מוצא רק חלק מהבעיות</td></tr>
+<tr><th scope="row">משחק במקלדת בלבד, מההתחלה עד התעודה</th><td>הושלם בשלושה משחקים: המפעל, שעת שיא והאתגר המסכם</td></tr>
+<tr><th scope="row">טקסט גדול וניגודיות גבוהה</th><td>נבדקו בטלפון לאורך ולרוחב. ברוחב, בטקסט הגדול ביותר, צריך לגלול בחלק מהחלונות</td></tr>
+<tr><th scope="row">קצב</th><td>אין הגבלת זמן בשאלות, וכל שלב ברחפן ממתין ללחיצה</td></tr>
+<tr><th scope="row">מה לא נבדק</th><td>בדיקה של מורשה נגישות, ובדיקה עם משתמשים בתוכנות להקראת מסך</td></tr>
+</tbody>
+</table>
+
+<h2>אבטחה</h2>
+<table>
+<caption>בדיקות האבטחה</caption>
+<thead><tr><th scope="col">בדיקה</th><th scope="col">תוצאה</th></tr></thead>
+<tbody>
+<tr><th scope="row">סריקת נוזקות של כל הקבצים, עם 11,876 כללי זיהוי (YARA Forge, גרסה 0.9.1 מ־27.12.2026)</th><td>לא נמצאו נוזקות. הסורק נבדק קודם על קובץ ניסיון תקני, וזיהה אותו</td></tr>
+<tr><th scope="row">פנייה לאתרים אחרים, בזמן משחק שלם בתוך מערכת למידה מדומה</th><td>אף פנייה. מדיניות האבטחה של הדף (CSP) גם חוסמת פניות כאלה</td></tr>
+<tr><th scope="row">מנוע התלת־ממד (three.js גרסה 0.188.0)</th><td>נבנה מחדש מהחבילה הרשמית והושווה: הקוד זהה. אין בו פרצות ידועות לפי npm audit ו־retire.js</td></tr>
+<tr><th scope="row">סיסמאות ומפתחות סודיים בקוד</th><td>לא נמצאו. התראות אוטומטיות על רצפי תווים בתוך נתוני הדגמים התלת־ממדיים נבדקו, והן אזעקות שווא</td></tr>
+<tr><th scope="row">סריקת קוד (Semgrep)</th><td>ההתראות נבדקו. הן נוגעות לטקסטים קבועים של המשחק, ולא למידע שהתלמיד מקליד</td></tr>
+<tr><th scope="row">הזרקת קוד דרך שם התלמיד או דרך מידע שמור</th><td>נוסתה ונכשלה: הקוד הוצג כטקסט רגיל</td></tr>
+<tr><th scope="row">תמונות וגופנים</th><td>סוג הקובץ תואם לסיומת, ואין בתמונות מידע נסתר או מידע אישי</td></tr>
+<tr><th scope="row">מה לא נבדק</th><td>מבדק חדירה של חברה חיצונית, ובדיקה של הגוף שמתקין את המשחק</td></tr>
+</tbody>
+</table>
+<p>הקוד פתוח לקריאה בדפדפן, ולכן גם התשובות הנכונות נמצאות בו.</p>
+
+<h2>זכויות</h2>
+<p>הרישיונות של הדגמים, התמונות, הגופנים והמנוע מפורטים בקובץ <code>CREDITS.txt</code>. צריך להשאיר אותו בחבילה.</p>
+</main>
+</body>
+</html>

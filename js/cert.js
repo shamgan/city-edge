@@ -1,5 +1,5 @@
 // The certificate: one tall picture that fits a phone screenshot.
-import { TEXT, MAX, textOf } from './content.js?v=30f849f';
+import { TEXT, MAX, textOf } from './content.js?v=6bd219d';
 const INK = '#10262c', CO = '#ff5b3a', SAND = '#ffe9c7', TEAL = '#1b7c7e', B = 'Rubik,sans-serif', K = 'Karantina,Rubik,sans-serif';
 export async function drawCert(c, d, photo) {
   await Promise.all(['700 90px Karantina', '800 60px Rubik', '600 40px Rubik'].map(f => document.fonts.load(f, 'אבג 123').catch(() => 0)));

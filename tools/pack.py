@@ -33,7 +33,7 @@ def manifest(names):
 </manifest>
 '''.encode('utf-8')
 def main(out, extra):
-    names = list(files()); items = [('imsmanifest.xml', manifest(names))] + [(n, load(n)) for n in names] + [('docs/' + os.path.basename(e), open(e, 'rb').read()) for e in extra]
+    names = list(files()); items = [('imsmanifest.xml', manifest([n.replace('CREDITS.md', 'CREDITS.txt') for n in names] + ['docs/' + os.path.basename(e) for e in extra]))] + [(n.replace('CREDITS.md', 'CREDITS.txt'), load(n)) for n in names] + [('docs/' + os.path.basename(e), open(e, 'rb').read()) for e in extra]
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for n, b in items:
             i = zipfile.ZipInfo(n, (2026, 12, 29, 12, 0, 0)); i.compress_type = zipfile.ZIP_DEFLATED; i.external_attr = 0o644 << 16; z.writestr(i, b)

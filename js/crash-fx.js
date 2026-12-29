@@ -1,6 +1,6 @@
 // Everything that flies, burns or smears in a crash: fragments, sparks, dust and smoke, skid marks.
 // Four pooled meshes, hidden while empty; the oldest item is reused, nothing is allocated per hit. (owner: crash agent)
-import * as T from '../vendor/three.module.min.js?v=30f849f';
+import * as T from '../vendor/three.module.min.js?v=6bd219d';
 const R = Math.random, up = new T.Vector3(0, 1, 0), M = new T.Matrix4(), Q = new T.Quaternion(), P = new T.Vector3(), Z = new T.Vector3(), K = new T.Color(), size = new T.Vector2();
 const dyn = (g, name, a, n) => { const b = name[0] === 'i' ? new T.InstancedBufferAttribute(a, n) : new T.BufferAttribute(a, n); b.setUsage(T.DynamicDrawUsage); g.setAttribute(name, b); return b; };
 export const BITS = { glass: [.66, .80, .78], black: [.03, .03, .035], grey: [.30, .31, .32], red: [.52, .035, .02], lamp: [.80, .25, .08], stone: [.62, .57, .49], bark: [.20, .13, .08], leaf: [.16, .24, .06] };

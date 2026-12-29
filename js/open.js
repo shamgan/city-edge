@@ -1,6 +1,6 @@
 // The open question at the end of a mission: the student writes, compares with a model answer and ticks what is there. No points. The draft is kept with the game.
-import { $, show, el, press } from './ui.js?v=30f849f';
-import { OPEN as U } from './content-open.js?v=30f849f';
+import { $, show, el, press } from './ui.js?v=6bd219d';
+import { OPEN as U } from './content-open.js?v=6bd219d';
 const tasks = l => l.map((t, i) => el('p', { className: 'task' }, el('b', { textContent: l.length > 1 ? `(${i + 1})` : '' }), el('span', { textContent: t })));
 export async function openQuestion(id, G, save, sound) {
   const Q = U[id], p = show($('#board')), O = G.open = Object.assign({ text: '', ticks: [] }, G.open); let t = 0; p.className = 'panel open';

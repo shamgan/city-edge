@@ -1,9 +1,9 @@
 // The player's other cars: a family car (missions 2 and 4, modelled in Blender) and a used pickup with a load (mission 3, built in code). Loaded on demand by main.js.
 // Same interface as loadCar() in vehicles.js: { root, lean, wheels, mats }, plus box (for crashes) and passenger (hidden until somebody gets in).
 // Local space: +x = left side, +y = up, +z = front, metres. The axles stand where the sports car has them, so the driving stays the same.
-import * as T from '../vendor/three.module.min.js?v=30f849f';
-import { Soup } from './veh-body.js?v=30f849f';
-import { posed, crowdData } from './veh-crowd.js?v=30f849f';
+import * as T from '../vendor/three.module.min.js?v=6bd219d';
+import { Soup } from './veh-body.js?v=6bd219d';
+import { posed, crowdData } from './veh-crowd.js?v=6bd219d';
 
 const FA = 1.485, RA = 1.315, R = .36, ARCH = .425, SW = [0, 0];
 const lerp = (a, b, t) => a + (b - a) * t, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), abs = Math.abs;
@@ -132,7 +132,7 @@ function packed(raw, skip) {
   const kit = w => ({ into(group, mats) { for (const p of h.parts) { if (p.k.startsWith('w_') !== w || p.k.startsWith(skip)) continue; const k = p.k.replace(/^._/, ''), m = new T.Mesh(geo(p), mats[k]); m.castShadow = !/glass|inside|seat|line|chair/.test(k); m.receiveShadow = k !== 'glass'; if (k === 'glass') m.renderOrder = 3; group.add(m); } } }); return { body: kit(false), wheel: kit(true) };
 }
 export async function family(ins = false) {
-  const { default: raw } = await import('../assets/car-family.js?v=30f849f'), S = T.MeshStandardMaterial, P = T.MeshPhysicalMaterial, D = { side: T.DoubleSide };
+  const { default: raw } = await import('../assets/car-family.js?v=6bd219d'), S = T.MeshStandardMaterial, P = T.MeshPhysicalMaterial, D = { side: T.DoubleSide };
   const mats = materials({ paint: ins ? 0xe6e8e2 : 0x1c548c, metal: ins ? .02 : .5, rough: .32, coat: 1, coatR: .03, seat: 0x4a4540, inside: 0x24272a, rimC: 0xa9aeb3, rimM: .95, glass: .55, lamp: 1.8 }); dust(mats.paint, ins ? .3 : .06);
   Object.assign(mats, { black: new P({ color: 0x070809, roughness: .42, clearcoat: .3, clearcoatRoughness: .22, envMapIntensity: .8, ...D }), silver: new S({ color: 0xa4a8ab, metalness: .9, roughness: .3 }), liner: new S({ color: 0x090909, roughness: .95, ...D }), chair: new S({ color: 0xb5473a, roughness: .8 }), stripe: ins ? new P({ color: 0x1d7a4a, roughness: .4, clearcoat: .8, clearcoatRoughness: .1, ...D }) : mats.paint, beacon: new S({ color: 0xd8780c, emissive: 0xff8a14, emissiveIntensity: .55, roughness: .22 }) });
   const k = packed(raw, ins ? 'f_' : 'i_'); return finish(k.body, mats, { wheel: k.wheel, track: .785, w: .905, box: [-2.24, 2.275], plate: ins ? '704-25-318' : '362-81-405', il: 1, plateR: [0, .745, -2.196], plateF: [0, .462, 2.266], seat: [.38, .60, -.06], who: [ins ? 12 : 10, 1, ins ? null : [.66, .47, .37]], glassZ: .8, motor: 'quiet', pull: .9, top: 30, more: ins && (lean => { // the words on the front doors
