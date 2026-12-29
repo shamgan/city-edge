@@ -1,8 +1,8 @@
 // Street trees and palms: photographed leaves on cards, three levels of detail chosen per tree,
 // light shining through the leaves, a westerly breeze.
-import * as T from '../vendor/three.module.min.js?v=c5e1228';
-import { L, rnd, setSeed } from './materials.js?v=c5e1228';
-import { useBake } from './light-look.js?v=c5e1228';
+import * as T from '../vendor/three.module.min.js?v=30f849f';
+import { L, rnd, setSeed } from './materials.js?v=30f849f';
+import { useBake } from './light-look.js?v=30f849f';
 
 export const wind = { value: 0 };
 // jpg with the colours on the left and the mask on the right -> RGBA with own mip levels that keep the crown as full far away as near

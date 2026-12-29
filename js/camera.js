@@ -1,8 +1,9 @@
 // Cameras: chase view, flights to a point, title tour. Adds shake from crashes and from speed.
-import * as T from '../vendor/three.module.min.js?v=c5e1228';
+import * as T from '../vendor/three.module.min.js?v=30f849f';
+import { acc } from './access.js?v=30f849f';
 export const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 export const tall = () => innerHeight > innerWidth;
-const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches, ang = a => Math.atan2(Math.sin(a), Math.cos(a));
+const calm = () => acc.calm, ang = a => Math.atan2(Math.sin(a), Math.cos(a));
 export class Rig {
   constructor(W) { this.W = W; this.p = new T.Vector3(-520, 90, 200); this.l = new T.Vector3(-300, 0, 60); this.a = new T.Vector3(); this.b = new T.Vector3(); this.fov = 60; this.ch = 0; this.mode = 'title'; this.snap = true; this.fly = null; this.roll = 0; this.lift = 0; this.back = 0; this.side = 0; this.yaw = this.pit = 0; this.held = false; }
   chase() { this.mode = 'chase'; this.snap = true; this.yaw = this.pit = 0; }
@@ -13,7 +14,7 @@ export class Rig {
   step(dt, time) {
     const { W, p, l } = this, P = W.player; let sh = 0;
     if (this.mode === 'fly' && this.fly) { const f = this.fly; f.t = Math.min(1, f.t + dt / f.d); const e = ease(f.t); p.lerpVectors(f.p0, f.p1, e); p.y += Math.sin(e * Math.PI) * Math.min(26, f.p0.distanceTo(f.p1) * .10); l.lerpVectors(f.a0, f.a1, e); this.fov = f.f0 + (f.f1 - f.f0) * e; if (f.t >= 1) { const r = f.r; f.r = null; r && r(); } this.roll = 0; }
-    else if (this.mode === 'title') { const a = time * .035; p.set(-250 + Math.cos(2.6 + a) * 270, 74 + Math.sin(a * 2) * 10, 60 + Math.sin(2.6 + a) * 250); l.set(-130, 26, -30); this.fov = tall() ? 66 : 48; }
+    else if (this.mode === 'title') { const a = calm() ? 0 : time * .035; p.set(-250 + Math.cos(2.6 + a) * 270, 74 + Math.sin(a * 2) * 10, 60 + Math.sin(2.6 + a) * 250); l.set(-130, 26, -30); this.fov = tall() ? 66 : 48; }
     else if (this.mode === 'chase') {
       const v = P.speed, s = Math.abs(v), sn = this.snap, k = q => sn ? 1 : 1 - Math.exp(-dt * q);
       const mv = Math.atan2(P.vx, P.vz), tgt = s > 3 && v > 0 ? P.h + ang(mv - P.h) * .45 : P.h; this.ch = sn ? P.h : this.ch + ang(tgt - this.ch) * k(4.4);

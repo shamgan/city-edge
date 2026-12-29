@@ -1,19 +1,23 @@
 // Game loop and the "factory" mission.
-import * as T from '../vendor/three.module.min.js?v=c5e1228';
-import { createWorld } from './world.js?v=c5e1228';
-import { buildFactory } from './city.js?v=c5e1228';
-import { stepWorld } from './step.js?v=c5e1228';
-import { Rig, ease, tall } from './camera.js?v=c5e1228';
-import { Laws } from './laws.js?v=c5e1228';
-import { Sound } from './audio.js?v=c5e1228';
-import { TEXT, MAX, textOf } from './content.js?v=c5e1228';
-import { rush } from './mission-rush.js?v=c5e1228';
-import { drawCert, weakest, faults } from './cert.js?v=c5e1228';
-import * as mats from './materials.js?v=c5e1228';
-import { kept } from './keep.js?v=c5e1228';
-import { voice, speaker } from './voice.js?v=c5e1228';
-import { openQuestion } from './open.js?v=c5e1228';
-import { $, show, wait, input, bindInput, drawBase, route, minimap, bigMap, call, press, arrival, notebook, fileBoxes, chooseSite, pickReasons, pickFollow, pickCare, tip, goal, el, stepName, meet } from './ui.js?v=c5e1228';
+import * as T from '../vendor/three.module.min.js?v=30f849f';
+import { createWorld } from './world.js?v=30f849f';
+import { buildFactory } from './city.js?v=30f849f';
+import { stepWorld } from './step.js?v=30f849f';
+import { Rig, ease, tall } from './camera.js?v=30f849f';
+import { Laws } from './laws.js?v=30f849f';
+import { Sound } from './audio.js?v=30f849f';
+import { TEXT, MAX, textOf } from './content.js?v=30f849f';
+import { rush } from './mission-rush.js?v=30f849f';
+import { drawCert, weakest, faults } from './cert.js?v=30f849f';
+import * as mats from './materials.js?v=30f849f';
+import { kept } from './keep.js?v=30f849f';
+import { voice, speaker } from './voice.js?v=30f849f';
+import { openQuestion } from './open.js?v=30f849f';
+import { acc, settings, tell } from './access.js?v=30f849f';
+import { ACC } from './content-access.js?v=30f849f';
+import { lms } from './lms.js?v=30f849f';
+import { mail } from './mail.js?v=30f849f';
+import { $, show, wait, input, bindInput, drawBase, route, minimap, bigMap, call, press, arrival, notebook, fileBoxes, chooseSite, pickReasons, pickFollow, pickCare, tip, goal, el, stepName, meet } from './ui.js?v=30f849f';
 
 const KEY = 'city-edge-2', U = TEXT.ui, KS = ['A', 'B', 'C', 'D'], fill = t => t.replaceAll('{name}', G.name);
 let M = null; // the running mission: where its stops are, what the HUD says, how it runs
@@ -32,7 +36,7 @@ function lost() { // [name, lost, out of, reached]
 }
 let lostN = -1; function drawLost() {
   if (!M || !laws) return; const T = TEXT.lost, n = G.stage === 'done' ? -1 : lost().reduce((a, r) => a + r[1], 0); if (n === lostN) return; lostN = n; const f = t => t.replace('{n}', n).replace('{m}', 100 - n), b = $('#pts'); show(b, n >= 0); show($('#lost2'), n >= 0); if (n < 0) { document.body.style.removeProperty('--lost'); return; }
-  b.replaceChildren(el('b', { textContent: f(T.chip) }), el('span', { textContent: f(T.can) })); b.setAttribute('aria-label', `${f(T.board)}. ${T.open}`); $('#lost2').textContent = f(T.board); document.body.style.setProperty('--lost', JSON.stringify(f(T.board)));
+  b.replaceChildren(el('b', { textContent: f(T.chip) }), el('span', { textContent: f(T.can) })); b.setAttribute('aria-label', `${f(T.chip)} ${f(T.can)}. ${T.open}`); $('#lost2').textContent = f(T.board); document.body.style.setProperty('--lost', JSON.stringify(f(T.board)));
 }
 // the list behind the small number: go on, or start again
 async function scoreBoard() {
@@ -61,7 +65,7 @@ let held = 0, last = 0, time = 0, hudT = 0, frames = 0, ft = 0, low = 0, factory
 const marks = () => M.keys.map((k, i) => { const s = M.stop(k); return { t: 'אבגד'[i], k, name: M.short(k), x: s[0], z: s[1], done: G.pts[k] !== null, on: k === G.target }; }).filter(m => !M.unseen || !M.unseen(m.k));
 const CH = [[14, -22, 40], [14, -13, 33]]; // chimney tops of the factory
 export function update(dt) {
-  time += dt; const driving = cam.mode === 'chase'; stepWorld(W, dt, input); laws.step(dt);
+  time += dt; const driving = cam.mode === 'chase'; if (!acc.letters && input.down && !input.rev && !input.freeze && P.speed < .3) { input.rev = 1; input.brake = 0; } /* without letter keys: the down arrow goes on into reverse */ stepWorld(W, dt, input); laws.step(dt);
   emitT -= dt; if (emitT <= 0) { emitT = .11; if (factoryOn) { const f = W.factory.position; for (const [x, z, h] of CH) W.smoke.emit(f.x + x, h + 1, f.z + z, 1.5 + Math.random(), 3.4 + Math.random(), Math.random() - .5, 3, 26 + Math.random() * 8, 11, .40); } if (flare > 0) W.flare.emit(flareAt[0] + 14, 38, flareAt[1] - 20, 2 + Math.random(), 2.6 + Math.random() * 1.6, Math.random() * 2 - 1, 4, 40 + Math.random() * 12, 15, .6); } flare = Math.max(0, flare - dt);
   if (M && M.step) M.step(dt, time); cam.step(dt, time); const c = cam.p; const shore = Math.max(0, 1 - Math.max(0, c.x + 470) / 110);
   sound.car({ v: P.speed, thr: driving && !input.freeze ? input.gas : 0, skid: driving ? Math.min(1, +P.skid || 0) : 0, scrape: W.crash.scrape || 0, shore, live: driving, off: !P.onRoad() });
@@ -73,11 +77,11 @@ export function update(dt) {
 }
 function hudStep() {
   $('#speed b').textContent = Math.round(Math.abs(P.speed) * 3.6); $('#limit').textContent = laws.limit; $('#road').className = laws.on ? 'p' + laws.pace : '';
-  const n = W.traffic.nextLight ? W.traffic.nextLight(P) : null, li = $('#light'); if (n && n.dist < 45) { show(li); li.className = n.state; li.setAttribute('aria-label', { red: 'רמזור אדום', yellow: 'רמזור צהוב', green: 'רמזור ירוק' }[n.state]); } else show(li, false);
+  const n = W.traffic.nextLight ? W.traffic.nextLight(P) : null, li = $('#light'); if (n && n.dist < 45) { show(li); li.className = n.state; li.setAttribute('role', 'img'); li.setAttribute('aria-label', { red: 'רמזור אדום', yellow: 'רמזור צהוב', green: 'רמזור ירוק' }[n.state]); } else show(li, false);
   const t = G.target; path = t ? M.path(t) : null; if (path) { const l = path.reduce((s, p, i) => i ? s + Math.hypot(p[0] - path[i - 1][0], p[1] - path[i - 1][1]) : 0, 0); goal(U.goal.replace('{plot}', M.name(t)).replace('{m}', Math.max(0, Math.round(l / 10) * 10)), M.goal(t)); } M.tick && M.tick();
   minimap(P, G.stage === 'done' || !M ? [] : marks(), path); zone(); drawLost();
 }
-let zc = null, zAt = null; /* zAt = the land use beside the car right now */ function zone() { let u = null; for (const z of W.city.zones) if (P.x > z.x0 - 7 && P.x < z.x1 + 7 && P.z > z.z0 - 7 && P.z < z.z1 + 7) { const s = Math.sin(P.h), c = Math.cos(P.h), rx = P.x - c * 5, rz = P.z + s * 5; if (rx > z.x0 - 7 && rx < z.x1 + 7 && rz > z.z0 - 7 && rz < z.z1 + 7) { u = z.use; break; } u = u || z.use; } if (P.x > 424) u = P.town && P.town.use ? P.town.use(P.z) : 'open'; if (P.x < -440) u = 'tour'; if (!u && P.z < -318) u = 'open'; /* the fields between the city and the suburb */ zAt = u; if (u && u !== zc) { zc = u; const [n, c] = TEXT.uses[u]; const e = $('#use'); e.textContent = n; e.style.setProperty('--u', c); } }
+let zc = null, zAt = null; /* zAt = the land use beside the car right now */ function zone() { let u = null; for (const z of W.city.zones) if (P.x > z.x0 - 7 && P.x < z.x1 + 7 && P.z > z.z0 - 7 && P.z < z.z1 + 7) { const s = Math.sin(P.h), c = Math.cos(P.h), rx = P.x - c * 5, rz = P.z + s * 5; if (rx > z.x0 - 7 && rx < z.x1 + 7 && rz > z.z0 - 7 && rz < z.z1 + 7) { u = z.use; break; } u = u || z.use; } if (P.x > 424) u = P.town && P.town.use ? P.town.use(P.z) : 'open'; if (P.x < -440) u = 'tour'; if (!u && P.z < -318) u = 'open'; /* the fields between the city and the suburb */ zAt = u; if (u && u !== zc) { zc = u; const [n, c] = TEXT.uses[u]; const e = $('#use'); e.textContent = n; $('#map').setAttribute('aria-label', `${n}. פתיחת מפת שימושי הקרקע`); e.style.setProperty('--u', c); } }
 function loop(t) { if (!running) return; requestAnimationFrame(loop); const raw = Math.max(0, t - last) / 1000 || .016; /* time never runs backwards after a pause */ last = t; update(Math.min(.05, raw) * (W.crash.slow || 1)); W.render();
   if (raw < .5) { frames++; ft += raw; if (ft > 2.5) { const f = frames / ft; frames = ft = 0; low = f < 27 ? low + 1 : 0; if (fps) fps.textContent = `${Math.round(f)} fps, רמה ${W.tier}`; if (low >= 2) { low = 0; degrade(); } } } }
 let fps = null;
@@ -87,9 +91,14 @@ function degrade() { if (W.setTier) { if (W.tier < 5) W.setTier(W.tier + 1); ret
 const hud = v => show($('#hud'), v), sfx = ok => (ok ? sound.good() : sound.bad());
 function drive() { voice.hush(); cam.chase(); show($('#drone'), false); hud(true); $('#hud').classList.remove('calm'); release(); input.freeze = false; }
 function stop() { input.freeze = true; release(); }
+// for students who cannot drive: a button takes them to the end of this drive (chosen in the accessibility page)
+let hopTo = null; function hop(f, label = ACC.hop) { hopTo = f; if (f) $('#hop').textContent = label; drawHop(); } function drawHop() { const b = $('#hop'), v = !!hopTo && acc.ride; if (b.hidden === v) show(b, v); if (v && !input.freeze) b.focus({ preventScroll: true }); }
+function arriveNow() { const k = G.target; if (!k || !G.arrive || input.freeze) return; const l = M.path(k), n = l && l.length; if (n > 1 && !(M.quiet && M.quiet(k))) { const [ax, az] = l[n - 2], [x, z] = l[n - 1], s = Math.hypot(x - ax, z - az) || 1, dx = (x - ax) / s, dz = (z - az) / s, X = x - dz * LANE, Z = z + dx * LANE; if (!W.traffic.cars.some(c => c.on && Math.hypot(c.x - X, c.z - Z) < 11)) P.place(X, Z, Math.atan2(dx, dz)); } G.arrive(k); }
 function nextTarget() { const l = M.keys.filter(k => G.pts[k] === null).map(k => [k, M.order ? 0 : Math.hypot(M.stop(k)[0] - P.x, M.stop(k)[1] - P.z)]).sort((a, b) => a[1] - b[1]); setTarget(l.length ? (l.length === 4 ? 'A' : l[0][0]) : null); }
 function setTarget(k) { G.target = k; beam.visible = !!k && !(M.quiet && M.quiet(k)); if (k) beam.position.set(M.stop(k)[0], 0, M.stop(k)[1]); }
 const ask = t => { $('#ask p').textContent = t; voice.say('', t); }, askBtn = (t, c = 'go') => { const b = el('button', { className: c, textContent: t }); $('#ask .bt').replaceChildren(b); b.focus({ preventScroll: true }); return b; }, noBtn = () => $('#ask .bt').replaceChildren();
+// nothing on the drone's card moves on by itself: every text stays until the student presses
+async function next() { const b = askBtn(U.next); if (relabel) relabel(); await press(b); noBtn(); sound.tap(); if (relabel) relabel(); }
 const v1 = new T.Vector3(), v2 = new T.Vector3();
 
 // in the drone view the picture moves away from the card, so the plot stays in the clear part of the screen
@@ -99,9 +108,9 @@ function frameLean() { const w = innerWidth, h = innerHeight; if (lean < .001) {
 // labels that sit on places in the scene
 let relabel = null;
 function labels(items) { const box = $('#labels'); box.replaceChildren(...items.map(i => i.b)); const place = () => { const h = innerHeight, q = $('#ask').getBoundingClientRect(), sd = beside(), w = innerWidth, wr = sd ? q.left - 6 : w, top = sd ? 62 : q.bottom + 64, used = []; for (const i of items) { v2.set(...i.at).applyMatrix4(W.cam.matrixWorldInverse); const back = v2.z > -1, side = Math.sign(v2.x) || 1; v1.set(...i.at).project(W.cam); if (back || Math.abs(v1.x) > 1.02) { v1.x = side * 2; if (back) v1.y = .2; i.b.classList.add('out', side > 0 ? 'rt' : 'lf'); } else i.b.classList.remove('out', 'rt', 'lf'); /* not in the picture: at the edge, with an arrow to its side */ const bw = i.b.offsetWidth / 2 + 8, bh = i.b.offsetHeight; let x = Math.max(bw, Math.min(wr - bw, (v1.x * .5 + .5) * w)), y = Math.max(top, Math.min(h - 26, (-v1.y * .5 + .5) * h)); if (y > h - 128 && x - bw < 130) x = 130 + bw; /* clear of the wind arrow */ const hit = q => used.some(u => Math.abs(u[0] - x) < u[2] + bw && Math.abs(u[1] - q) < bh + 12); if (hit(y)) for (let k = 1; k < 24; k++) { const q = y + (k & 1 ? 1 : -1) * Math.ceil(k / 2) * (bh + 14) * .34; if (q >= top && q <= h - 26 && !hit(q)) { y = q; break; } } used.push([x, y, bw]); /* the nearest free place above or below */ i.b.style.transform = `translate(calc(${x}px - 50%), calc(${y}px - 100% - 10px))`; } v1.copy(cam.l).project(W.cam); v2.set(cam.l.x + 30, cam.l.y, cam.l.z).project(W.cam); $('#wind svg').style.transform = `rotate(${Math.atan2((v2.x - v1.x) * w, (v2.y - v1.y) * h)}rad)`; }; place(); requestAnimationFrame(place); return relabel = place; }
-async function question(t, bids, k) { stepName(t, 2); let tries = G.miss[k] ? 1 : 0; ask(tries ? t.hint : t.q); noBtn(); const items = t.labels.map(([n, x, y, z, ok], i) => ({ b: el('button', { textContent: n }), at: [x, y, z], ok, i })), re = labels(items); addEventListener('resize', re); const p = await new Promise(r => { for (const i of items) i.b.onclick = () => { tries++; const bid = j => { if (bids && !j.b.querySelector('.bid')) j.b.append(el('span', { className: 'bid', textContent: bids[j.i] })); }; bid(i); if (i.ok || tries > 1) { for (const j of items) { j.b.onclick = null; j.b.className = j.ok ? 'ok' : 'no'; bid(j); } sfx(i.ok); r(i.ok ? MAX.survey[tries - 1] : MAX.survey[2]); } else { sound.bad(); i.b.className = 'no'; i.b.onclick = null; ask(t.hint); G.miss[k] = 1; save(); } re(); }; }); removeEventListener('resize', re); return p; }
+async function question(t, bids, k) { stepName(t, 2); $('#ask').focus({ preventScroll: true }); let tries = G.miss[k] ? 1 : 0; ask(tries ? t.hint : t.q); noBtn(); const items = t.labels.map(([n, x, y, z, ok], i) => ({ b: el('button', { textContent: n }), at: [x, y, z], ok, i })), re = labels(items); addEventListener('resize', re); const p = await new Promise(r => { for (const i of items) i.b.onclick = () => { tries++; const bid = j => { if (bids && !j.b.querySelector('.bid')) j.b.append(el('span', { className: 'bid', textContent: bids[j.i] })); }; bid(i); if (i.ok || tries > 1) { for (const j of items) { j.b.onclick = null; j.b.className = j.ok ? 'ok' : 'no'; bid(j); } sfx(i.ok); r(i.ok ? MAX.survey[tries - 1] : MAX.survey[2]); } else { sound.bad(); i.b.className = 'no'; i.b.onclick = null; ask(t.hint); G.miss[k] = 1; save(); } re(); }; }); removeEventListener('resize', re); return p; }
 // press and hold: the students release the smoke themselves
-async function hold(t, p) { await holdBtn(t); sound.puff(); flareAt = [p.x, p.z]; flare = 90; await wait(2600); }
+async function hold(t, p) { await holdBtn(t); sound.puff(); flareAt = [p.x, p.z]; flare = 90; await wait(900); await next(); }
 async function holdBtn(t) { ask(t.act); const b = askBtn('', 'go hold'); b.append(el('span', { textContent: t.actBtn[0] })); await new Promise(r => { let k = 0, on = 0, raf = 0, l = 0; const run = n => { k = Math.max(0, Math.min(1, k + (on ? 1 : -2) * Math.min(.05, (n - l) / 1000) / .8)); l = n; b.style.setProperty('--k', k); if (k >= 1) { fin(); return; } raf = k > 0 || on ? requestAnimationFrame(run) : 0; }, go = () => { on = 1; l = performance.now(); if (!raf) raf = requestAnimationFrame(run); }, fin = () => { cancelAnimationFrame(raf); r(); }; b.onpointerdown = e => { e.preventDefault(); go(); }; for (const e of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(e, () => { on = 0; }); let last = 0; b.onclick = e => { if (e.detail === 0) fin(); else { last++; if (last > 1) fin(); } }; }); noBtn(); }
 // put the factory on the park and take it off again: land value beside the homes moves
 async function swap(t, k) { ask(t.act); let on = false, seen = 0; const tags = t.homes.map((at, i) => ({ at, b: el('button', { className: 'tag', textContent: t.bids[i], tabIndex: -1 }) })), re = labels(tags); addEventListener('resize', re); await new Promise(r => { const sw = el('button', { className: 'go', textContent: t.actBtn[0] }), ok = el('button', { className: 'alt', textContent: 'המשך', hidden: true }); $('#ask .bt').replaceChildren(sw, ok); sw.focus({ preventScroll: true }); re(); sw.onclick = () => { on = !on; seen++; ghostOn(k, on); on ? sound.rumble(.8) : sound.tap(); tags.forEach((q, i) => { q.b.textContent = (on ? '▼ ' : '') + (on ? t.after : t.bids)[i]; q.b.classList.toggle('dn', on); }); sw.textContent = t.actBtn[on ? 1 : 0]; if (seen === 1) { show(ok); re(); } }; ok.onclick = r; }); removeEventListener('resize', re); ghostOn(k, true); noBtn(); }
@@ -111,13 +120,13 @@ let skip = false; // test bench only
 async function survey(k) {
   stop(); const p = W.PLOTS[k], t = TEXT.plots[k]; const bonus = laws.arrive(); sound.good(); if (bonus) tip(bonus, 2600, 'ok'); else tip.off(); for (let i = 0; i < 16 && Math.abs(P.speed) > .6; i++) await wait(80); await wait(bonus ? 900 : 250);
   hud(false); await arrival(t); if (skip) { G.pts[k] = 5; await cam.behind(200); return; } setTarget(null); hud(false); noBtn(); $('#labels').replaceChildren(); stepName(t, 1); ask(t.goal); $('#wind span').textContent = U.wind; const air = t.kind === 'smoke' || t.kind === 'check'; show($('#drone')); $('#wind').style.visibility = 'hidden'; if (t.kind !== 'swap') ghostOn(k, true); sound.drone && sound.drone(true);
-  shift(1); const far = tall() ? 1.18 : 1, o = t.cam; await cam.flyTo([p.x + o[0] * far, o[1] * far, p.z + o[2] * far], [p.x + o[3], 0, p.z - 8], 2300, tall() ? 62 : 50); if (air) $('#wind').style.visibility = '';
-  let pts; if (t.kind === 'smoke') { await hold(t, p); pts = await question(t, null, k); } else if (t.kind === 'bid') pts = await question(t, t.bids, k); else if (t.kind === 'swap') { pts = await question(t, null, k); await wait(1100); await swap(t, k); } else { pts = await question(t, null, k); await wait(900); await hold(t, p); await wait(1500); }
+  shift(1); const far = tall() ? 1.18 : 1, o = t.cam; await cam.flyTo([p.x + o[0] * far, o[1] * far, p.z + o[2] * far], [p.x + o[3], 0, p.z - 8], 2300, tall() ? 62 : 50); if (air) $('#wind').style.visibility = ''; await next();
+  let pts; if (t.kind === 'smoke') { await hold(t, p); pts = await question(t, null, k); } else if (t.kind === 'bid') pts = await question(t, t.bids, k); else if (t.kind === 'swap') { pts = await question(t, null, k); await next(); await swap(t, k); } else { pts = await question(t, null, k); await next(); await hold(t, p); }
   G.pts[k] = pts; if (pts === MAX.survey[0]) concept(t.concept); save(); stepName(t, 3); ask(t.why); const wb = askBtn(U.write); if (relabel) relabel(); await press(wb); noBtn(); sound.tap(); show($('#drone'), false); await notebook(k, done(), true, () => sound.tap()); $('#labels').replaceChildren(); flare = 0; W.flare.clear && W.flare.clear(); ghost.visible = false; W.city.plotMesh.C.visible = true; sound.drone && sound.drone(false); shift(0);
   await cam.behind(1500); fileBoxes(done(), true);
 }
 // one drive to the next stop; resolves with the stop that was reached
-async function leg(first) { drive(); if (first) { tip(document.body.classList.contains('keys') ? U.keys : U.steer, 6400); setTimeout(() => { if (!input.freeze) tip(U.lawTip, 6000); }, 6600); } laws.begin(); return new Promise(r => { G.arrive = q => { G.arrive = null; r(q); }; }); }
+async function leg(first) { drive(); if (G.target) tell(ACC.target.replace('{name}', M.name(G.target)).replace('{goal}', M.goal(G.target))); hop(arriveNow); if (first) { tip(document.body.classList.contains('keys') || matchMedia('(pointer:fine)').matches ? U.keys : U.steer, 6400); setTimeout(() => { if (!input.freeze) tip(U.lawTip, 6000); }, 6600); } laws.begin(); return new Promise(r => { G.arrive = q => { G.arrive = null; hop(null); r(q); }; }); }
 async function surveys() {
   nextTarget(); let n = done(); while (G.target) { const k = await leg(!n++); await survey(k); nextTarget(); }
 }
@@ -126,7 +135,7 @@ async function surveys() {
 async function build(k, quick) { // the site rises, smoke follows the wind, the paper reports
   const p = W.PLOTS[k], f = W.factory, F = tall() ? 1.3 : 1; hud(false); if (!quick) await cam.flyTo([p.x - 84 * F, 44, p.z + 82 * F], [p.x + 8, 14, p.z - 4], 2300, tall() ? 62 : 48); for (const m of Object.values(W.city.plotMesh)) m.visible = true; W.city.plotMesh[k].visible = false; f.visible = true; f.position.set(p.x, quick ? 0 : -44, p.z); factoryOn = quick; W.smoke.clear && W.smoke.clear(); if (quick) return;
   sound.rumble(3.6); const t0 = time; while (time - t0 < 3.4) { f.position.y = -44 * (1 - ease(Math.min(1, (time - t0) / 3.4))); if (Math.random() < .8) W.dust.emit(p.x + (Math.random() - .5) * 46, 1, p.z + (Math.random() - .5) * 66, 0, 2.5, 0, 5, 18, 3.2, .5); await wait(40); } f.position.y = 0; factoryOn = true; await wait(1300);
-  const n = $('#news'), good = k === TEXT.best; n.querySelector('strong').textContent = TEXT.news[k][0]; n.children[2].textContent = TEXT.news[k][1]; n.querySelector('em span').textContent = TEXT.newsTrust; n.querySelectorAll('em i').forEach((e, i) => e.classList.toggle('f', i < (good ? 4 : 2))); show(n); sfx(good); cam.flyTo([p.x - 46 * F, 66, p.z + 118 * F], [p.x + (tall() ? 26 : 50), 18, p.z - 6], 5600, tall() ? 66 : 48); await Promise.race([wait(6500), wait(900).then(() => press(n))]); show(n, false);
+  const n = $('#news'), good = k === TEXT.best; n.querySelector('strong').textContent = TEXT.news[k][0]; n.children[2].textContent = TEXT.news[k][1]; n.querySelector('em span').textContent = TEXT.newsTrust; n.querySelectorAll('em i').forEach((e, i) => e.classList.toggle('f', i < (good ? 4 : 2))); show(n); sfx(good); cam.flyTo([p.x - 46 * F, 66, p.z + 118 * F], [p.x + (tall() ? 26 : 50), 18, p.z - 6], 5600, tall() ? 66 : 48); await wait(900); await press(n); show(n, false);
 }
 const open_ = () => openQuestion(G.mission, G, save, sound);
 const factory = {
@@ -158,7 +167,7 @@ export function result() { // geography 85 + driving 15; a total never ends in 9
 }
 async function finish() { // photo of the city as the player left it
   hud(false); const [at, look, fov, foc] = M.photo(), ph = document.createElement('canvas'); ph.width = 1080; ph.height = 760; const r = W.r, c = W.cam; cam.mode = 'still'; const was = running; running = false; r.setPixelRatio(1); r.setSize(1620, 1140, false); c.aspect = 1620 / 1140; c.fov = fov; c.updateProjectionMatrix(); c.position.set(...at); c.lookAt(...look); W.focus(...foc); const far = W.far; W.far = 420; W.render(); ph.getContext('2d').drawImage(r.domElement, 0, 0, 1080, 760); W.far = far; cam.fov = 0; W.resize(); last = performance.now(); if (was) running = true; else { running = true; requestAnimationFrame(loop); } // the old loop is still queued: never start a second one
-  const d = result(); kept.drop(G.mission); kept.win(G.mission, d.score); sound.win(); await openCert(d, ph);
+  const d = result(); kept.drop(G.mission); kept.win(G.mission, d.score); lms.done(d.score); sound.win(); await openCert(d, ph);
 }
 // the certificate takes the height that the buttons leave; on a very small screen the page scrolls
 function fitCert() { const c = $('#cert'); if (c.hidden) return; const side = innerWidth > innerHeight; $('#certC').style.maxHeight = side ? '' : `${Math.max(300, c.clientHeight - $('#cert .act').offsetHeight - 34)}px`; }
@@ -172,7 +181,7 @@ async function openCert(d, photo) {
 }
 function save_() { const a = el('a', { href: URL.createObjectURL(file), download: file.name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
 function saver() { $('#save').onclick = save_; $('#share').onclick = async () => { try { await navigator.share({ files: [file], title: file.name.replace('.png', '') }); } catch (e) { if (e.name !== 'AbortError') save_(); /* this phone cannot share it: it is saved instead */ } }; }
-function freeDrive() { M.free && M.free(); laws.on = false; W.resize(); setTarget(null); goal(U.free, U.freeSub); path = null; show($('#file'), false); show($('#home')); show($('#toCert')); drive(); }
+function freeDrive() { hop(null); M.free && M.free(); laws.on = false; W.resize(); setTarget(null); goal(U.free, U.freeSub); path = null; show($('#file'), false); show($('#home')); show($('#toCert')); drive(); }
 
 // ---- start screen ----
 let chosen = 'factory', ready = () => {};
@@ -183,13 +192,13 @@ function lobby(back) { show($('#brief'), false); show($('#lobby')); $('#title').
 function brief(k, tile) {
   const m = TEXT.missions[k], a = tile && tile.querySelector('img').getBoundingClientRect(), p = $('#pic'), [h, l, n] = $('#info').children; chosen = k; pic(p, k, '(orientation:landscape) 56vw, 100vw'); named(h, m); l.textContent = m.line; n.textContent = m.learn; saved();
   show($('#lobby'), false); show($('#brief')); $('#title').scrollTop = 0; ready(); h.focus({ preventScroll: true }); if (history.state?.game !== k) history.pushState({ game: k }, ''); // the phone's back button returns to all the games
-  if (a && !matchMedia('(prefers-reduced-motion:reduce)').matches) { const b = p.getBoundingClientRect(), x = a.left + a.width / 2 - b.left - b.width / 2, y = a.top + a.height / 2 - b.top - b.height / 2; p.animate([{ transform: `translate(${x}px,${y}px) scale(${a.width / b.width})` }, { transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.7,.2,1)' }); }
+  if (a && !acc.calm) { const b = p.getBoundingClientRect(), x = a.left + a.width / 2 - b.left - b.width / 2, y = a.top + a.height / 2 - b.top - b.height / 2; p.animate([{ transform: `translate(${x}px,${y}px) scale(${a.width / b.width})` }, { transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.7,.2,1)' }); }
 }
 function home(first) {
   $('#four').onclick = () => brief('final'); $('#miss').replaceChildren(...Object.entries(TEXT.missions).filter(([k]) => k !== 'final').map(([k, m]) => { const b = el('button', { type: 'button' }, el('span', {}, named(el('b'), m), m.hook), pic(el('img', { alt: '' }), k, '(orientation:landscape) 35vw, 50vw')); b.dataset.g = k; b.onclick = () => brief(k, b); return el('li', {}, b); }));
   const up = () => { if (history.state?.game) history.back(); else lobby(true); }; $('#back').onclick = up; addEventListener('keydown', e => { if (e.code === 'Escape' && !$('#title').hidden && !$('#brief').hidden) up(); });
   addEventListener('popstate', e => { if ($('#title').hidden) return; const k = e.state?.game; if (TEXT.missions[k]) brief(k); else lobby(true); }); if (first) brief(first); else if (history.state?.game) history.replaceState(null, '');
-  { const a = $('#mail'), to = ['1002376832', 'educ.org.il'].join('@'); a.textContent = to; a.href = `mailto:${to}?subject=${encodeURIComponent('עיר על הקצה: עדכון על המשחק')}`; } // put together here, so that address collectors do not find it in the page
+  mail($('#mail'), 'עיר על הקצה: עדכון על המשחק'); show($('#host'), /github\.io$/.test(location.hostname)); $('#lms').textContent = lms.on ? ACC.lms : ''; for (const b of document.querySelectorAll('.acb')) { b.lastElementChild.textContent = ACC.open; b.onclick = async () => { const was = input.freeze; if (!was) stop(); await settings(); if (!was) input.freeze = false; drawHop(); if (relabel && !$('#drone').hidden) relabel(); }; }
   $('#prize span').textContent = TEXT.cert.prize; try { localStorage.removeItem('city-edge-certs'); } catch (e) { /* the game used to keep certificates here */ }
 }
 // a game that was stopped in the middle goes on from the last thing that was kept
@@ -219,22 +228,23 @@ async function boot() {
   saved(); $('#ask').append(speaker());
   $('#enter').onsubmit = e => { e.preventDefault(); if (st.disabled) return; if (!nm.value.trim()) { oops('כתבו שם פרטי או כינוי, ואז אפשר לצאת לדרך.'); nm.focus(); return; } G.mission = chosen; G.name = nm.value.trim(); nm.blur(); begin(); };
   // sound on or off: a button on the start screen, while driving and in the drone view, and the M key; the choice is kept on this device
-  { const all = [...document.querySelectorAll('.snd')], draw = () => { for (const b of all) { b.classList.toggle('off', !sound.on); b.lastElementChild.textContent = U.sound[sound.on ? 0 : 1]; b.setAttribute('aria-pressed', !sound.on); } }, flip = () => { sound.mute(sound.on); kept.habit('mute', sound.on ? null : 1); draw(); }; for (const b of all) b.onclick = flip; if (kept.habit('mute')) sound.mute(true); draw(); addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) flip(); }); }
+  { const all = [...document.querySelectorAll('.snd')], draw = () => { for (const b of all) { b.classList.toggle('off', !sound.on); b.lastElementChild.textContent = U.sound[sound.on ? 0 : 1]; b.setAttribute('aria-pressed', !sound.on); } }, flip = () => { sound.mute(sound.on); kept.habit('mute', sound.on ? null : 1); draw(); }; for (const b of all) b.onclick = flip; if (kept.habit('mute')) sound.mute(true); draw(); addEventListener('keydown', e => { if (e.code === 'KeyM' && acc.letters && !e.repeat && !e.ctrlKey && !e.metaKey && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) flip(); }); }
   $('#map').onclick = async () => { if (input.freeze || (M.noMap && M.noMap())) return; stop(); const free = G.stage === 'done'; const pick = !free && !M.order, t = await bigMap(P, free ? [] : marks(), pick, G.mission === 'rush'); if (t) setTarget(marks().find(m => m.t === t).k); input.freeze = false; };
   $('#file').onclick = async () => { if (M.notes) { if (input.freeze || !done()) return; stop(); await M.notes(); input.freeze = false; return; } const l = KS.filter(k => G.pts[k] !== null); if (input.freeze || !l.length) return; stop(); for (const k of l) await notebook(k, l.length, false); input.freeze = false; };
+  $('#hop').onclick = () => hopTo && hopTo();
   $('#fresh').onclick = () => restart($('#fresh').dataset.name, $('#fresh').dataset.mission); $('#pts').onclick = scoreBoard;
   $('#home').onclick = () => restart();
 }
 // what a mission in another file may use
-const kit = { zone: z => { W.city.zones.push(z); drawBase(W.city.zones, W.city.suburb.roads); }, G, sound, input, done, concept, save, fill, sfx, hud, drive, stop, leg, setTarget, ask, askBtn, noBtn, labels, relabel: () => relabel && relabel(), question, holdBtn, shift, finish, open: open_, use: () => { zone(); return zAt; }, get W() { return W; }, get P() { return P; }, get cam() { return cam; }, get laws() { return laws; } };
+const kit = { zone: z => { W.city.zones.push(z); drawBase(W.city.zones, W.city.suburb.roads); }, G, sound, input, done, concept, save, fill, sfx, hud, drive, stop, leg, hop, setTarget, ask, askBtn, noBtn, labels, relabel: () => relabel && relabel(), question, holdBtn, shift, finish, open: open_, use: () => { zone(); return zAt; }, next, get W() { return W; }, get P() { return P; }, get cam() { return cam; }, get laws() { return laws; } };
 // mission 3 brings its own places: they are fetched only when it is chosen
 // the red sports car belongs to mission 1; the others are fetched with their mission, together with a car that fits the story
 const CAST = { factory: ['mayor', 'ruti', 'sami', 'noa', 'ibrahim', 'victor'], rush: ['mayor', 'maya', 'avi', 'suha', 'tamar'], wave: ['chief', 'nila', 'rosa', 'kaio', 'amara'], chase: ['yael', 'noam', 'amit', 'rami', 'orit'], final: ['dana'] }; // their pictures are fetched before the first phone call
 async function begin() {
-  sound.start(); voice.wake(); oops(''); show($('#title'), false); meet(CAST[G.mission] || []);
+  window.focus(); sound.start(); voice.wake(); oops(''); show($('#title'), false); meet(CAST[G.mission] || []);
   if (G.mission !== 'factory') {
     const f = show($('#fade')); f.classList.add('on');
-    try { const id = G.mission, [own, late] = await Promise.all([import('./veh-own.js?v=c5e1228'), id === 'final' ? import('./mission-final.js?v=c5e1228') : id === 'wave' ? import('./mission-wave.js?v=c5e1228') : id === 'chase' ? import('./mission-chase.js?v=c5e1228') : null]); if (id !== 'final') { own.swap(W, id === 'wave' ? own.pickup() : await own.family(id === 'chase')); sound.motor = W.car.motor; if (id !== 'wave') W.car.passenger.visible = true; } M = late ? late[id](kit) : rush(kit); }
+    try { const id = G.mission, [own, late] = await Promise.all([import('./veh-own.js?v=30f849f'), id === 'final' ? import('./mission-final.js?v=30f849f') : id === 'wave' ? import('./mission-wave.js?v=30f849f') : id === 'chase' ? import('./mission-chase.js?v=30f849f') : null]); if (id !== 'final') { own.swap(W, id === 'wave' ? own.pickup() : await own.family(id === 'chase')); sound.motor = W.car.motor; if (id !== 'wave') W.car.passenger.visible = true; } M = late ? late[id](kit) : rush(kit); }
     catch (e) { console.error(e); f.classList.remove('on'); show(f, false); show($('#title')); oops(U.noNet); return; }
   } else M = factory;
   save(); M.run();

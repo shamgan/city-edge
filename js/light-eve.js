@@ -1,7 +1,7 @@
 // The lights of the evening, loaded with the first W.evening(k > 0): lamp heads with a halo, a map of the light on the ground
 // (street lamps and shop windows, read by every material), headlights and tail lights, and districts without power.
-import * as T from '../vendor/three.module.min.js?v=c5e1228';
-import { bake, hdr, lk, look, POWER, mapView } from './light-look.js?v=c5e1228';
+import * as T from '../vendor/three.module.min.js?v=30f849f';
+import { bake, hdr, lk, look, POWER, mapView } from './light-look.js?v=30f849f';
 
 const HEAD = { lamp: [7.02, 1.9, 5.6, 21, 1], lantern: [3.5, .5, 3, 11, .7] }; // height, arm, spread, reach, strength
 const WARM = [1, .66, .34], ADD = { transparent: true, depthWrite: false, toneMapped: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor };

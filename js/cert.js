@@ -1,6 +1,6 @@
 // The certificate: one tall picture that fits a phone screenshot.
-import { TEXT, MAX, textOf } from './content.js?v=c5e1228';
-const INK = '#10262c', CO = '#ff5b3a', SAND = '#ffe9c7', TEAL = '#1f8a8c', B = 'Rubik,sans-serif', K = 'Karantina,Rubik,sans-serif';
+import { TEXT, MAX, textOf } from './content.js?v=30f849f';
+const INK = '#10262c', CO = '#ff5b3a', SAND = '#ffe9c7', TEAL = '#1b7c7e', B = 'Rubik,sans-serif', K = 'Karantina,Rubik,sans-serif';
 export async function drawCert(c, d, photo) {
   await Promise.all(['700 90px Karantina', '800 60px Rubik', '600 40px Rubik'].map(f => document.fonts.load(f, 'אבג 123').catch(() => 0)));
   const g = c.getContext('2d'), W = 1080, H = 1620, R = W - 56, M = TEXT.missions[d.mission], Q = textOf(d.mission), L = TEXT.laws; g.setTransform(1, 0, 0, 1, 0, 0); g.direction = 'rtl'; g.textBaseline = 'alphabetic';

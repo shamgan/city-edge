@@ -10,52 +10,60 @@
 <meta property="og:image" content="https://shamgan.github.io/city-edge/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <title>עיר על הקצה</title>
 <meta name="description" content="משחק נהיגה תלת־ממדי שמלמד גיאוגרפיה עירונית: שימושי קרקע, איזור, נגישות, פרבור, יוממות, הגירה פנימית, עיור, אגן ניקוז, מי תהום ומפגעים סביבתיים.">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#10262c">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2310262c'/%3E%3Cpath d='M6 27V13h7v14zM14 27V6h6v21zM21 27V16h5v11z' fill='%23ff5b3a'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=c5e1228">
+<link rel="stylesheet" href="style.css?v=30f849f">
 </head>
 <body class="loading">
-<canvas id="view" aria-label="העיר בתלת־ממד"></canvas>
+<main>
+<canvas id="view" role="img" aria-label="העיר בתלת־ממד"></canvas>
+<div id="live" role="status"></div>
 <div id="photo"></div>
 
-<div id="hud" hidden>
+<div id="hud" role="region" aria-label="נהיגה" hidden>
   <div id="left"><button id="map" aria-label="פתיחת מפת שימושי הקרקע"><canvas id="mini" width="300" height="300"></canvas><span id="use"></span></button><button id="pts" hidden></button></div>
-  <div id="goal" role="status"><b id="goalT"></b><span id="goalD"></span></div>
+  <div id="goal"><b id="goalT"></b><span id="goalD"></span></div>
   <button id="file" aria-label="הרמזים"><span></span><i></i><i></i><i></i><i></i></button>
   <button id="mute" class="snd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M18.6 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M16.5 9l5 6M21.5 9l-5 6"/></svg><span></span></button>
-  <div id="road"><div id="light" hidden><i></i><i></i><i></i></div><div id="speed"><b>0</b> קמ"ש</div><div id="limit" aria-label="המהירות המותרת">50</div></div>
+  <button id="hop" class="go" hidden></button>
+  <button type="button" class="acb"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4" r="2.2"/><path d="M4 8.2l6 1.3v4L8 21M20 8.2l-6 1.3v4L16 21M10 9.5h4M10.4 13.6h3.2"/></svg><span></span></button>
+  <div id="road"><div id="light" hidden><i></i><i></i><i></i></div><div id="speed"><b>0</b> קמ"ש</div><div id="limit" role="img" aria-label="מהירות מותרת">50</div></div>
   <div id="gauge" hidden><span></span><i><u></u></i><b></b></div>
   <div id="free"><button id="here" hidden></button><button id="toCert" hidden>לתעודה</button><button id="home" hidden>למסך הבית</button></div>
   <div id="stick" aria-hidden="true"><i></i></div>
   <button id="gas" aria-label="גז"><span>גז</span></button>
   <button id="brake" aria-label="בלם"><span>בלם</span></button>
-  <button id="rev" aria-label="נסיעה לאחור"><span>רוורס</span></button>
-  <button id="horn" aria-label="צופר"><svg viewBox="0 0 24 24"><path d="M3 10v4h3l9 4V6L6 10H3zM18 9.5v5M21 8v8"/></svg></button>
+  <button id="rev" aria-label="רוורס, נסיעה לאחור"><span>רוורס</span></button>
+  <button id="horn" aria-label="צופר"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h3l9 4V6L6 10H3zM18 9.5v5M21 8v8"/></svg></button>
+  <div id="legend" hidden></div>
   <div id="tip" role="status"></div>
 </div>
 
-<div id="drone" hidden>
+<div id="drone" role="region" aria-label="מבט מהרחפן" hidden>
+  <div id="ask" role="group" aria-label="הרחפן" tabindex="-1"><div class="say1" role="status"><b></b><p></p></div><div class="bt"></div></div>
   <div id="labels"></div>
-  <div id="wind"><svg viewBox="0 0 60 60"><path d="M30 6 46 30H36v22H24V30H14z"/></svg><span></span></div>
+  <div id="wind"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 6 46 30H36v22H24V30H14z"/></svg><span></span></div>
   <div id="lost2" hidden></div>
   <button id="mute2" class="snd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M18.6 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M16.5 9l5 6M21.5 9l-5 6"/></svg><span></span></button>
-  <div id="ask" role="status"><b></b><p></p><div class="bt"></div></div>
+  <button type="button" class="acb"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4" r="2.2"/><path d="M4 8.2l6 1.3v4L8 21M20 8.2l-6 1.3v4L16 21M10 9.5h4M10.4 13.6h3.2"/></svg><span></span></button>
 </div>
 
 <div id="fade" role="status" hidden><b></b><span></span></div>
-<div id="call" class="sheet" role="dialog" aria-modal="true" hidden><div class="face"></div><div class="txt"><b></b><p></p></div><button class="go">המשך</button></div>
-<div id="arrive" class="sheet plain" role="dialog" aria-modal="true" hidden><h2></h2><p></p><ol></ol><button class="go"></button></div>
+<div id="call" class="sheet" role="dialog" aria-modal="true" hidden><div class="face"></div><div class="txt"><b></b><p aria-live="polite"></p></div><button class="go">המשך</button></div>
+<div id="arrive" class="sheet plain" role="dialog" aria-modal="true" aria-describedby="arriveP" hidden><h2></h2><p id="arriveP"></p><ol></ol><button class="go"></button></div>
 <div id="note" class="panel" role="dialog" aria-modal="true" hidden></div>
 <div id="board" class="panel" role="dialog" aria-modal="true" hidden></div>
 <div id="score" class="panel" role="dialog" aria-modal="true" hidden></div>
 <div id="bigmap" class="panel" role="dialog" aria-modal="true" hidden></div>
+<div id="acc" class="panel" role="dialog" aria-modal="true" aria-label="הגדרות נגישות" hidden></div>
 <button id="res" class="paper" hidden></button>
-<button id="news" class="paper" hidden><small>חדשות העיר</small><strong></strong><span></span><em><span></span><i></i><i></i><i></i><i></i><i></i></em></button>
+<button id="news" class="paper" hidden><small>חדשות העיר</small><strong></strong><span></span><em><span></span><i></i><i></i><i></i><i></i><i></i></em><u class="nx">המשך</u></button>
 
 <div id="cert" role="dialog" aria-modal="true" hidden><canvas id="certC" width="1080" height="1620"></canvas><div class="act"><p></p><button class="go" id="share"></button><button class="alt" id="save"></button><button id="again" class="alt"></button><button id="fresh" class="alt"></button></div></div>
 
-<main id="title">
+<div id="title">
+  <button type="button" class="acb"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4" r="2.2"/><path d="M4 8.2l6 1.3v4L8 21M20 8.2l-6 1.3v4L16 21M10 9.5h4M10.4 13.6h3.2"/></svg><span></span></button>
   <section id="lobby">
     <div class="t"><h1>עיר<br>על הקצה</h1><img id="logo" src="assets/logo.webp" width="720" height="475" alt="מגמת גיאוגרפיה, אדם וסביבה"><div id="by">נבנה ע"י נדב שמגר בעזרת בינה מלאכותית</div><p class="oops" role="alert" hidden></p></div>
     <div id="cross"><button type="button" id="four" data-g="final"><b>5</b>האתגר המסכם</button><ol id="miss"></ol></div>
@@ -65,15 +73,18 @@
     <img id="pic" width="1440" height="960" alt="">
     <div id="info"><h2 tabindex="-1"></h2><p></p><p class="learn"></p><div id="prize"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14l-2 8 7-3 7 3-2-8"/><circle cx="12" cy="9" r="7"/><path class="s" d="M12 5.2l1.2 2.5 2.7.4-2 1.9.5 2.7-2.4-1.3-2.4 1.3.5-2.7-2-1.9 2.7-.4z"/></svg><span></span></div></div>
     <div id="bar"><i></i></div>
-    <form id="enter"><p class="oops" role="alert" hidden></p><button type="button" id="goon" hidden></button><label for="name">איך לקרוא לכם?</label><div class="row"><input id="name" maxlength="14" autocomplete="off" placeholder="שם פרטי או כינוי"><button class="go" id="start" disabled>טוענים את העיר</button></div><button type="button" id="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2h9v9H2zM13 2h9v9h-9zM2 13h9v9H2zM13 13h9v9h-9z"/></svg>לכל המשחקים</button></form>
+    <form id="enter"><p class="oops" role="alert" hidden></p><button type="button" id="goon" hidden></button><label for="name">איך לקרוא לכם?</label><div class="row"><input id="name" maxlength="14" autocomplete="nickname" placeholder="שם פרטי או כינוי"><button class="go" id="start" disabled>טוענים את העיר</button></div><button type="button" id="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2h9v9H2zM13 2h9v9h-9zM2 13h9v9H2zM13 13h9v9h-9z"/></svg>לכל המשחקים</button></form>
   </section>
   <footer id="law">
     <p><b>על האתר.</b> המשחק נבנה לצורכי לימוד, בלי כוונת רווח, בלי תשלום ובלי פרסומות. כל האנשים, החברות והמקומות בו בדויים.</p>
-    <p><b>פרטיות.</b> אנחנו לא אוספים מידע אישי. אין באתר הרשמה, עוגיות או מעקב. השם, ההתקדמות והתשובות שכותבים כאן נשמרים רק במכשיר שלכם, עד 30 יום, כדי שאפשר יהיה להמשיך משחק שהופסק. במכשיר משותף כדאי למחוק אותם בסוף: <button type="button" id="forget"></button> האתר מתארח ב־GitHub, ששומרת כתובות IP של מבקרים לצורכי אבטחה.</p>
-    <p><b>מצאתם טעות, תוכן בעייתי או קושי בנגישות?</b> נשמח לקבל עדכון במייל: <a id="mail" dir="ltr"></a></p>
+    <p><b>פרטיות.</b> אנחנו לא אוספים מידע אישי. אין באתר הרשמה, עוגיות או מעקב. השם, ההתקדמות והתשובות שכותבים כאן נשמרים רק במכשיר שלכם, עד 30 יום, כדי שאפשר יהיה להמשיך משחק שהופסק. במכשיר משותף כדאי למחוק אותם בסוף: <button type="button" id="forget"></button> <span id="host">האתר מתארח ב־GitHub, ששומרת כתובות IP של מבקרים לצורכי אבטחה.</span> <span id="lms"></span></p>
+    <p><b>מצאתם טעות, תוכן בעייתי או קושי בנגישות?</b> נשמח לקבל עדכון במייל: <a id="mail" dir="ltr"></a> <a href="accessibility.html" target="_blank" rel="noopener">הצהרת נגישות</a></p>
     <details id="cred"><summary>קרדיטים</summary><p dir="ltr">Car: “Car Concept” © Khronos / Darmstadt Graphics Group, CC BY 4.0, simplified; based on a public-domain model by Unity Fan. People and portraits: Microsoft Rocketbox Avatar Library © 2020 Microsoft (MIT). Surfaces and rooms: Poly Haven, ambientCG (CC0). 3D engine: three.js (MIT). Fonts: Rubik, Karantina (OFL).</p></details>
   </footer>
+</div>
 </main>
-<script type="module" src="js/main.js?v=c5e1228"></script>
+<noscript><p id="noj">כדי לשחק צריך להפעיל JavaScript בדפדפן.</p></noscript>
+<script src="js/local.js?v=30f849f"></script>
+<script type="module" src="js/main.js?v=30f849f"></script>
 </body>
 </html>

@@ -1,9 +1,9 @@
 // כל הטקסטים של המשחק. אפשר לערוך כאן בלי לגעת בקוד.
 // {name} שם השחקן, {plot} שם המגרש, {m} מטרים, {n} מספר, {v} מהירות, {max} המהירות המותרת.
-import { RUSH } from './content-rush.js?v=c5e1228';
-import { WAVE } from './content-wave.js?v=c5e1228';
-import { CHASE } from './content-chase.js?v=c5e1228';
-import { FINAL } from './content-final.js?v=c5e1228';
+import { RUSH } from './content-rush.js?v=30f849f';
+import { WAVE } from './content-wave.js?v=30f849f';
+import { CHASE } from './content-chase.js?v=30f849f';
+import { FINAL } from './content-final.js?v=30f849f';
 export const textOf = id => ({ rush: RUSH, wave: WAVE, chase: CHASE, final: FINAL }[id] || TEXT); // הטקסטים של כל משימה
 export const TEXT = {
   uses: { // שימושי קרקע: שם וצבע במפה
@@ -23,7 +23,7 @@ export const TEXT = {
     wind: 'הרוח נושבת מזרחה', free: 'נסיעה חופשית', freeSub: 'אין ניקוד. יש אנשים ברחוב, סעו בזהירות',
     noNet: 'המשימה לא נטענה. בדקו את החיבור לאינטרנט ונסו שוב.',
     sound: ['השתקת הקול', 'הפעלת הקול'],
-    lawTip: 'יש אנשים ברחוב: עוצרים באדום, נוסעים לפי התמרור ובצד ימין. נהיגה זהירה שווה 15 נקודות.', steer: 'הגלגל להיגוי. גז, בלם ורוורס מימין. גררו את המסך כדי להביט סביב', keys: 'חצים לנהיגה ולבלימה, R לרוורס, H לצופר. גררו עם העכבר כדי להביט סביב', revTip: 'לנסיעה לאחור לחצו R',
+    lawTip: 'יש אנשים ברחוב: עוצרים באדום, נוסעים לפי התמרור ובצד ימין. נהיגה זהירה שווה 15 נקודות.', steer: 'הגלגל להיגוי. גז, בלם ורוורס מימין. גררו את המסך כדי להביט סביב', keys: 'נוהגים עם החצים: למעלה גז, למטה בלם, ימינה ושמאלה היגוי. R לרוורס, H לצופר', next: 'המשך', legend: ['גז', 'בלם', 'היגוי', 'רוורס'], revTip: 'לנסיעה לאחור לחצו R',
   },
   rows: ['העשן', 'הקרקע', 'המשאיות', 'העובדים'], short: { A: 'החוף', B: 'המע"ר', C: 'הפארק', D: 'המזרח' },
   clueFor: 'הוא יעזור לכם לבחור בסוף את המגרש המתאים.',

@@ -1,10 +1,10 @@
 // Shared parts of mission 3 "the wave": small houses, yards, stalls, signs, standing people. (owner: world builder)
-import * as T from '../vendor/three.module.min.js?v=c5e1228';
-import { Geo } from './city-geo.js?v=c5e1228';
-import { L, rnd, pick } from './materials.js?v=c5e1228';
-import { makeKit } from './city-kit.js?v=c5e1228';
-import { SignGeo } from './city-signs.js?v=c5e1228';
-import { crowdData } from './veh-crowd.js?v=c5e1228';
+import * as T from '../vendor/three.module.min.js?v=30f849f';
+import { Geo } from './city-geo.js?v=30f849f';
+import { L, rnd, pick } from './materials.js?v=30f849f';
+import { makeKit } from './city-kit.js?v=30f849f';
+import { SignGeo } from './city-signs.js?v=30f849f';
+import { crowdData } from './veh-crowd.js?v=30f849f';
 
 export const P = L.plain, nop = () => {}, frame = () => new Promise(r => setTimeout(r, 0));
 export const BRICK = [.80, .43, .30], BLOCK = [.74, .73, .71], CONC = [.70, .68, .65], WOOD = [.46, .32, .21], IRON = [.42, .30, .24], TIN = [.80, .79, .77], RUST = [.74, .52, .40], WHITE = [.93, .91, .86], DARK = [.10, .10, .11], STEEL = [.55, .57, .58];

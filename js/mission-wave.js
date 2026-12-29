@@ -1,15 +1,15 @@
 // Mission 3, "הגל": from a village to the big city. See why people leave, where they live, what they live on and what gives way; choose two investments.
 // Words: content-wave.js. Places: wave-world.js, built only when this mission is chosen. Loaded by main.js on demand.
-import { WAVE as R, WAVE_MAX as X } from './content-wave.js?v=c5e1228';
-import { wait, el, call, press, drawPlace, usePlace } from './ui.js?v=c5e1228';
-import { ease, tall } from './camera.js?v=c5e1228';
-import { KS, fly, tools } from './mission-kit.js?v=c5e1228';
-import { buildWave } from './wave-world.js?v=c5e1228';
+import { WAVE as R, WAVE_MAX as X } from './content-wave.js?v=30f849f';
+import { wait, el, call, press, drawPlace, usePlace } from './ui.js?v=30f849f';
+import { ease, tall } from './camera.js?v=30f849f';
+import { KS, fly, tools } from './mission-kit.js?v=30f849f';
+import { buildWave } from './wave-world.js?v=30f849f';
 
 const EX = 410, LANE = 406.8, HOME = () => new Date().getFullYear();
 
 export function wave(K) {
-  const { W, P, cam, G, sound } = K, { extra, cut, fade, note, chips, arrive, board, look, reveal, risk, result, ending } = tools(K, R, X);
+  const { W, P, cam, G, sound } = K, { extra, cut, fade, note, chips, arrive, board, look, reveal, slid, shown, risk, result, ending } = tools(K, R, X);
   let V = null, at = null, out = false; // out = on the way from the field to the main road // the places, and the one that is shown: 'village' | 'city'
 
   // ---- where things are ----
@@ -37,20 +37,20 @@ export function wave(K) {
     async field(t) { // one tractor does the work of thirty people
       K.ask(t.act); const [n] = chips([[t.count[0], t.from]]); await press(K.askBtn(t.actBtn[0])); K.noBtn(); sound.rumble(5); const t0 = performance.now(), ms = 6000;
       await new Promise(r => { const go = () => { const k = Math.min(1, (performance.now() - t0) / ms), v = Math.round(t.from + (t.to - t.from) * Math.min(1, k * 1.15)); V.village.tractor(k); if (+n.textContent !== v) { n.textContent = v; V.village.workers(v); } k < 1 ? requestAnimationFrame(go) : r(); }; go(); });
-      chips([[`${t.count[0]}: ${t.from}, ${t.now}`, t.to]]); await wait(1100);
+      chips([[`${t.count[0]}: ${t.from}, ${t.now}`, t.to]]); await K.next();
     },
     async years(t) { // twenty years at the edge of the city
       const Y = HOME(), c = el('b', { className: 'time', textContent: Y - 20 }), r = el('input', { type: 'range', min: 0, max: 100, step: 1, value: 0 }), p = el('span', { className: 'chip' }, t.people + ' ', el('b')); r.setAttribute('aria-label', t.act); extra.replaceChildren(c, el('div', { className: 'clock' }, el('span', { textContent: t.then }), r, el('span', { textContent: t.today })), p); K.ask(t.act);
       let since = 0; const [a, b] = t.range, set = () => { const v = +r.value / 100; c.textContent = Math.round(Y - 20 + v * 20); r.setAttribute('aria-valuetext', c.textContent); p.lastElementChild.textContent = t.mil.replace('{n}', (a * Math.pow(b / a, v)).toFixed(1)); V.hood.grow(v); since = v > .93 ? since || performance.now() : 0; }; r.oninput = set; set(); r.focus({ preventScroll: true });
-      await new Promise(done => { const i = setInterval(() => { if (since && performance.now() - since > 1300) { clearInterval(i); done(); } }, 100); }); r.disabled = true; r.value = 100; set();
+      await slid(() => since); r.disabled = true; r.value = 100; set();
     },
     async jobs(t) { // three offers
-      K.ask(t.act); const s = V.market.spots, q = [s.fruit, s.phones, s.plant]; await reveal(t.tags.map(([n, v], i) => ({ at: q[i], b: el('button', { className: 'hid', textContent: `${n}: ?` }), open: `${n}: ${v}` }))); await wait(2600); chips(t.tags.map(([n, v]) => [n + ':', v, 'txt']));
+      K.ask(t.act); const s = V.market.spots, q = [s.fruit, s.phones, s.plant]; await reveal(t.tags.map(([n, v], i) => ({ at: q[i], b: el('button', { className: 'hid', textContent: `${n}: ?` }), open: `${n}: ${v}` }))); await K.next(); chips(t.tags.map(([n, v]) => [n + ':', v, 'txt']));
     },
     async grid(t) { // the same station, more and more families
       K.ask(t.act); let fam = t.first; const show = i => chips([[t.fam, fam.toLocaleString('he')], [t.load, t.loads[i] + '%', t.loads[i] > 95 ? 'bad' : '']]); show(0); const b = K.askBtn(t.actBtn[0]);
       for (let i = 1; i < t.loads.length; i++) { await press(b); fam += 1000; sound.tap(); show(i); }
-      K.noBtn(); sound.rumble(1.2); W.cut(dark()); await wait(2400);
+      K.noBtn(); sound.rumble(1.2); W.cut(dark()); await wait(900); await K.next();
     },
   };
 
@@ -67,7 +67,7 @@ export function wave(K) {
   async function build(pair, quick) {
     clean(); if (quick) { for (const k of pair.split('+')) put(k); later(pair); await cam.flyTo(...fly(over(), 10)); return; }
     K.hud(false); await city(false); await cam.flyTo(...fly(wide(), 10));
-    for (const k of pair.split('+')) { if (k === 'village') { await fade('', null, R.villages, async () => { await village(); await cam.flyTo(...fly(view.A(), 10)); }); await wait(500); put(k); sound.rumble(1.6); await wait(2600); await fade('', null, R.cityAgain, async () => { await city(false); await cam.flyTo(...fly(wide(), 10)); }); } else { const v = k === 'infra' ? view.B() : k === 'towers' ? wide() : shot(V.remedy); await cam.flyTo(...fly(v, 2000)); put(k); sound.rumble(2); await wait(2600); } }
+    for (const k of pair.split('+')) { if (k === 'village') { await fade('', null, R.villages, async () => { await village(); await cam.flyTo(...fly(view.A(), 10)); }); await wait(500); put(k); sound.rumble(1.6); await wait(900); await shown(k); await fade('', null, R.cityAgain, async () => { await city(false); await cam.flyTo(...fly(wide(), 10)); }); } else { const v = k === 'infra' ? view.B() : k === 'towers' ? wide() : shot(V.remedy); await cam.flyTo(...fly(v, 2000)); put(k); sound.rumble(2); await wait(900); await shown(k); } }
     await fade('19:10', null, R.later, async () => { await city(true); W.relight(); later(pair); await cam.flyTo(...fly(over(), 10)); await wait(400); }); await result(pair, () => { const [a, b, f] = over(); cam.flyTo([a[0] - 10, a[1] - 6, a[2] + 8], b, 9000, f); });
   }
   const put = k => (k === 'infra' ? services(true) : k === 'village' ? V.village.after(true) : V.remedy[k](true));

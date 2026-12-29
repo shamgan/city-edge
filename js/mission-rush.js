@@ -1,16 +1,16 @@
 // Mission 2, "שעת שיא": drive Maya from the suburb to work, see how the morning jam is made, choose two remedies.
 // All words are in content-rush.js. main.js hands over what it owns as K (see `kit` there).
-import { RUSH as R, RUSH_MAX as X } from './content-rush.js?v=c5e1228';
-import { wait, el, call, press, tip, route } from './ui.js?v=c5e1228';
-import { KS, hm, fly, V, tools } from './mission-kit.js?v=c5e1228';
-import { ease, tall } from './camera.js?v=c5e1228';
+import { RUSH as R, RUSH_MAX as X } from './content-rush.js?v=30f849f';
+import { wait, el, call, press, tip, route } from './ui.js?v=30f849f';
+import { KS, hm, fly, V, tools } from './mission-kit.js?v=30f849f';
+import { ease, tall } from './camera.js?v=30f849f';
 
 const EX = 410, CITY = [-73.2, -110, 0], HUB = [-70, 0];
 
 export function rush(K) {
   const { W, P, cam, laws, G, sound } = K, S = W.city.suburb, C = W.city.changes, Q = W.traffic.rush, MESH = { bus: C.busLane, office: C.office, lane: C.lane, garage: C.garage };
 
-  const { extra, cut, fade, note, chips, arrive, board, look, reveal, risk, result, ending } = tools(K, R, X);
+  const { extra, cut, fade, note, chips, arrive, board, look, reveal, slid, shown, risk, result, ending } = tools(K, R, X);
 
   // ---- where things are ----
   let tl = null, tt = -1e9; const tail = () => { const n = performance.now(); if (n - tt > 200) { tt = n; tl = Q.tail(); } return tl; };
@@ -42,19 +42,19 @@ export function rush(K) {
   // ---- what the student does before each question ----
   const act = {
     async tags(t) { // two hidden prices
-      K.ask(t.act); const at = [S.garden, [-70, 60, -60]]; await reveal(t.tags.map(([n, v], i) => ({ at: at[i], b: el('button', { className: 'hid', textContent: `${n}: ?` }), open: `${n} ${v}` }))); await wait(1500); chips(t.tags);
+      K.ask(t.act); const at = [S.garden, [-70, 60, -60]]; await reveal(t.tags.map(([n, v], i) => ({ at: at[i], b: el('button', { className: 'hid', textContent: `${n}: ?` }), open: `${n} ${v}` }))); await K.next(); chips(t.tags);
     },
     async clock(t) { // the sun and the full side of the road follow the finger
       K.ask(t.act); const c = el('b', { className: 'time', textContent: '07:30' }), r = el('input', { type: 'range', min: 0, max: 100, step: 1, value: 0 }); r.setAttribute('aria-label', t.act); extra.replaceChildren(c, el('div', { className: 'clock' }, el('span', { textContent: t.am }), r, el('span', { textContent: t.pm })));
       let mode = 'am', since = 0; const set = () => { const v = +r.value; c.textContent = hm(Math.round((450 + v * 5.7) / 10) * 10); r.setAttribute('aria-valuetext', c.textContent); W.setDay(v / 100); const m = v < 30 ? 'am' : v < 70 ? 'off' : 'pm'; if (m !== mode) { mode = m; go(m, 1, false); sound.tap(); } since = v > 93 ? since || performance.now() : 0; }; r.oninput = set; r.focus({ preventScroll: true });
-      await new Promise(done => { const i = setInterval(() => { if (since && performance.now() - since > 1300) { clearInterval(i); done(); } }, 100); }); r.disabled = true; r.value = 100; set();
+      await slid(() => since); r.disabled = true; r.value = 100; set();
     },
     async bus(t) { // forty cars become one bus, the number of travellers stays
       K.ask(t.act); const [cars] = chips([[t.count[0], 40], [t.count[1], 40]]); await press(K.askBtn(t.actBtn[0])); K.noBtn(); const ms = 5200, t0 = performance.now(); let over = false; const go = () => { if (over) return; const n = Math.max(1, 40 - Math.floor((performance.now() - t0) / ms * 41)); if (+cars.textContent !== n) { cars.textContent = n; if (n % 5 === 0) sound.tap(); } requestAnimationFrame(go); }; go();
-      await Q.swap(EX - 3.2, tail().z + 60, 40, ms); over = true; chips(t.count.map((n, i) => [`${n}: 40, ${t.now}`, i ? 40 : 0])); await wait(1200);
+      await Q.swap(EX - 3.2, tail().z + 60, 40, ms); over = true; chips(t.count.map((n, i) => [`${n}: 40, ${t.now}`, i ? 40 : 0])); await K.next();
     },
     async air(t) { // three readings
-      await K.holdBtn(t); const at = [[72, 4, -61], [-8, 26, -84], [330, 10, -500]], items = t.air.map(([n, v], i) => ({ at: at[i], b: el('button', { className: 'tag' + (i < 2 ? ' dn' : ''), textContent: `${n}: ${v}`, tabIndex: -1 }) })); const re = K.labels(items); for (const q of items) q.b.style.opacity = 0; for (const q of items) { q.b.style.opacity = 1; sound.tap(); await wait(850); } await wait(1100); removeEventListener('resize', re); chips(t.air.map((a, i) => [...a, i < 2 ? 'bad' : 'good']));
+      await K.holdBtn(t); const at = [[72, 4, -61], [-8, 26, -84], [330, 10, -500]], items = t.air.map(([n, v], i) => ({ at: at[i], b: el('button', { className: 'tag' + (i < 2 ? ' dn' : ''), textContent: `${n}: ${v}`, tabIndex: -1 }) })); const re = K.labels(items); for (const q of items) q.b.style.opacity = 0; for (const q of items) { q.b.style.opacity = 1; sound.tap(); await wait(850); } await K.next(); removeEventListener('resize', re); chips(t.air.map((a, i) => [...a, i < 2 ? 'bad' : 'good']));
     },
   };
 
@@ -65,14 +65,14 @@ export function rush(K) {
   const bars = v => { const w = 164, h = 78, b = w / v.length; return `<svg viewBox="-14 -20 ${w + 38} ${h + 41}" aria-hidden="true"><path d="M0 0V${h}H${w}" fill="none" stroke="currentColor" stroke-width="1.6"/>${v.map((n, i) => `<rect x="${(i * b + 1.4).toFixed(1)}" y="${(h - n * .72).toFixed(1)}" width="${(b - 2.4).toFixed(1)}" height="${(n * .72).toFixed(1)}" rx="1"/>`).join('')}${R.graphX.map((t, i) => (i % 2 ? '' : `<text x="${((i * 2 + .5) * b).toFixed(1)}" y="${h + 16}">${t}</text>`)).join('')}<text x="12" y="-7">${R.graphAxes[0]}</text><text x="${w + 6}" y="${h + 16}">${R.graphAxes[1]}</text></svg>`; };
   async function graph() {
     const { p, f, ft, end } = board(R.graphTitle, R.graphSub, 'wide'), o = el('div', { className: 'graphs' }); p.append(o, f, ft); let tries = G.miss.follow === undefined ? 0 : 1; if (!tries) f.textContent = ''; const good = R.graphs.findIndex(g => g[1]);
-    const pts = await new Promise(r => { const bs = R.graphs.map(([v, ok, why], i) => { const b = el('button'); b.innerHTML = bars(v); b.setAttribute('aria-label', `גרף ${i + 1}. הרבה מכוניות בשעות: ${v.map((n, j) => (n >= 90 ? j + 6 : 0)).filter(Boolean).join(', ')}`); if (G.miss.follow === i) { b.className = 'no'; b.disabled = true; f.textContent = why; } b.onclick = () => { tries++; K.sfx(ok); b.className = ok ? 'ok' : 'no'; b.disabled = true; if (ok || tries > 1) { bs.forEach((q, j) => { q.disabled = true; if (j === good) q.className = 'ok'; }); f.textContent = R.graphWhy; r(ok ? X.graph[tries - 1] : X.graph[2]); } else { f.textContent = why; G.miss.follow = i; K.save(); f.scrollIntoView({ block: 'nearest' }); } }; o.append(b); return b; }); }); await end(); return pts;
+    const pts = await new Promise(r => { const bs = R.graphs.map(([v, ok, why], i) => { const b = el('button'); b.innerHTML = bars(v); b.append(el('span', { className: 'vh', textContent: `גרף ${i + 1}. הרבה מכוניות בשעות: ${v.map((n, j) => (n >= 90 ? j + 6 : 0)).filter(Boolean).join(', ')}` })); if (G.miss.follow === i) { b.className = 'no'; b.disabled = true; f.textContent = why; } b.onclick = () => { tries++; K.sfx(ok); b.className = ok ? 'ok' : 'no'; b.disabled = true; if (ok || tries > 1) { bs.forEach((q, j) => { q.disabled = true; if (j === good) q.className = 'ok'; }); f.textContent = R.graphWhy; r(ok ? X.graph[tries - 1] : X.graph[2]); } else { f.textContent = why; G.miss.follow = i; K.save(); f.scrollIntoView({ block: 'nearest' }); } }; o.append(b); return b; }); }); await end(); return pts;
   }
   // ---- the chosen actions rise in the city; five years later the road shows what they did ----
   const SITE = { office: () => V([474, 74, -300], [368, 10, -392], 50), bus: () => V([446, 30, -470], [402, 0, -392], 54), lane: () => V([446, 30, -470], [402, 0, -392], 54), garage: () => V([-96, 46, 62], [-34, 6, -2], 54, 1.15) }, OVER = load => (load < .4 ? V([442, 44, -506], [394, -12, -392], 54, 1) : V([436, 40, -330], [398, -14, -240], 54, 1)); // a road that is open again, or the jam that is still there
   async function build(pair, quick) {
     const on = pair.split('+'), load = R.results[pair][1]; for (const k in MESH) { MESH[k].visible = !!quick && on.includes(k); MESH[k].position.y = 0; } W.city.plotMesh.B.visible = true; const after = () => { go('am', load, on.includes('bus')); W.smog = .85 * (.35 + .65 * load); };
     if (quick) { after(); await cam.flyTo(...fly(OVER(load), 10)); return; } K.hud(false); go('am', 1, false);
-    for (const k of on) { const m = MESH[k], h = W.city.changes.at[k === 'bus' ? 'busLane' : k][2]; await cam.flyTo(...fly(SITE[k](), 2000)); m.visible = true; if (k === 'garage') W.city.plotMesh.B.visible = false; const ms = h ? 2600 : 700, t0 = performance.now(), [x, , ] = W.city.changes.at[k === 'bus' ? 'busLane' : k], z = W.city.changes.at[k === 'bus' ? 'busLane' : k][1]; h ? sound.rumble(ms / 1000) : sound.tap(); for (;;) { const e = Math.min(1, (performance.now() - t0) / ms); m.position.y = -(h || .12) * (1 - ease(e)); if (h && Math.random() < .7) W.dust.emit(x + (Math.random() - .5) * 60, 1, z + (Math.random() - .5) * 80, 0, 2.5, 0, 5, 18, 3, .45); if (e >= 1) break; await wait(33); } m.position.y = 0; await wait(900); }
+    for (const k of on) { const m = MESH[k], h = W.city.changes.at[k === 'bus' ? 'busLane' : k][2]; await cam.flyTo(...fly(SITE[k](), 2000)); m.visible = true; if (k === 'garage') W.city.plotMesh.B.visible = false; const ms = h ? 2600 : 700, t0 = performance.now(), [x, , ] = W.city.changes.at[k === 'bus' ? 'busLane' : k], z = W.city.changes.at[k === 'bus' ? 'busLane' : k][1]; h ? sound.rumble(ms / 1000) : sound.tap(); for (;;) { const e = Math.min(1, (performance.now() - t0) / ms); m.position.y = -(h || .12) * (1 - ease(e)); if (h && Math.random() < .7) W.dust.emit(x + (Math.random() - .5) * 60, 1, z + (Math.random() - .5) * 80, 0, 2.5, 0, 5, 18, 3, .45); if (e >= 1) break; await wait(33); } m.position.y = 0; await wait(400); await shown(k); }
     await fade('07:38', null, R.later, async () => { after(); await cam.flyTo(...fly(OVER(load), 10)); await wait(500); });
     const o = OVER(load); await result(pair, () => { cam.flyTo([o[0][0] - 6, o[0][1] - 10, o[0][2] + 22], [o[1][0], o[1][1], o[1][2] + 22], 9000, o[2]); });
   }

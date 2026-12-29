@@ -1,7 +1,8 @@
 // What every mission with stops, a notebook, a chain and a choice of two actions shares. R = its texts, X = its points.
-import { $, show, wait, el, call, press, arrival, stepName, face, tip, fileBoxes, pickCare } from './ui.js?v=c5e1228';
-import { tall } from './camera.js?v=c5e1228';
-import { voice, speaker } from './voice.js?v=c5e1228';
+import { $, show, wait, el, call, press, arrival, stepName, face, tip, fileBoxes, pickCare } from './ui.js?v=30f849f';
+import { tall } from './camera.js?v=30f849f';
+import { voice, speaker } from './voice.js?v=30f849f';
+import { tell } from './access.js?v=30f849f';
 export const KS = ['A', 'B', 'C', 'D'];
 export const hm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.round(m % 60)).padStart(2, '0')}`;
 const mins = t => { const [h, m] = t.split(':'); return h * 60 + +m; };
@@ -11,13 +12,13 @@ export const V = (from, to, fov = 50, far = 1.2) => { const f = tall() ? far : 1
 
 export function tools(K, R, X) {
   const { P, laws, G, sound } = K;
-  const extra = el('div', { className: 'ex' }); $('#ask p').after(extra);
+  const extra = el('div', { className: 'ex' }); $('#ask .say1').after(extra);
   // the rest of a line of points, from the place on it that is nearest to the car
   const cut = l => { let b = null; for (let i = 1; i < l.length; i++) { const [ax, az] = l[i - 1], dx = l[i][0] - ax, dz = l[i][1] - az, u = Math.max(0, Math.min(1, ((P.x - ax) * dx + (P.z - az) * dz) / (dx * dx + dz * dz || 1))), x = ax + dx * u, z = az + dz * u, d = Math.hypot(P.x - x, P.z - z); if (!b || d < b.d - .3) b = { d, i, x, z }; } return [[b.x, b.z], ...l.slice(b.i)].filter((p, i, a) => !i || Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) > .5); };
   // ---- black screen with a running clock; `mid` changes the scene behind it ----
   async function fade(a, b, text, mid) {
     const f = show($('#fade')), c = f.firstElementChild; c.textContent = a; f.lastElementChild.textContent = text; void f.offsetWidth; f.classList.add('on'); await wait(450); const t0 = performance.now(); await mid(); await wait(60);
-    if (b) { const m0 = mins(a), m1 = mins(b); await new Promise(r => { const go = () => { const k = Math.min(1, (performance.now() - t1) / 2600), t1e = k * k * (3 - 2 * k); c.textContent = hm(m0 + (m1 - m0) * t1e); k < 1 ? requestAnimationFrame(go) : r(); }, t1 = performance.now(); go(); }); await wait(700); } else await wait(Math.max(200, 1300 - performance.now() + t0));
+    if (b) { const m0 = mins(a), m1 = mins(b); await new Promise(r => { const go = () => { const k = Math.min(1, (performance.now() - t1) / 2600), t1e = k * k * (3 - 2 * k); c.textContent = hm(m0 + (m1 - m0) * t1e); k < 1 ? requestAnimationFrame(go) : r(); }, t1 = performance.now(); go(); }); await wait(700); } else await wait(Math.max(200, Math.max(1300, 900 + text.length * 55) - performance.now() + t0)); // long enough to read
     f.classList.remove('on'); await wait(450); show(f, false);
   }
   // ---- the notebook: who said what, and one line from every stop ----
@@ -28,7 +29,7 @@ export function tools(K, R, X) {
     const go = el('button', { className: 'go', textContent: !k || R.drives.includes(k) ? R.back : R.next }); p.replaceChildren(...kids, l, el('div', { className: 'ft' }, go, el('span', { textContent: R.noteSub.replace('{n}', K.done()) }))); p.querySelector('.new')?.scrollIntoView({ block: 'center' }); await press(go); voice.hush(); show(p, false);
   }
 
-  const chips = l => { extra.replaceChildren(...l.map(([n, v, c = '']) => el('span', { className: 'chip ' + c }, n + ' ', el('b', { textContent: v })))); return [...extra.querySelectorAll('b')]; };
+  const chips = l => { tell(l.map(([n, v]) => `${n} ${v}`).join(', ')); extra.replaceChildren(...l.map(([n, v, c = '']) => el('span', { className: 'chip ' + c }, n + ' ', el('b', { textContent: v })))); return [...extra.querySelectorAll('b')]; };
 
   async function arrive(k, before) { K.stop(); const bonus = laws.arrive(); sound.good(); if (bonus) tip(bonus, 2600, 'ok'); else tip.off(); for (let i = 0; i < 16 && Math.abs(P.speed) > .6; i++) await wait(80); await wait(bonus ? 900 : 250); K.setTarget(null); K.hud(false); if (before) await before(k); await arrival(R.stops[k], R.arrived.replace('{plot}', R.stops[k].at || R.stops[k].name), R.clueFor); }
 
@@ -47,17 +48,21 @@ export function tools(K, R, X) {
   // ---- one stop from the drone: something to do, a question, the notebook. m = { view, act, spots(k), open(k) } of the mission ----
   async function look(k, m) {
     const t = R.stops[k]; K.setTarget(null); K.hud(false); K.noBtn(); extra.replaceChildren(); $('#labels').replaceChildren(); stepName(t, 1); K.ask(t.goal); show($('#drone')); $('#wind').style.visibility = 'hidden'; sound.drone?.(true); K.shift(1); m.open?.(k);
-    await K.cam.flyTo(...fly(m.view[k](), 2300)); await m.act[t.kind](t); const at = m.spots(k);
+    await K.cam.flyTo(...fly(m.view[k](), 2300)); await K.next(); await m.act[t.kind](t); const at = m.spots(k);
     const pts = await K.question({ ...t, labels: t.labels.map(([n, ok], i) => [n, ...at[i], ok]) }, null, k); G.pts[k] = pts; if (pts === X.survey[0]) K.concept(t.concept); K.save(); m.done?.(k); if (t.kind === 'jobs') extra.replaceChildren(); stepName(t, 3); K.ask(t.why); const w = K.askBtn(R.write); K.relabel(); await press(w); K.noBtn(); sound.tap(); show($('#drone'), false); extra.replaceChildren(); $('#labels').replaceChildren(); fileBoxes(K.done(), true); await note(k); sound.drone?.(false); K.shift(0);
   }
+  // a line with a handle: when it was drawn to its end, a button leads on
+  const slid = since => new Promise(done => { const i = setInterval(() => { if (since() && performance.now() - since() > 350) { clearInterval(i); K.next().then(done); } }, 100); });
+  // one of the chosen actions stands in the scene: its name stays until the student presses
+  async function shown(k) { $('#ask b').textContent = R.chosen; $('#labels').replaceChildren(); extra.replaceChildren(); K.noBtn(); $('#wind').style.visibility = 'hidden'; K.ask(R.options[k][0]); show($('#drone')); await K.next(); show($('#drone'), false); }
   // hidden signs that open one after another; resolves when all of them are open
-  async function reveal(items) { let left = items.length; const re = K.labels(items); addEventListener('resize', re); await new Promise(r => { for (const q of items) q.b.onclick = () => { q.b.onclick = null; q.b.className = q.open.length > 24 ? 'tag long' : 'tag'; q.b.textContent = q.open; sound.tap(); re(); if (!--left) r(); }; }); removeEventListener('resize', re); }
+  async function reveal(items) { $('#ask').focus({ preventScroll: true }); let left = items.length; const re = K.labels(items); addEventListener('resize', re); await new Promise(r => { for (const q of items) q.b.onclick = () => { q.b.onclick = null; q.b.className = q.open.length > 24 ? 'tag long' : 'tag'; q.b.textContent = q.open; tell(q.open); sound.tap(); re(); if (!--left) r(); }; }); removeEventListener('resize', re); }
 
   // ---- the end that both missions share: graph, chain, choice of two actions, a second try, the promise ----
   const half = p => R.best.split('+').some(q => p.split('+').includes(q)); // one of the two is right
   const risk = p => (p === 'follow' ? (G.miss.follow === undefined ? 0 : X.graph[0] - X.graph[1]) : p === 'why' ? X.chain[0] - X.chain[Math.min(G.miss.why || 0, X.chain.length - 1)] : X.site.first - (G.second ? (G.second === R.best ? X.site.second : half(G.second) ? X.site.part : 0) : G.first && G.first !== R.best ? X.site.second : X.site.first));
   async function result(pair, after) { // the paper of five years later, with two bars
-    const [v, , head, line] = R.results[pair], top = R.scale || Math.max(R.before, v), n = $('#res'); n.replaceChildren(el('small', { textContent: R.later }), el('strong', { textContent: head }), el('span', { textContent: line })); for (const [t, q, c] of [[R.was.replace('{a}', R.before), R.before, ''], [R.minutes.replace('{b}', v), v, 'now']]) { const b = el('i', { className: c }); b.style.setProperty('--w', q / top); n.append(el('div', {}, el('b', { textContent: t }), b)); } show(n); K.shift(1); K.sfx(pair === R.best); after?.(); await wait(700); await press(n); show(n, false); K.shift(0);
+    const [v, , head, line] = R.results[pair], top = R.scale || Math.max(R.before, v), n = $('#res'); n.replaceChildren(el('small', { textContent: R.later }), el('strong', { textContent: head }), el('span', { textContent: line })); for (const [t, q, c] of [[R.was.replace('{a}', R.before), R.before, ''], [R.minutes.replace('{b}', v), v, 'now']]) { const b = el('i', { className: c }); b.style.setProperty('--w', q / top); n.append(el('div', {}, el('b', { textContent: t }), b)); } n.append(el('u', { className: 'nx', textContent: R.next })); show(n); K.shift(1); K.sfx(pair === R.best); after?.(); await wait(700); await press(n); show(n, false); K.shift(0);
   }
   // m = { graph(), build(pair), built(), last() }: what differs between the missions
   async function ending(who, m) {
@@ -73,5 +78,5 @@ export function tools(K, R, X) {
     m.built(); if (G.stage !== 'open') { await say([R.outro[0]]); if (m.balance && await m.balance()) { K.concept(R.extra); K.save(); } m.last(); await say([R.outro[1]], 0); G.care = await pickCare(() => sound.tap(), R.care); G.stage = 'open'; K.save(); } else m.last(); await K.open(); await say(R.bye, 0); G.stage = 'done'; K.save(); await m.leave(); await K.finish();
   }
 
-  return { extra, cut, fade, note, chips, arrive, board, look, reveal, risk, result, ending };
+  return { extra, cut, fade, note, chips, arrive, board, look, reveal, slid, shown, risk, result, ending };
 }

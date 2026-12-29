@@ -1,9 +1,9 @@
 // Building kit: blocks of flats, towers, villas, sheds, shop fronts, fences, vehicles standing in yards.
 // g = the block's main mesh (seen from afar and from the drone), n = small things drawn only near the camera, S = sign sheet.
-import { L, rnd, pick } from './materials.js?v=c5e1228';
-import { Geo } from './city-geo.js?v=c5e1228';
-import { SHOPS } from './city-signs.js?v=c5e1228';
-import { noEntry, giveWay } from './propgeo.js?v=c5e1228';
+import { L, rnd, pick } from './materials.js?v=30f849f';
+import { Geo } from './city-geo.js?v=30f849f';
+import { SHOPS } from './city-signs.js?v=30f849f';
+import { noEntry, giveWay } from './propgeo.js?v=30f849f';
 
 export const W = [1, 1, 1], GREY = [.62, .62, .61], DK = [.16, .17, .18], STEEL = [.55, .58, .6], CREAM = [.95, .94, .91], CONC = [.74, .72, .68];
 export const WALLS = [[1, .96, .90], [.98, .86, .68], [.90, .74, .62], [1, .92, .80], [.84, .72, .66], [.95, .78, .62], [.74, .80, .82], [1, .84, .72], [.92, .92, .90], [.80, .84, .76], [.96, .70, .58]].map(c => c.map(v => v * .93));

@@ -1,12 +1,12 @@
 // Mission 4, "המרדף": poison in a stream. Find where it came in, where it goes, follow the lorry to the factory that sent it,
 // see who is hurt; choose two actions that stop it. Words: content-chase.js. Places: chase-world.js. Loaded by main.js on demand.
-import { CHASE as R, CHASE_MAX as X } from './content-chase.js?v=c5e1228';
-import { $, show, wait, el, call, press, tip, drawPlace, usePlace } from './ui.js?v=c5e1228';
-import { tall } from './camera.js?v=c5e1228';
-import { KS, fly, tools } from './mission-kit.js?v=c5e1228';
-import { buildChase } from './chase-world.js?v=c5e1228';
-import { VX } from './chase-valley.js?v=c5e1228';
-import { roadCars } from './chase-road.js?v=c5e1228';
+import { CHASE as R, CHASE_MAX as X } from './content-chase.js?v=30f849f';
+import { $, show, wait, el, call, press, tip, drawPlace, usePlace } from './ui.js?v=30f849f';
+import { tall } from './camera.js?v=30f849f';
+import { KS, fly, tools } from './mission-kit.js?v=30f849f';
+import { buildChase } from './chase-world.js?v=30f849f';
+import { VX } from './chase-valley.js?v=30f849f';
+import { roadCars } from './chase-road.js?v=30f849f';
 
 const YELLOW = [.86, .55, .03], EAST = 0, SOUTH = 1, NORTH = 3; // directions of the streets, as in traffic.js
 // the way of the lorry through the city: straight unless a junction is listed here; it stops beside the factory
@@ -15,7 +15,7 @@ const WAY = { '3,4': NORTH, '3,1': EAST, '5,1': SOUTH, '5,2': EAST, '7,2': SOUTH
 const on = (l, x, z) => { let b = null, s = 0; for (let i = 1; i < l.length; i++) { const [ax, az] = l[i - 1], dx = l[i][0] - ax, dz = l[i][1] - az, q = Math.hypot(dx, dz) || 1, u = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / q / q)), X = ax + dx * u, Z = az + dz * u, d = Math.hypot(x - X, z - Z); if (!b || d < b.d - .3) b = { d, i, x: X, z: Z, s: s + q * u }; s += q; } return b; };
 
 export function chase(K) {
-  const { W, P, cam, G, sound } = K, { extra, cut, fade, note, chips, arrive, board, look, reveal, risk, result, ending } = tools(K, R, X), Z = R.chase;
+  const { W, P, cam, G, sound } = K, { extra, cut, fade, note, chips, arrive, board, look, reveal, slid, shown, risk, result, ending } = tools(K, R, X), Z = R.chase;
   const told = new Set(); let cars = null; // what was said on the way; the other cars in the valley
   let V = null, U = null, at = null, run4 = null; // U = the valley; run4 = the chase while it goes on: { c lorry, trail, gap, ... }
 
@@ -41,19 +41,19 @@ export function chase(K) {
   // ---- on the way: Yael says a short sentence about what is seen from the car ----
   function talk() {
     const k = G.target, d = k === 'D' ? 1 : -1; if (cam.mode !== 'chase' || !R.road[k] || (k === 'C') !== (at === 'city')) return; const w = k === 'C' ? on(LINE, P.x, P.z).s : P.z * d;
-    for (const q of R.road[k]) { const e = w - q[0] * (k === 'C' ? 1 : d); if (told.has(q) || e < 0) continue; if (e > 75) { told.add(q); continue; } if ($('#tip').classList.contains('on')) return; told.add(q); tip(q[1], 5400); return; }
+    for (const q of R.road[k]) { const e = w - q[0] * (k === 'C' ? 1 : d); if (told.has(q) || e < 0) continue; if (e > 75) { told.add(q); continue; } if ($('#tip').classList.contains('on')) return; told.add(q); tip(q[1], Math.max(5400, q[1].length * 95)); return; }
   }
 
   // ---- what the student does before each question ----
   const act = {
-    async water(t) { K.ask(t.act); const s = U.spots, q = [s.grove, s.fields, s.homes]; await reveal(t.tags.map(([n, v], i) => ({ at: q[i], b: el('button', { className: 'hid', textContent: `${n}: ?` }), open: `${n}: ${v}` }))); await wait(2200); chips(t.tags.map(([n, v]) => [n + ':', v, 'txt'])); },
+    async water(t) { K.ask(t.act); const s = U.spots, q = [s.grove, s.fields, s.homes]; await reveal(t.tags.map(([n, v], i) => ({ at: q[i], b: el('button', { className: 'hid', textContent: `${n}: ?` }), open: `${n}: ${v}` }))); await K.next(); chips(t.tags.map(([n, v]) => [n + ':', v, 'txt'])); },
     async soil(t) { // the ground opens: two years pass under the puddle
-      await wait(1300); U.block.set(0); await cam.flyTo(...fly(pick(U.block.view, U.block.tall), 2600)); const c = el('b', { className: 'time' }), r = el('input', { type: 'range', min: 0, max: 100, step: 1, value: 0 }); c.style.cssText = 'font-size:34px;direction:rtl;min-width:0;line-height:1;flex:1 0 100%'; r.setAttribute('aria-label', t.act); extra.replaceChildren(c, el('div', { className: 'clock' }, el('span', { textContent: t.then }), r, el('span', { textContent: t.today }))); K.ask(t.act);
+      U.block.set(0); await cam.flyTo(...fly(pick(U.block.view, U.block.tall), 2600)); const c = el('b', { className: 'time' }), r = el('input', { type: 'range', min: 0, max: 100, step: 1, value: 0 }); c.style.cssText = 'font-size:34px;direction:rtl;min-width:0;line-height:1;flex:1 0 100%'; r.setAttribute('aria-label', t.act); extra.replaceChildren(c, el('div', { className: 'clock' }, el('span', { textContent: t.then }), r, el('span', { textContent: t.today }))); K.ask(t.act);
       let since = 0; const set = () => { const v = +r.value / 100, m = Math.round(v * 24); c.textContent = m ? t.time[1].replace('{n}', m) : t.time[0]; r.setAttribute('aria-valuetext', c.textContent); U.block.set(v); since = v > .94 ? since || performance.now() : 0; }; r.oninput = set; set(); r.focus({ preventScroll: true });
-      await new Promise(done => { const i = setInterval(() => { if (since && performance.now() - since > 1300) { clearInterval(i); done(); } }, 100); }); r.disabled = true; r.value = 100; set();
+      await slid(() => since); r.disabled = true; r.value = 100; set();
     },
-    async papers(t) { K.ask(t.act); const p = V.plant.spots, q = [p.office, p.yard, p.hall]; await reveal(t.tags.map(([n, v], i) => ({ at: q[i], b: el('button', { className: 'hid', textContent: `${n}: ?` }), open: `${n}: ${v}` }))); await wait(2400); chips(t.tags.map(([n, v]) => [n + ':', v, 'txt'])); },
-    async moved(t) { K.ask(t.act); const s = U.spots, q = [s.landfill, s.sewage, s.scrap]; await reveal(t.tags.map(([n, v], i) => ({ at: q[i], b: el('button', { className: 'hid', textContent: `${n}: ?` }), open: `${n}: ${v}` }))); await wait(3000); chips(t.tags.map(([n, v]) => [n + ':', v, 'txt'])); },
+    async papers(t) { K.ask(t.act); const p = V.plant.spots, q = [p.office, p.yard, p.hall]; await reveal(t.tags.map(([n, v], i) => ({ at: q[i], b: el('button', { className: 'hid', textContent: `${n}: ?` }), open: `${n}: ${v}` }))); await K.next(); chips(t.tags.map(([n, v]) => [n + ':', v, 'txt'])); },
+    async moved(t) { K.ask(t.act); const s = U.spots, q = [s.landfill, s.sewage, s.scrap]; await reveal(t.tags.map(([n, v], i) => ({ at: q[i], b: el('button', { className: 'hid', textContent: `${n}: ?` }), open: `${n}: ${v}` }))); await K.next(); chips(t.tags.map(([n, v]) => [n + ':', v, 'txt'])); },
   };
   // after the answer: the poison reaches the well
   const after = k => { if (k !== 'B') return; const t0 = performance.now(), go = () => { const e = Math.min(1, (performance.now() - t0) / 2200); U.block.set(1 + e * .28); if (e < 1) requestAnimationFrame(go); }; go(); };
@@ -103,7 +103,7 @@ export function chase(K) {
   async function build(pair, quick) {
     if (quick) { clean(); for (const k of pair.split('+')) put(k); later(pair); await cam.flyTo(...fly(over(), 10)); return; }
     K.hud(false); const l = pair.split('+').sort((a, b) => (a === 'treat' ? -1 : b === 'treat' ? 1 : 0)); let first = true;
-    for (const k of l) { if (k === 'treat') { await fade('', null, R.atPlant, async () => { await city(); clean(); await cam.flyTo(...fly(pick(V.plant.near, V.plant.tall), 10)); }); await wait(500); put(k); sound.rumble(1.8); await wait(2600); } else { if (at !== 'valley' || first) await fade('', null, R.atRiver, async () => { await valley(); if (first) clean(); await cam.flyTo(...fly(over(), 10)); }); const v = k === 'move' ? up() : k === 'flush' ? pick([at2(-2, 26, -58), at2(-50, 0, -100), 54], [at2(2, 40, -46), at2(-46, -4, -100), 62]) : pick([at2(10, 24, 40), at2(-32, 0, -34), 54], [at2(14, 38, 52), at2(-30, -4, -30), 62]); await cam.flyTo(...fly(v, 2000)); put(k); sound.rumble(1.8); await wait(2700); } first = false; }
+    for (const k of l) { if (k === 'treat') { await fade('', null, R.atPlant, async () => { await city(); clean(); await cam.flyTo(...fly(pick(V.plant.near, V.plant.tall), 10)); }); await wait(500); put(k); sound.rumble(1.8); await wait(900); await shown(k); } else { if (at !== 'valley' || first) await fade('', null, R.atRiver, async () => { await valley(); if (first) clean(); await cam.flyTo(...fly(over(), 10)); }); const v = k === 'move' ? up() : k === 'flush' ? pick([at2(-2, 26, -58), at2(-50, 0, -100), 54], [at2(2, 40, -46), at2(-46, -4, -100), 62]) : pick([at2(10, 24, 40), at2(-32, 0, -34), 54], [at2(14, 38, 52), at2(-30, -4, -30), 62]); await cam.flyTo(...fly(v, 2000)); put(k); sound.rumble(1.8); await wait(900); await shown(k); } first = false; }
     await fade('', null, R.later, async () => { await valley(); later(pair); await cam.flyTo(...fly(over(), 10)); await wait(400); }); await result(pair, () => { const [a, b, f] = over(); cam.flyTo([a[0] - 6, a[1] - 16, a[2] - 26], b, 9000, f); });
   }
 
