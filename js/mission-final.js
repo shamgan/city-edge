@@ -1,10 +1,11 @@
 // The fifth game: a shift at the city's hotline. Short calls about concepts of all four missions, and three drives without a route:
 // the student reads the land-use map, finds a fitting area and stops there. (K = what main.js lends to missions)
-import { $, show, wait, el, call, press, tip, goal, face } from './ui.js?v=c75fd63';
-import { voice, speaker } from './voice.js?v=c75fd63';
-import { TEXT, MAX } from './content.js?v=c75fd63';
-import { ACC } from './content-access.js?v=c75fd63';
-import { FINAL as R, FINAL_MAX as X } from './content-final.js?v=c75fd63';
+import { $, show, wait, el, call, press, tip, goal, face } from './ui.js?v=6410fc2';
+import { voice, speaker } from './voice.js?v=6410fc2';
+import { TEXT, MAX } from './content.js?v=6410fc2';
+import { ACC } from './content-access.js?v=6410fc2';
+import { SKY, NAV } from './content-extra.js?v=6410fc2';
+import { FINAL as R, FINAL_MAX as X } from './content-final.js?v=6410fc2';
 const mix = l => { l = [...l]; for (let i = l.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [l[i], l[k]] = [l[k], l[i]]; } return l; };
 
 export function final(K) {
@@ -31,9 +32,9 @@ export function final(K) {
 
   const here = $('#here'); let looking = false;
   async function ride(k, first) {
-    const q = R.rides[k]; { const w = page(q, count(), R.rideTitle); w.f.textContent = R.rideSub; await w.end(R.ride); }
+    const q = R.rides[k], n = S.steps.slice(0, S.n).filter(isRide).length, air = ['sun', 'rain', 'eve'][n]; K.sky(air); let told = air === 'sun'; /* the shift goes on into the rain and then into the evening */ { const w = page(q, count(), R.rideTitle); w.f.textContent = K.duo() ? NAV.ride : R.rideSub; await w.end(R.ride); }
     for (;;) {
-      K.leg(first); first = false; looking = true; show(here).textContent = R.here;
+      K.leg(first); first = false; looking = true; if (!told) { told = true; setTimeout(() => { if (looking) tip(SKY[air], 5200); }, 900); } show(here).textContent = R.here;
       const use = await new Promise(r => { here.onclick = () => { if (K.trouble()) { tip(TEXT.over.first, 2600, 'warn'); return; } if (Math.abs(P.speed) > 1.6) { tip(R.stop, 2600, 'warn'); return; } const u = K.use(); if (!u) { tip(R.none, 2600, 'warn'); return; } r(u); }; K.hop(async () => { if (K.input.freeze) return; K.stop(); r(await pickUse()); }, ACC.pick); });
       K.hop(null); looking = false; show(here, false); K.stop(); const ok = use === q.use, bonus = ok && laws.arrive(); K.sfx(ok); if (bonus) tip(bonus, 2600, 'ok'); await wait(bonus ? 900 : 250); K.hud(false); const bad = S.bad[k] || 0;
       const w = page({ who: q.who, says: ok ? q.thanks : `${R.isHere.replace('{use}', TEXT.uses[use][0])} ${bad ? q.last : q.hint}` }, ok ? R.right : R.wrong, count()); if (ok) { S.got[k] = X.ride[Math.min(bad, 2)]; w.f.textContent = q.why; } else S.bad[k] = bad + 1; K.save();
@@ -61,7 +62,7 @@ export function final(K) {
   const rows = () => [[R.parts.calls, gone(k => !isRide(k)), 8 * X.call[0], 1], [R.parts.rides, gone(isRide), 3 * X.ride[0], 1]];
   return {
     keys: [], stages: [], order: true, risk: () => 0, run, rows, stop: () => [0, 0], short: () => '', name: () => '', goal: () => '', here: () => false, path: () => null, where: () => R.where.replace('{n}', S.n),
-    tick: () => { if (looking) goal(R.task, R.taskSub); }, notes: async () => {}, free: () => show(here, false),
+    tick: () => { if (looking) goal(R.task, K.duo() ? NAV.goal : R.taskSub); }, notes: async () => {}, free: () => show(here, false),
     // what the certificate needs: points for geography, the weakest part, the concepts of this shift, how many calls were solved at once
     sum: () => ({ geo: sum(() => true), weak: (() => { const l = [['survey', sum(k => !isRide(k)) / 40], ['site', sum(isRide) / 45], ['drive', laws.pts / MAX.drive]].sort((a, b) => a[1] - b[1]); return l[0][1] >= 1 ? 'full' : l[0][0]; })(), all: S.steps.filter(k => !isRide(k)).map(k => R.calls[k].right), right: S.steps.filter(k => S.got[k] === worth(k)[0]).length }),
     photo: () => [[-196, 88, 214], [-20, 18, -40], 46, [-60, 40, 260]],

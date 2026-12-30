@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>עיר על הקצה: מפת הנווט</title>
+<meta name="description" content="מפת הנווט למשחק בזוג: הנהג רואה את הכביש, והנווט רואה את המפה.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10262c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2310262c'/%3E%3Cpath d='M6 27V13h7v14zM14 27V6h6v21zM21 27V16h5v11z' fill='%23ff5b3a'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:Rubik;src:url(fonts/rubik-hebrew-wght-normal.woff2) format("woff2");font-weight:300 900;unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+FB1D-FB4F}
+@font-face{font-family:Rubik;src:url(fonts/rubik-latin-wght-normal.woff2) format("woff2");font-weight:300 900;unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Karantina;src:url(fonts/karantina-hebrew-700-normal.woff2) format("woff2");font-weight:700;unicode-range:U+0590-05FF,U+200C-2010,U+FB1D-FB4F}
+*{box-sizing:border-box}html{background:#10262c;color:#fff;font:500 17px/1.5 Rubik,"Segoe UI",Arial,sans-serif}body{margin:0 auto;max-width:1100px;padding:max(14px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+h1{font:700 clamp(44px,13vw,76px)/.86 Karantina,Rubik,sans-serif;margin:0;color:#ffe9c7}h2{font-size:18px;margin:16px 0 4px;color:#ffc53d}p{margin:8px 0}
+.map{overflow:auto;border-radius:12px;margin:12px 0;background:#4aa3bd;-webkit-overflow-scrolling:touch}.map img{display:block;width:100%;min-width:760px;height:auto}ul{margin:4px 0;padding-inline-start:20px}li{margin:3px 0}
+.key{display:flex;flex-wrap:wrap;gap:5px 15px;font-size:15px;font-weight:600}.key i{display:inline-block;width:15px;height:15px;border-radius:3px;margin-inline-end:6px;vertical-align:-2px}a{color:#ffc53d;font-weight:600;display:inline-block;padding:10px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>מפת הנווט</h1>
+<p>הנהג רואה רק את הכביש. אתם רואים את כל העיר. גררו את המפה לצדדים, או הגדילו אותה בשתי אצבעות.</p>
+<div class="map" tabindex="0" role="region" aria-label="המפה, אפשר לגלול לצדדים"><img src="assets/nav-map.webp" width="1800" height="1290" alt="מפת העיר. שמונה רחובות מצפון לדרום, ממערב למזרח: שדרות הים, רחוב הצדף, רחוב הגפן, שדרות התמרים, רחוב הזית, רחוב הרימון, דרך התעשייה, הכביש המזרחי. שישה רחובות ממערב למזרח, מצפון לדרום: רחוב הברוש, רחוב האלון, רחוב המייסדים, רחוב הדקל, רחוב הכלנית, רחוב השקמה. מגרש החוף נמצא בשדרות הים, מגרש המע&quot;ר בשדרות התמרים, מגרש הפארק ברחוב הרימון ומגרש המזרח בכביש המזרחי."></div>
+<div class="key"><span><i style="background:#f0a65a"></i>מגורים</span><span><i style="background:#d9566b"></i>מסחר ושירותים</span><span><i style="background:#8a63b8"></i>מע"ר</span><span><i style="background:#7d8b93"></i>מלאכה ותעשייה</span><span><i style="background:#3d8fd6"></i>מבני ציבור</span><span><i style="background:#5da657"></i>שטחים פתוחים / חקלאות</span><span><i style="background:#f1cf45"></i>תיירות, נופש ופנאי</span></div>
+<h2>איך מנווטים</h2>
+<ul>
+<li>שאלו את הנהג באיזה רחוב הוא נוסע ומה כתוב בשלט הבא. כך תמצאו אותו על המפה.</li>
+<li>בתחילת המשחק הנהג נמצא ברחוב הדקל, ליד בית העירייה, ונוסע מערבה.</li>
+<li>תנו הוראה לפני הצומת, ולא באמצע שלו: "ברמזור הבא ימינה, לרחוב הצדף".</li>
+<li>דברו בכיווני השמיים: צפון למעלה, מזרח מימין.</li>
+</ul>
+<h2>לאן נוסעים</h2>
+<ul>
+<li><b>במשחק "המפעל":</b> אל ארבעת המגרשים שמסומנים במפה, בכל סדר שתבחרו.</li>
+<li><b>ב"האתגר המסכם":</b> הנהג מקבל קריאה מתושב. הוא מספר לכם מה צריך, ואתם מוצאים במפה שטח עם שימוש הקרקע המתאים.</li>
+</ul>
+<p>הדף הזה לא שולח ולא שומר שום מידע.</p>
+<p><a href="./">אל המשחק</a></p>
+</main>
+</body>
+</html>

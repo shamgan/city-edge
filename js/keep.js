@@ -1,4 +1,4 @@
-// What stays on this device between visits: games that were stopped in the middle, the best result of every mission, and two habits (sound, reading aloud).
+// What stays on this device between visits: games that were stopped in the middle, the best result of every mission, and a few choices (sound, radio, reading aloud, accessibility, the car in the garage, the hidden places that were found).
 // Everything sits in the browser's own storage. Nothing is sent anywhere, and all of it can be deleted with one button.
 const KEY = 'city-edge-kept', DAY = 864e5, DAYS = 30;
 let box = null; for (const get of [() => localStorage, () => sessionStorage]) { try { const b = get(); b.setItem(KEY + '-try', '1'); b.removeItem(KEY + '-try'); box = b; break; } catch (e) { /* blocked: the next one, or nothing at all */ } }
@@ -15,6 +15,6 @@ export const kept = {
   best: id => read().best[id]?.score ?? null,
   win: (id, score) => change(o => { o.best[id] = { score: Math.max(score, o.best[id]?.score || 0), at: Date.now() }; }),
   habit: (k, v) => { if (v === undefined) return read().habit[k]; change(o => { if (v === null) delete o.habit[k]; else o.habit[k] = v; }); },
-  any: () => { const o = read(); return Object.keys(o.games).length + Object.keys(o.best).length > 0; },
+  any: () => { const o = read(); return Object.keys(o.games).length + Object.keys(o.best).length > 0 || !!(o.habit.garage || o.habit.finds); },
   clear: () => { try { box.removeItem(KEY); } catch (e) { /* nothing to delete */ } },
 };

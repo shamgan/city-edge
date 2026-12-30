@@ -1,12 +1,12 @@
 // What wild driving leads to: the police, a car that is beyond repair, and a score that has reached zero. main.js lends what it owns as K.
-import { $, el, show, wait, tip, goal, press } from './ui.js?v=c75fd63';
-import { TEXT, LAWS as R } from './content.js?v=c75fd63';
-import { Police } from './police.js?v=c75fd63';
-import { faults } from './cert.js?v=c75fd63';
-import { tell } from './access.js?v=c75fd63';
-import { voice, speaker } from './voice.js?v=c75fd63';
-import { tall } from './camera.js?v=c75fd63';
-import { XS, ZS } from './city.js?v=c75fd63';
+import { $, el, show, wait, tip, goal, press } from './ui.js?v=6410fc2';
+import { TEXT, LAWS as R } from './content.js?v=6410fc2';
+import { Police } from './police.js?v=6410fc2';
+import { faults } from './cert.js?v=6410fc2';
+import { tell } from './access.js?v=6410fc2';
+import { voice, speaker } from './voice.js?v=6410fc2';
+import { tall } from './camera.js?v=6410fc2';
+import { XS, ZS } from './city.js?v=6410fc2';
 
 export function trouble(K) {
   const { W, P, cam, laws, G, input, sound } = K, T = TEXT.over, police = Object.assign(new Police(W), { way: K.way }), hyp = Math.hypot, crash = W.crash; let good = [], goodT = 0, busy = false, dead = 0, was = 100, last = [P.x, P.z];
@@ -45,9 +45,9 @@ export function trouble(K) {
       const driving = cam.mode === 'chase' && !input.freeze && !busy; police.hold = !driving && police.state !== 'halt'; if (driving) remember(dt); const r = police.step(dt);
       if (driving) {
         if (laws.heat > 0 || crash.health < 90) this.load(); if (crash.health <= 0) { total(); return; } if (laws.on && laws.pts < R.max && gone()) { zero(); return; }
-        for (const [m, t] of T.worn) if (was > m && crash.health <= m) tip(t, 4200, 'bad'); was = crash.health;
-        if (!police.on && laws.live && laws.heat >= R.cops) { police.call(); tip(T.wait, 3600, 'bad'); tell(T.wait); }
-        if (r === 'held') held(); else if (r === 'lost') { police.off(); laws.heat = 0; l0(); if (laws.on) { laws.charge(R.held[1]); laws.log.flee = (laws.log.flee || 0) + 1; tip(`${T.lost} ${loss(R.held[1])}`, 5200, 'bad'); K.save(); } }
+        for (const [m, t] of T.worn) if (was > m && crash.health <= m) { tip(t, 4200, 'bad'); K.onWreck?.(); } was = crash.health;
+        if (!police.on && laws.live && laws.heat >= R.cops) { police.call(); tip(T.wait, 3600, 'bad'); tell(T.wait); K.onPolice?.(); }
+        if (r === 'held') { K.onMoment?.(20); held(); } else if (r === 'lost') { police.off(); laws.heat = 0; l0(); if (laws.on) { laws.charge(R.held[1]); laws.log.flee = (laws.log.flee || 0) + 1; tip(`${T.lost} ${loss(R.held[1])}`, 5200, 'bad'); K.save(); } }
         else if (police.on && police.ran > (this.next || 6)) { this.next = police.ran + 6; laws.fault('flee'); } if (!police.on) this.next = 6;
       }
       const live = police.on && police.state !== 'wait' && !busy; document.body.classList.toggle('cop', live && driving); sound.siren(police.c && (driving || police.state === 'halt') ? police.far : null);

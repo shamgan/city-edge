@@ -1,7 +1,7 @@
 // Accessibility: the settings page (text size, strong colours, less motion, no driving, letter shortcuts), and the rules that every open page follows:
 // what is behind it cannot be reached, Escape closes it where that is allowed, and the focus goes back to where it was.
-import { kept } from './keep.js?v=c75fd63';
-import { ACC as T } from './content-access.js?v=c75fd63';
+import { kept } from './keep.js?v=6410fc2';
+import { ACC as T } from './content-access.js?v=6410fc2';
 const $ = s => document.querySelector(s), el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; };
 const S = Object.assign({ text: 0, strong: 0, calm: matchMedia('(prefers-reduced-motion:reduce)').matches ? 1 : 0, ride: 0, keys: 1 }, kept.habit('acc'));
 export const acc = { get calm() { return !!S.calm; }, get ride() { return !!S.ride; }, get letters() { return !!S.keys; }, get strong() { return !!S.strong; } };
@@ -19,7 +19,7 @@ export function settings() {
 }
 
 // ---- open pages ----
-const DLG = ['#call', '#arrive', '#note', '#board', '#score', '#bigmap', '#over', '#cert'], BACK = ['#hud', '#drone', '#title']; let last = null;
+const DLG = ['#call', '#arrive', '#note', '#board', '#score', '#bigmap', '#over', '#card', '#cert'], BACK = ['#hud', '#drone', '#title']; let last = null;
 addEventListener('focusin', e => { if (!e.target.closest?.([...DLG, '#acc'].join())) last = e.target; });
 function sync() {
   const top = !$('#acc').hidden, l = DLG.filter(q => !$(q).hidden), open = top || l.length > 0; for (const q of BACK) $(q).inert = open; for (const q of DLG) $(q).inert = top;

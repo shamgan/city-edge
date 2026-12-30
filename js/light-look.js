@@ -1,6 +1,6 @@
 // The look shared by every material and by the post chain: haze, tone curve, colour grade,
 // and a baked map of the city (open sky, long building shadows, shade under trees).
-import * as T from '../vendor/three.module.min.js?v=c75fd63';
+import * as T from '../vendor/three.module.min.js?v=6410fc2';
 
 // Filmic curve that can be inverted, so pictures painted for the screen (sky, smoke) survive the post chain.
 export const TONE = `
@@ -15,7 +15,7 @@ export const TO_SCENE = TONE + ' uniform float hdr; vec3 toScene(vec3 c){ return
 
 // Everything that depends on the hour, shared by reference with every material (light-day.js writes it):
 // 0 sun direction | 1,2 haze away from the sun, near and far, w: where the sun is, as seen on the horizon | 3 haze towards the sun, w: which sky (0 morning, 1 afternoon)
-// 4 its change with distance, w: 1 in the morning | 5 glow round the sun, w: exposure | 6 smog: density, drift, night (0 day .. 1 blue hour, light-eve.js), mirrored sky | 7 sun, for the see-through model
+// 4 its change with distance, w: 1 in the morning | 5 glow round the sun, w: exposure | 6 smog: density, drift, night (0 day .. 1 blue hour, light-eve.js), mirrored sky | 7 sun, for the see-through model, w: rain
 export const PM = [-.7204, .5003, .4803, 0, .42, .47, .53, -.83, .40, .385, .31, .55, .92, .74, .55, 1, 0, 0, 0, 0, .50, .36, .20, 1, 0, 0, 0, 0, -.72, .5, .48, 0];
 export const AM = [.7204, .5003, .4803, 0, .43, .49, .56, .83, .58, .65, .70, .55, .80, .72, .61, 0, -.44, -.40, -.36, 1, .34, .28, .20, 1, 0, 0, 0, 0, .72, .5, .48, 0];
 export const look = new Float32Array(PM), lk = { value: look };
@@ -32,7 +32,7 @@ vec3 smog(vec3 c,vec3 d,float L){ vec3 q=cameraPosition, o=(q-vec3(-70.,0.,-60.)
 
 // Haze is mixed in scene light, before the tone curve; it brightens towards the sun and is thinner high up.
 export const HAZE = `uniform vec4 lk[8];
-vec3 hazeCol(vec3 d,float f){ float s=max(0.,dot(d,lk[0].xyz)),g=smoothstep(-.7,.95,d.x*lk[1].w+d.z*lk[2].w); return (mix(mix(lk[1].rgb,lk[2].rgb,f),lk[3].rgb+lk[4].rgb*f,g)+lk[5].rgb*s*s*s*s*s*s)*lk[5].w; }`;
+vec3 hazeCol(vec3 d,float f){ float s=max(0.,dot(d,lk[0].xyz)),g=smoothstep(-.7,.95,d.x*lk[1].w+d.z*lk[2].w); return (mix(mix(lk[1].rgb,lk[2].rgb,f),lk[3].rgb+lk[4].rgb*f,g)+lk[5].rgb*s*s*s*s*s*s)*lk[5].w; }`.replace('return (mix(mix(', 'vec3 hz=(mix(mix(').replace(')*lk[5].w; }', ')*lk[5].w; return lk[7].w>0.?mix(hz,vec3(.235,.262,.285)*mix(1.,.10,lk[6].z),lk[7].w*.92):hz; }'); // rain: everything far away is grey
 T.ShaderChunk.fog_pars_vertex = '#ifdef USE_FOG\n varying vec3 vFogV;\n#endif';
 T.ShaderChunk.fog_vertex = '#ifdef USE_FOG\n vFogV=mvPosition.xyz;\n#endif';
 T.ShaderChunk.fog_pars_fragment = `#ifdef USE_FOG\n uniform vec3 fogColor; varying vec3 vFogV; uniform float fogDensity;\n${HAZE}\n${SMOG}\n#endif`;

@@ -1,9 +1,9 @@
 // Mission 2, "שעת שיא": drive Maya from the suburb to work, see how the morning jam is made, choose two remedies.
 // All words are in content-rush.js. main.js hands over what it owns as K (see `kit` there).
-import { RUSH as R, RUSH_MAX as X } from './content-rush.js?v=c75fd63';
-import { wait, el, call, press, tip, route } from './ui.js?v=c75fd63';
-import { KS, hm, fly, V, tools } from './mission-kit.js?v=c75fd63';
-import { ease, tall } from './camera.js?v=c75fd63';
+import { RUSH as R, RUSH_MAX as X } from './content-rush.js?v=6410fc2';
+import { wait, el, call, press, tip, route } from './ui.js?v=6410fc2';
+import { KS, hm, fly, V, tools } from './mission-kit.js?v=6410fc2';
+import { ease, tall } from './camera.js?v=6410fc2';
 
 const EX = 410, CITY = [-73.2, -110, 0], HUB = [-70, 0];
 

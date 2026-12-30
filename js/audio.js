@@ -40,6 +40,7 @@ export class Sound {
   good() { this.tone([[523, 0, .2], [659, .09, .2], [784, .18, .4]], 'triangle', .2); } bad() { this.tone([[220, 0, .22], [174, .13, .34]], 'triangle', .24); } tap() { this.tone([[640, 0, .07]], 'sine', .12); }
   whistle() { this.tone([[2350, 0, .12], [2420, .10, .30]], 'square', .035); } // a law was broken
   win() { this.tone([[392, 0, .3], [523, .14, .3], [659, .28, .3], [784, .42, .7], [1046, .56, .9]], 'triangle', .2); }
+  thunder(d = 1) { if (!this.c) return; this.one(this.thud, .5 * d, .42, 0, 0); this.rumble(2.6); }
   horn(v = .16) { this.one(this.toot, v * 2.1, v < .1 ? .82 + Math.random() * .25 : 1); } // other cars sound a little different
   puff() { if (!this.c) return; const t = this.c.currentTime, s = this.c.createBufferSource(), f = this.c.createBiquadFilter(), g = this.c.createGain(); s.buffer = this.noise; f.type = 'bandpass'; f.frequency.setValueAtTime(2400, t); f.frequency.exponentialRampToValueAtTime(500, t + 1.2); g.gain.setValueAtTime(.28, t); g.gain.exponentialRampToValueAtTime(.001, t + 1.6); s.connect(f); f.connect(g); g.connect(this.g); s.start(t); s.stop(t + 1.7); }
   // the police: two rising and falling notes, louder as they come closer. d = metres, null = silent

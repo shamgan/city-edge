@@ -4,7 +4,7 @@
 import hashlib, os, re, sys, zipfile
 from xml.sax.saxutils import escape
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-KEEP = ['index.html', 'accessibility.html', 'style.css', 'CREDITS.md', 'js', 'assets', 'fonts', 'vendor']
+KEEP = ['index.html', 'accessibility.html', 'nav.html', 'style.css', 'CREDITS.md', 'radio', 'js', 'assets', 'fonts', 'vendor']
 NAME, TITLE = 'city-edge', 'עיר על הקצה'
 def files():
     for k in KEEP:

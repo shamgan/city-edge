@@ -1,7 +1,7 @@
 // Surfaces: photographs (assets/tex, CC0) and painted facades live in one texture array,
 // so the whole city is drawn with a single material. Glass gets rooms and reflections in the shader.
-import * as T from '../vendor/three.module.min.js?v=c75fd63';
-import { TONE, bake, BAKE_PARS, BAKE_SUN, BAKE_AO } from './light-look.js?v=c75fd63';
+import * as T from '../vendor/three.module.min.js?v=6410fc2';
+import { TONE, bake, BAKE_PARS, BAKE_SUN, BAKE_AO } from './light-look.js?v=6410fc2';
 
 export const SUN = new T.Vector3(-0.72, 0.5, 0.48).normalize();
 export const L = { resA:0, resB:1, ribbon:2, glassDark:3, glassFin:4, hotel:5, shop:6, metal:7, stone:8,
@@ -83,8 +83,9 @@ function roomTexture() { // six panoramas of real rooms, 512 x 256 each
   const t = new T.DataArrayTexture(o, w, h, n); t.format = T.RGBAFormat; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.wrapS = T.RepeatWrapping; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
 
+export const WET = { value: 0 }; // rain on roads and pavements, 0..1 (weather.js)
 export function cityMaterial(lite) {
-  const u = { ...paintLayers(photo), tR: { value: roomTexture() }, ...bake };
+  const u = { ...paintLayers(photo), tR: { value: roomTexture() }, uWet: WET, ...bake };
   photo = rooms = null;
   const m = new T.MeshStandardMaterial({ roughness: 1, metalness: 1 });
   m.defines = { ...m.defines, USE_UV: '' }; if (lite) m.defines.LITE = '';
@@ -102,7 +103,7 @@ export function cityMaterial(lite) {
  vK=REP[int(vL+.5)];`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       precision highp sampler2DArray; uniform sampler2DArray tA; uniform sampler2DArray tB; uniform sampler2DArray tR;
-      flat varying float vL; flat varying float vK; flat varying vec3 vT; varying vec3 vW; varying vec3 vN3; vec4 gB; float gGlass,gRough,gBump,gMet; vec3 gRoom; vec4 gK;
+      flat varying float vL; flat varying float vK; flat varying vec3 vT; varying vec3 vW; varying vec3 vN3; vec4 gB; float gGlass,gRough,gBump,gMet,gPud; uniform float uWet; vec3 gRoom; vec4 gK;
       ${BAKE_PARS}
       float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
       float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
@@ -112,7 +113,7 @@ export function cityMaterial(lite) {
         vec3 t=vec3(((d.x>0.?.5:-.5)*sz.x-p.x)/d.x,((d.y>0.?sz.y:0.)-p.y)/d.y,dep/d.z); float q=min(t.x,min(t.y,t.z)); vec3 k=p+d*q-vec3(0.,sz.y*.42,dep*.5); k.x*=1.15;
         return l3(textureLod(tR,vec3(atan(k.z,k.x)*.1591549+h*.5,.5+asin(clamp(k.y/length(k),-1.,1.))*.3183099,lay),0.).rgb)*(1.-.35*clamp(q/9.,0.,1.)); }`)
       .replace('#include <map_fragment>', `
-      vec2 uv=vUv*vK; vec4 gA=texture(tA,vec3(uv,vL)); gB=texture(tB,vec3(uv,vL)); gGlass=vL<8.5?gB.a:0.; gRough=gB.b; gBump=1.; gMet=0.; gRoom=vec3(0.);
+      vec2 uv=vUv*vK; vec4 gA=texture(tA,vec3(uv,vL)); gB=texture(tB,vec3(uv,vL)); gGlass=vL<8.5?gB.a:0.; gRough=gB.b; gBump=1.; gMet=0.; gPud=0.; gRoom=vec3(0.);
       vec3 alb=l3(gA.rgb); vec2 wx=vW.xz, dx=dFdx(wx), dy=dFdy(wx); float eye=length(vViewPosition); bool flatUp=vN3.y>.5;
       gK=bakeAt(vW.xz+(abs(vN3.y)<.5?vN3.xz*1.3:vec2(0.)));
       if(vL<6.5||vL>7.5&&vL<8.5) alb=mix(alb*vT,alb,gGlass); else alb*=vT;
@@ -136,6 +137,7 @@ export function cityMaterial(lite) {
           float g2=dot(a2,vec3(.333))/max(.001,dot(l3(textureLod(tA,vec3(.5,.5,vL),8.).rgb),vec3(.333))); alb*=mix(1.,g2,vL<11.5?.35:.6)*mix(.78,1.18,n);
           if(vL>11.5&&vL<12.5){ float dry=smoothstep(.42,.86,vn(wx*.027+7.)*.7+n*.35)*.7+smoothstep(420.,520.,vW.x)*.6; alb*=1.42; alb=mix(alb,alb*vec3(1.62,1.28,1.25),min(1.,dry)); }
           if(vL>15.5&&vL<16.5) alb*=vec3(.80,.74,.80); } }
+      if(uWet>0.&&flatUp&&vL>10.5&&vW.y<3.){ bool hard=vL<11.5||vL>13.5&&vL<16.5; float pn=vn(wx*.23)*.6+vn(wx*.71+3.)*.4; gPud=uWet*(hard?.35+.65*smoothstep(.50,.62,pn):.12); alb*=1.-uWet*(hard?.46:.26); gRough=mix(gRough,hard?mix(.36,.10,smoothstep(.50,.62,pn)):.7,uWet*(hard?1.:.5)); } // wet: darker, and puddles that mirror
       float nt=lk[6].z, li=0.; bool work=vL>1.5&&vL<4.5; vec3 lc=vec3(0.),rn=vec3(0.);
       if(nt>0.&&gGlass>.04&&abs(vN3.y)<.3){ // evening: who has the light on. The seed is the plane of the wall and the corner of the building, so no two houses are alike
         vec3 n=normalize(vN3); bool shop=vL>5.5&&vL<6.5; vec2 cu=vUv*(shop?3.:4.), id=floor(cu); float al=dot(vW.xz,vec2(n.z,-n.x)), kk=fwidth(al)/max(1e-7,fwidth(vUv.x)); if(kk<8.) work=false; /* metres per tile: small single windows belong to homes */ float se=floor(dot(vW.xz,n.xz)*.37+.13)*.731+floor((al-vUv.x*kk)*.37+.41)*.377+vT.r*3.1+vL;
@@ -163,7 +165,7 @@ export function cityMaterial(lite) {
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=gMet;')
       .replace('#include <normal_fragment_maps>', `{ vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition); vec2 s0=dFdx(uv),s1=dFdy(uv);
         vec3 q1p=cross(q1,normal),q0p=cross(normal,q0); vec3 tt=q1p*s0.x+q0p*s1.x, bb=q1p*s0.y+q0p*s1.y; float dt=max(dot(tt,tt),dot(bb,bb)); float sc=dt==0.?0.:inversesqrt(dt);
-        vec2 nn=gB.rg*2.-1.; float nz=sqrt(max(0.,1.-dot(nn,nn))); if(gGlass>.5&&vL<6.5){vec2 c=floor(vUv*vec2(8.,4.))+vL; nn=(vec2(h21(c),h21(c+9.1))-.5)*.022;}
+        vec2 nn=(gB.rg*2.-1.)*(1.-.92*gPud); float nz=sqrt(max(0.,1.-dot(nn,nn))); if(gGlass>.5&&vL<6.5){vec2 c=floor(vUv*vec2(8.,4.))+vL; nn=(vec2(h21(c),h21(c+9.1))-.5)*.022;}
         normal=normalize(tt*sc*nn.x+bb*sc*nn.y+normal*nz); }`)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=gRoom*.9;')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n if(gGlass>.4){ material.specularColor=vec3(vL>2.5&&vL<4.5?.30:.11); material.specularColorBlended=material.specularColor; }')

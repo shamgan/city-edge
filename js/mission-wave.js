@@ -1,10 +1,10 @@
 // Mission 3, "הגל": from a village to the big city. See why people leave, where they live, what they live on and what gives way; choose two investments.
 // Words: content-wave.js. Places: wave-world.js, built only when this mission is chosen. Loaded by main.js on demand.
-import { WAVE as R, WAVE_MAX as X } from './content-wave.js?v=c75fd63';
-import { wait, el, call, press, drawPlace, usePlace } from './ui.js?v=c75fd63';
-import { ease, tall } from './camera.js?v=c75fd63';
-import { KS, fly, tools } from './mission-kit.js?v=c75fd63';
-import { buildWave } from './wave-world.js?v=c75fd63';
+import { WAVE as R, WAVE_MAX as X } from './content-wave.js?v=6410fc2';
+import { wait, el, call, press, drawPlace, usePlace } from './ui.js?v=6410fc2';
+import { ease, tall } from './camera.js?v=6410fc2';
+import { KS, fly, tools } from './mission-kit.js?v=6410fc2';
+import { buildWave } from './wave-world.js?v=6410fc2';
 
 const EX = 410, LANE = 406.8, HOME = () => new Date().getFullYear();
 
@@ -85,5 +85,5 @@ export function wave(K) {
     } else await fade('19:10', null, R.stops.D.name, async () => { await load(); V.hood.grow(1); await city(true); W.cut(dark()); if (/end|open/.test(G.stage)) await build(R.best, true); else await cam.flyTo(...fly(view.D(), 10)); });
     await ending('chief', { graph, build, built: () => {}, last: () => { cam.flyTo(...fly(view.B(), 4200)); }, leave: () => { south(-60); } });
   }
-  return { stages: ['follow', 'why', 'site'], risk, keys: KS, order: true, unseen: k => (at === 'village') !== (k === 'A' || out), noMap: () => at === 'village', step: (dt, t) => V && V.step(dt, t), stop, here, path, run, notes: () => note(null), name: k => (out && k === 'B' ? R.exit[0] : R.stops[k].at || R.stops[k].name), short: k => R.stops[k].name, goal: k => (out && k === 'B' ? R.exit[1] : R.stops[k].goal), quiet: k => out && k === 'B', photo: () => V.photo };
+  return { place: () => (at === 'village' ? 'village' : W.eve > 0 ? 'evening' : 'city'), visit: k => (k === 'village' ? village() : city(k === 'evening')), stages: ['follow', 'why', 'site'], risk, keys: KS, order: true, unseen: k => (at === 'village') !== (k === 'A' || out), noMap: () => at === 'village', step: (dt, t) => V && V.step(dt, t), stop, here, path, run, notes: () => note(null), name: k => (out && k === 'B' ? R.exit[0] : R.stops[k].at || R.stops[k].name), short: k => R.stops[k].name, goal: k => (out && k === 'B' ? R.exit[1] : R.stops[k].goal), quiet: k => out && k === 'B', photo: () => V.photo };
 }

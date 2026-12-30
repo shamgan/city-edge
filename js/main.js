@@ -1,29 +1,36 @@
 // Game loop and the "factory" mission.
-import * as T from '../vendor/three.module.min.js?v=c75fd63';
-import { createWorld } from './world.js?v=c75fd63';
-import { buildFactory } from './city.js?v=c75fd63';
-import { stepWorld } from './step.js?v=c75fd63';
-import { Rig, ease, tall } from './camera.js?v=c75fd63';
-import { Laws } from './laws.js?v=c75fd63';
-import { Sound } from './audio.js?v=c75fd63';
-import { TEXT, MAX, textOf } from './content.js?v=c75fd63';
-import { rush } from './mission-rush.js?v=c75fd63';
-import { drawCert, weakest, faults } from './cert.js?v=c75fd63';
-import * as mats from './materials.js?v=c75fd63';
-import { kept } from './keep.js?v=c75fd63';
-import { voice, speaker } from './voice.js?v=c75fd63';
-import { openQuestion } from './open.js?v=c75fd63';
-import { acc, settings, tell } from './access.js?v=c75fd63';
-import { ACC } from './content-access.js?v=c75fd63';
-import { lms } from './lms.js?v=c75fd63';
-import { mail } from './mail.js?v=c75fd63';
-import { trouble } from './trouble.js?v=c75fd63';
-import { $, show, wait, input, bindInput, drawBase, route, minimap, bigMap, call, press, arrival, notebook, fileBoxes, chooseSite, pickReasons, pickFollow, pickCare, tip, goal, el, stepName, meet } from './ui.js?v=c75fd63';
+import * as T from '../vendor/three.module.min.js?v=6410fc2';
+import { createWorld } from './world.js?v=6410fc2';
+import { buildFactory } from './city.js?v=6410fc2';
+import { stepWorld } from './step.js?v=6410fc2';
+import { Rig, ease, tall } from './camera.js?v=6410fc2';
+import { Laws } from './laws.js?v=6410fc2';
+import { Sound } from './audio.js?v=6410fc2';
+import { TEXT, MAX, textOf } from './content.js?v=6410fc2';
+import { rush } from './mission-rush.js?v=6410fc2';
+import { drawCert, weakest, faults } from './cert.js?v=6410fc2';
+import * as mats from './materials.js?v=6410fc2';
+import { kept } from './keep.js?v=6410fc2';
+import { voice, speaker } from './voice.js?v=6410fc2';
+import { openQuestion } from './open.js?v=6410fc2';
+import { acc, settings, tell } from './access.js?v=6410fc2';
+import { ACC } from './content-access.js?v=6410fc2';
+import { lms } from './lms.js?v=6410fc2';
+import { mail } from './mail.js?v=6410fc2';
+import { trouble } from './trouble.js?v=6410fc2';
+import { mates } from './mates.js?v=6410fc2';
+import { radio } from './radio.js?v=6410fc2';
+import { finds } from './finds.js?v=6410fc2';
+import { weather } from './weather.js?v=6410fc2';
+import { garage, outfit, news as opened } from './garage.js?v=6410fc2';
+import { replay } from './replay.js?v=6410fc2';
+import { DARE, CLIP, SKY, NAV, GARAGE } from './content-extra.js?v=6410fc2';
+import { $, show, wait, input, bindInput, drawBase, route, minimap, bigMap, call, press, arrival, notebook, fileBoxes, chooseSite, pickReasons, pickFollow, pickCare, tip, goal, el, stepName, meet } from './ui.js?v=6410fc2';
 
 const KEY = 'city-edge-2', U = TEXT.ui, KS = ['A', 'B', 'C', 'D'], fill = t => t.replaceAll('{name}', G.name);
 let M = null; // the running mission: where its stops are, what the HUD says, how it runs
 const G = { mission: 'factory', name: '', stage: 'survey', pts: { A: null, B: null, C: null, D: null, site: 0, why: 0, follow: 0 }, first: null, outcome: 'first', concepts: [], drive: null, target: null, second: null, miss: {} }; // miss: wrong answers so far, so that a reload does not give a fresh first try
-const sound = new Sound(); let bad = null; /* police, wrecks and a score of zero */ let W, P, cam, laws, release, ghost, path = null, horn = 0;
+const sound = new Sound(); let bad = null, mate = null, air = null, coins = null, sky = null, film = null; /* trouble, the passenger, the radio, hidden places, the weather, the film of the best moment */ let duo = false; /* a driver without a map, and a navigator */ let W, P, cam, laws, release, ghost, path = null, horn = 0;
 const store = { get: k => { try { return JSON.parse(sessionStorage.getItem(k)); } catch (e) { return null; } }, set: (k, v) => { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage is optional */ } } };
 const save = () => { if (G.over) return; if (G.stage !== 'done') kept.put(G.mission, { care: G.care, name: G.name, stage: G.stage, pts: G.pts, first: G.first, outcome: G.outcome, second: G.second, miss: G.miss, concepts: G.concepts, open: G.open, more: G.more, where: M?.where ? M.where() : G.stage === 'survey' ? TEXT.keep.stops.replace('{n}', done()) : TEXT.keep.after, drive: [laws.pts, laws.log, laws.warned, { paid: laws.paid, given: laws.given, slips: laws.slips, fit: W.crash.health, held: G.held }] }); drawLost(); };
 const done = () => KS.filter(k => G.pts[k] !== null).length, concept = c => { if (!G.concepts.includes(c)) G.concepts.push(c); };
@@ -67,7 +74,7 @@ let held = 0, last = 0, time = 0, hudT = 0, frames = 0, ft = 0, low = 0, factory
 const marks = () => M.keys.map((k, i) => { const s = M.stop(k); return { t: 'אבגד'[i], k, name: M.short(k), x: s[0], z: s[1], done: G.pts[k] !== null, on: k === G.target }; }).filter(m => !M.unseen || !M.unseen(m.k));
 const CH = [[14, -22, 40], [14, -13, 33]]; // chimney tops of the factory
 export function update(dt) {
-  time += dt; const driving = cam.mode === 'chase'; if (!acc.letters && input.down && !input.rev && !input.freeze && P.speed < .3) { input.rev = 1; input.brake = 0; } /* without letter keys: the down arrow goes on into reverse */ stepWorld(W, dt, input); laws.step(dt); if (M && bad) { bad.step(dt); bad.draw(dt); }
+  time += dt; const driving = cam.mode === 'chase'; if (!acc.letters && input.down && !input.rev && !input.freeze && P.speed < .3) { input.rev = 1; input.brake = 0; } /* without letter keys: the down arrow goes on into reverse */ stepWorld(W, dt, input); laws.step(dt); if (M && bad) { bad.step(dt); bad.draw(dt); const live = driving && !input.freeze; mate.step(dt); air.step(dt, live); coins.step(dt); if (live) film.step(dt); } if (sky) sky.step(dt);
   emitT -= dt; if (emitT <= 0) { emitT = .11; if (factoryOn) { const f = W.factory.position; for (const [x, z, h] of CH) W.smoke.emit(f.x + x, h + 1, f.z + z, 1.5 + Math.random(), 3.4 + Math.random(), Math.random() - .5, 3, 26 + Math.random() * 8, 11, .40); } if (flare > 0) W.flare.emit(flareAt[0] + 14, 38, flareAt[1] - 20, 2 + Math.random(), 2.6 + Math.random() * 1.6, Math.random() * 2 - 1, 4, 40 + Math.random() * 12, 15, .6); } flare = Math.max(0, flare - dt);
   if (M && M.step) M.step(dt, time); cam.step(dt, time); const c = cam.p; const shore = Math.max(0, 1 - Math.max(0, c.x + 470) / 110);
   sound.car({ v: P.speed, thr: driving && !input.freeze ? input.gas : 0, skid: driving ? Math.min(1, +P.skid || 0) : 0, scrape: W.crash.scrape || 0, shore, live: driving, off: !P.onRoad() });
@@ -75,16 +82,17 @@ export function update(dt) {
   if (beam.visible) beam.material.opacity = (.55 + Math.sin(time * 4) * .14) * Math.max(0, Math.min(1, (Math.hypot(c.x - beam.position.x, c.z - beam.position.z) - 9) / 16)); // fades as we drive in
   if (driving && !input.freeze && input.brake && Math.abs(P.speed) < .2) { held += dt; if (held > 1.2) { held = -30; if (document.body.classList.contains('keys')) tip(U.revTip, 2600); } } else if (!input.brake) held = Math.max(0, held);
   hudT -= dt; if (driving && hudT <= 0) { hudT = .066; hudStep(); } drawRibbon(driving ? path : null, time);
-  if (driving && !input.freeze && G.target) { const s = M.stop(G.target), d = Math.hypot(P.x - s[0], P.z - s[1]); laws.near = d < 38 && !(M.quiet && M.quiet(G.target)); if (d < 70 && G.slow !== G.target && !(M.quiet && M.quiet(G.target))) { G.slow = G.target; tip(U.slow, 4600); } for (const k of M.order ? [G.target] : M.keys) if (G.pts[k] === null && G.arrive && !bad.on && M.here(k)) { G.arrive(k); break; } } else laws.near = false;
+  if (driving && !input.freeze && G.target) { const s = M.stop(G.target), d = Math.hypot(P.x - s[0], P.z - s[1]); laws.near = d < 38 && !(M.quiet && M.quiet(G.target)); if (d < 70 && G.slow !== G.target && !(M.quiet && M.quiet(G.target))) { G.slow = G.target; tip(U.slow, 4600); } for (const k of M.order ? [G.target] : M.keys) if (G.pts[k] === null && G.arrive && !bad.on && !coins.busy && M.here(k)) { G.arrive(k); break; } } else laws.near = false;
 }
 function hudStep() {
+  document.body.classList.toggle('duo', duo && G.stage !== 'done'); /* the driver has no map: the navigator has it */
   $('#speed b').textContent = Math.round(Math.abs(P.speed) * 3.6); $('#limit').textContent = laws.limit; $('#road').className = laws.on ? 'p' + laws.pace : '';
   const n = W.traffic.nextLight ? W.traffic.nextLight(P) : null, li = $('#light'); if (n && n.dist < 45) { show(li); li.className = n.state; li.setAttribute('role', 'img'); li.setAttribute('aria-label', { red: 'רמזור אדום', yellow: 'רמזור צהוב', green: 'רמזור ירוק' }[n.state]); } else show(li, false);
-  const t = G.target; path = t ? M.path(t) : null; if (path) { const l = path.reduce((s, p, i) => i ? s + Math.hypot(p[0] - path[i - 1][0], p[1] - path[i - 1][1]) : 0, 0); goal(U.goal.replace('{plot}', M.name(t)).replace('{m}', Math.max(0, Math.round(l / 10) * 10)), M.goal(t)); } M.tick && M.tick(); bad.hud();
-  minimap(P, G.stage === 'done' || !M ? [] : marks(), path, bad.mark()); zone(); drawLost();
+  const t = G.target; path = t ? M.path(t) : null; if (path && duo) { path = null; goal(M.name(t), NAV.goal); } if (path) { const l = path.reduce((s, p, i) => i ? s + Math.hypot(p[0] - path[i - 1][0], p[1] - path[i - 1][1]) : 0, 0); goal(U.goal.replace('{plot}', M.name(t)).replace('{m}', Math.max(0, Math.round(l / 10) * 10)), M.goal(t)); } M.tick && M.tick(); bad.hud();
+  minimap(P, (G.stage === 'done' || !M ? [] : marks()).concat(coins.marks()), path, bad.mark()); zone(); drawLost();
 }
 let zc = null, zAt = null; /* zAt = the land use beside the car right now */ function zone() { let u = null; for (const z of W.city.zones) if (P.x > z.x0 - 7 && P.x < z.x1 + 7 && P.z > z.z0 - 7 && P.z < z.z1 + 7) { const s = Math.sin(P.h), c = Math.cos(P.h), rx = P.x - c * 5, rz = P.z + s * 5; if (rx > z.x0 - 7 && rx < z.x1 + 7 && rz > z.z0 - 7 && rz < z.z1 + 7) { u = z.use; break; } u = u || z.use; } if (P.x > 424) u = P.town && P.town.use ? P.town.use(P.z) : 'open'; if (P.x < -440) u = 'tour'; if (!u && P.z < -318) u = 'open'; /* the fields between the city and the suburb */ zAt = u; if (u && u !== zc) { zc = u; const [n, c] = TEXT.uses[u]; const e = $('#use'); e.textContent = n; $('#map').setAttribute('aria-label', `${n}. פתיחת מפת שימושי הקרקע`); e.style.setProperty('--u', c); } }
-function loop(t) { if (!running) return; requestAnimationFrame(loop); const raw = Math.max(0, t - last) / 1000 || .016; /* time never runs backwards after a pause */ last = t; update(Math.min(.05, raw) * (W.crash.slow || 1)); W.render();
+function loop(t) { if (!running) return; requestAnimationFrame(loop); const raw = Math.max(0, t - last) / 1000 || .016; /* time never runs backwards after a pause */ last = t; if (film && film.on) { film.frame(Math.min(.05, raw)); return; } update(Math.min(.05, raw) * (W.crash.slow || 1)); W.render();
   if (raw < .5) { frames++; ft += raw; if (ft > 2.5) { const f = frames / ft; frames = ft = 0; low = f < 27 ? low + 1 : 0; if (fps) fps.textContent = `${Math.round(f)} fps, רמה ${W.tier}`; if (low >= 2) { low = 0; degrade(); } } } }
 let fps = null;
 function degrade() { if (W.setTier) { if (W.tier < 5) W.setTier(W.tier + 1); return; } W.tier++; if (W.tier === 1) W.dpr = Math.min(W.dpr, 1.15); else if (W.tier === 2) { W.dpr = .9; W.far = 150; } else if (W.tier === 3) { W.sun.shadow.mapSize.set(1024, 1024); W.sun.shadow.map?.dispose(); W.sun.shadow.map = null; } else if (W.tier === 4) { W.sun.castShadow = false; W.far = 110; } else if (W.tier === 5) W.dpr = .7; else return; W.resize(); }
@@ -170,7 +178,7 @@ export function result() { // geography 85 + driving 15; a total never ends in 9
 async function finish() { // photo of the city as the player left it
   if (result().score <= 0) { await bad.zero(); return; }
   hud(false); const [at, look, fov, foc] = M.photo(), ph = document.createElement('canvas'); ph.width = 1080; ph.height = 760; const r = W.r, c = W.cam; cam.mode = 'still'; const was = running; running = false; r.setPixelRatio(1); r.setSize(1620, 1140, false); c.aspect = 1620 / 1140; c.fov = fov; c.updateProjectionMatrix(); c.position.set(...at); c.lookAt(...look); W.focus(...foc); const far = W.far; W.far = 420; W.render(); ph.getContext('2d').drawImage(r.domElement, 0, 0, 1080, 760); W.far = far; cam.fov = 0; W.resize(); last = performance.now(); if (was) running = true; else { running = true; requestAnimationFrame(loop); } // the old loop is still queued: never start a second one
-  const d = result(); kept.drop(G.mission); kept.win(G.mission, d.score); lms.done(d.score); sound.win(); await openCert(d, ph);
+  const d = result(), c0 = store.get(KEY + '-dare'); kept.drop(G.mission); kept.win(G.mission, d.score); lms.done(d.score); sound.win(); { const l = opened(), w = c0 && c0.m === G.mission ? (d.score > c0.n ? DARE.win : d.score === c0.n ? DARE.draw : DARE.lose).replace('{a}', d.score).replace('{b}', c0.n) : ''; d.extra = [w, l.length ? GARAGE.got.replace('{list}', l.join(', ')) : ''].filter(Boolean).join(' '); } await openCert(d, ph);
 }
 // the certificate takes the height that the buttons leave; on a very small screen the page scrolls
 function fitCert() { const c = $('#cert'); if (c.hidden) return; const side = innerWidth > innerHeight; $('#certC').style.maxHeight = side ? '' : `${Math.max(300, c.clientHeight - $('#cert .act').offsetHeight - 34)}px`; }
@@ -179,12 +187,15 @@ let file = null; const canShare = () => { try { return !!(file && navigator.canS
 async function openCert(d, photo) {
   const c = $('#certC'), T = TEXT.cert; await drawCert(c, d, photo); const blob = await new Promise(r => c.toBlob(r, 'image/png')); file = new File([blob], `תעודה ${d.name}.png`, { type: 'image/png' }); const sh = canShare(); // the picture is ready before the click: a phone shares only at once
   show($('#share'), sh); $('#share').textContent = T.share; $('#save').className = sh ? 'alt' : 'go'; $('#save').textContent = T.save; $('#again').textContent = T.again; $('#fresh').textContent = T.fresh; $('#fresh').dataset.name = d.name; $('#fresh').dataset.mission = d.mission;
-  const bad = faults(d); $('#cert .act p').replaceChildren(el('b', { textContent: sh ? T.tip : T.tipSave }), ' ' + [bad && TEXT.laws.list + bad + '.', d.weak === 'full' ? '' : T.next + textOf(d.mission).improve[d.weak]].filter(Boolean).join(' '));
+  const bad = faults(d); $('#cert .act p').replaceChildren(el('b', { textContent: sh ? T.tip : T.tipSave }), ' ' + [bad && TEXT.laws.list + bad + '.', d.weak === 'full' ? '' : T.next + textOf(d.mission).improve[d.weak]].filter(Boolean).join(' '), ...(d.extra ? [el('span', { className: 'won', textContent: d.extra })] : []));
+  { const f = $('#clip'), q = $('#dare'); f.textContent = CLIP.btn; show(f, film.has); f.onclick = async () => { show($('#cert'), false); await film.play(); show($('#cert')); f.focus({ preventScroll: true }); }; q.textContent = DARE.btn; q.onclick = () => dare(d); }
   show($('#cert')); requestAnimationFrame(fitCert); (sh ? $('#share') : $('#save')).focus({ preventScroll: true }); $('#toCert').onclick = () => { stop(); openCert(d, photo); }; await new Promise(r => { $('#again').onclick = r; }); show($('#cert'), false); freeDrive();
 }
 function save_() { const a = el('a', { href: URL.createObjectURL(file), download: file.name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
 function saver() { $('#save').onclick = save_; $('#share').onclick = async () => { try { await navigator.share({ files: [file], title: file.name.replace('.png', '') }); } catch (e) { if (e.name !== 'AbortError') save_(); /* this phone cannot share it: it is saved instead */ } }; }
-function freeDrive() { hop(null); M.free && M.free(); laws.on = false; laws.loose = true; laws.heat = 0; W.resize(); setTarget(null); goal(U.free, U.freeSub); path = null; show($('#file'), false); show($('#home')); show($('#toCert')); drive(); }
+// a link that carries only the game and the score: no name, nothing is stored anywhere
+async function dare(d) { const u = `${(document.querySelector('link[rel=canonical]') || {}).href || location.href.split('#')[0]}#c=${d.mission}.${d.score}`, text = DARE.text.replace('{n}', d.score).replace('{m}', TEXT.missions[d.mission].name), q = $('#dare'); try { if (navigator.share) { await navigator.share({ text, url: u }); return; } await navigator.clipboard.writeText(`${text}\n${u}`); q.textContent = DARE.copied; } catch (e) { if (e.name !== 'AbortError') q.textContent = DARE.noCopy.replace('{u}', u); } }
+function freeDrive() { hop(null); M.free && M.free(); laws.on = false; laws.loose = true; laws.heat = 0; W.resize(); setTarget(null); goal(U.free, U.freeSub); path = null; show($('#file'), false); show($('#home')); show($('#toCert')); { const b = $('#sky'), K2 = ['sun', 'rain', 'eve'], draw = () => { const n = SKY.kinds[sky.kind]; b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${{ sun: 'M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M5 5l1.7 1.7M17.3 17.3L19 19M19 5l-1.7 1.7M6.7 17.3L5 19', rain: 'M7 14a4 4 0 1 1 .8-7.9 5 5 0 0 1 9.4 1.4A3.3 3.3 0 0 1 17 14zM8 17l-1 3.5M12.5 17l-1 3.5M17 17l-1 3.5', eve: 'M19 14.5A8 8 0 1 1 10 4.6a6.4 6.4 0 0 0 9 9.9z' }[sky.kind]}"/></svg>${n}`; b.setAttribute('aria-label', SKY.btn.replace('{k}', n)); }; show(b); draw(); b.onclick = () => { const k = K2[(K2.indexOf(sky.kind) + 1) % 3]; sky.set(k); draw(); if (k !== 'sun') tip(SKY[k], 3600); }; } outfit(W, sound, G.mission, true); drive(); }
 
 // ---- start screen ----
 let chosen = 'factory', ready = () => {};
@@ -193,11 +204,14 @@ const named = (e, m) => { e.replaceChildren(el('i', { textContent: m.n }), m.nam
 // the opening screen has two parts: all the games, and one game with its details, the name and the start
 function lobby(back) { show($('#brief'), false); show($('#lobby')); $('#title').scrollTop = 0; if (back) $(`[data-g=${chosen}]`).focus({ preventScroll: true }); }
 function brief(k, tile) {
-  const m = TEXT.missions[k], a = tile && tile.querySelector('img').getBoundingClientRect(), p = $('#pic'), [h, l, n] = $('#info').children; chosen = k; pic(p, k, '(orientation:landscape) 56vw, 100vw'); named(h, m); l.textContent = m.line; n.textContent = m.learn; saved();
+  const m = TEXT.missions[k], a = tile && tile.querySelector('img').getBoundingClientRect(), p = $('#pic'), [h, l, n] = $('#info').children; chosen = k; pic(p, k, '(orientation:landscape) 56vw, 100vw'); named(h, m); l.textContent = m.line; n.textContent = m.learn; { const c = store.get(KEY + '-dare'), e = $('#dared'), on = !!c && c.m === k; show(e, on).textContent = on ? DARE.banner.replace('{n}', c.n) : ''; const q = k === 'factory' || k === 'final'; show($('#duo'), q); duo = duo && q; drawDuo(); } saved();
   show($('#lobby'), false); show($('#brief')); $('#title').scrollTop = 0; ready(); h.focus({ preventScroll: true }); if (history.state?.game !== k) history.pushState({ game: k }, ''); // the phone's back button returns to all the games
   if (a && !acc.calm) { const b = p.getBoundingClientRect(), x = a.left + a.width / 2 - b.left - b.width / 2, y = a.top + a.height / 2 - b.top - b.height / 2; p.animate([{ transform: `translate(${x}px,${y}px) scale(${a.width / b.width})` }, { transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.7,.2,1)' }); }
 }
+function drawDuo() { $('#duo').textContent = NAV.btn[duo ? 1 : 0]; $('#duo').setAttribute('aria-pressed', duo); show($('#duoBox'), duo); }
 function home(first) {
+  $('#duo').onclick = () => { duo = !duo; drawDuo(); }; $('#duoBox').replaceChildren(el('img', { src: 'assets/nav-qr.svg', width: 96, height: 96, alt: '' }), el('p', {}, NAV.what, ' ', el('b', { textContent: NAV.how }), ' ', el('a', { href: 'nav.html', target: '_blank', rel: 'noopener', dir: 'ltr', textContent: NAV.url })));
+  $('#shop').textContent = GARAGE.open; $('#shop').onclick = async () => { if (!W || !$('#garage').hidden) return; sound.start(); show($('#title'), false); await garage({ W, cam, sound, name: $('#name').value.trim() }); show($('#title')); $('#shop').focus({ preventScroll: true }); };
   $('#four').onclick = () => brief('final'); $('#miss').replaceChildren(...Object.entries(TEXT.missions).filter(([k]) => k !== 'final').map(([k, m]) => { const b = el('button', { type: 'button' }, el('span', {}, named(el('b'), m), m.hook), pic(el('img', { alt: '' }), k, '(orientation:landscape) 35vw, 50vw')); b.dataset.g = k; b.onclick = () => brief(k, b); return el('li', {}, b); }));
   const up = () => { if (history.state?.game) history.back(); else lobby(true); }; $('#back').onclick = up; addEventListener('keydown', e => { if (e.code === 'Escape' && !$('#title').hidden && !$('#brief').hidden) up(); });
   addEventListener('popstate', e => { if ($('#title').hidden) return; const k = e.state?.game; if (TEXT.missions[k]) brief(k); else lobby(true); }); if (first) brief(first); else if (history.state?.game) history.replaceState(null, '');
@@ -216,43 +230,45 @@ function saved() {
   { const b = $('#forget'); b.textContent = kept.any() ? T.all : T.none; b.disabled = !kept.any(); b.onclick = () => { kept.clear(); $('#name').value = ''; saved(); b.textContent = T.gone; }; }
 }
 async function boot() {
+  { const c = /^#c=(\w+)\.(\d{1,3})$/.exec(location.hash); if (c && TEXT.missions[c[1]] && +c[2] <= 100) { store.set(KEY + '-dare', { m: c[1], n: +c[2] }); store.set(KEY + '-mission', c[1]); history.replaceState(null, '', location.pathname + location.search); } }
   { const m = store.get(KEY + '-mission'), u = history.state?.game; store.set(KEY + '-mission', null); home([m, u].find(k => TEXT.missions[k])); } const bar = $('#bar i'), nm = $('#name'), st = $('#start'); const ok = ready = () => { st.disabled = !W; if (W) { st.textContent = 'יוצאים לדרך'; oops(''); } }; nm.oninput = ok; const again = store.get(KEY + '-name'); if (again) { nm.value = again; store.set(KEY + '-name', null); }
   try { W = await createWorld($('#view'), p => { bar.style.width = p * 100 + '%'; }); } catch (e) { console.error(e); st.textContent = 'לא נטען'; oops('המכשיר הזה לא הצליח לטעון את העיר בתלת־ממד. נסו לרענן, או לפתוח בכרום מעודכן.'); return; }
-  P = W.player; cam = new Rig(W); laws = new Laws(W); guides(); bad = trouble({ W, P, cam, laws, G, input, sound, lost, save, hud, stop, drive, restart, forget: () => { hop(null); G.arrive = null; kept.drop(G.mission); }, home: () => { history.replaceState(null, ''); location.reload(); }, way: () => (G.target && M ? M.path(G.target) : null) }); drawBase(W.city.zones, W.city.suburb ? W.city.suburb.roads : []); if (W.city.limits) P.limits = W.city.limits; if (W.city.suburb) P.town = W.city.suburb; $('#file span').textContent = U.file; fileBoxes(0);
+  P = W.player; cam = new Rig(W); laws = new Laws(W); guides(); sky = weather(W); bad = trouble({ onPolice: () => { mate.event('police'); air.event('chase'); }, onWreck: () => { mate.event('smash'); air.event('wreck'); }, onMoment: s => film.moment(s), W, P, cam, laws, G, input, sound, lost, save, hud, stop, drive, restart, forget: () => { hop(null); G.arrive = null; kept.drop(G.mission); }, home: () => { history.replaceState(null, ''); location.reload(); }, way: () => (G.target && M ? M.path(G.target) : null) }); mate = mates({ G, P, cam, input, laws }); air = radio({ G, sound, mates: mate, done }); coins = finds({ W, P, cam, input, sound, G, stop, drive, hud, trouble: () => bad.on || bad.police.on }); film = replay({ W, P, cam, sound, G, police: bad.police, place: () => (M && M.place ? M.place() : ''), visit: async k => { if (M && M.visit) await M.visit(k); }, sky: () => sky.kind, setSky: k => sky.set(k, 1), rain: dt => sky.step(dt) }); drawBase(W.city.zones, W.city.suburb ? W.city.suburb.roads : []); if (W.city.limits) P.limits = W.city.limits; if (W.city.suburb) P.town = W.city.suburb; $('#file span').textContent = U.file; fileBoxes(0);
   { ghost = buildFactory(W.mat); mats.ghost(ghost); ghost.castShadow = false; ghost.visible = false; ghost.renderOrder = 4; W.scene.add(ghost); }
-  release = bindInput(() => { if (cam.mode === 'chase' && time - horn > .3) { horn = time; sound.horn(); } });
+  release = bindInput(() => { if (cam.mode === 'chase' && time - horn > .3) { horn = time; sound.horn(); mate.horn(); } });
   { const v = $('#view'); let id = null, x = 0, y = 0; const end = e => { if (e.pointerId === id) { id = null; cam.held = false; } }; // look around with a finger or the mouse
     v.addEventListener('pointerdown', e => { if (id !== null || cam.mode !== 'chase' || input.freeze) return; id = e.pointerId; x = e.clientX; y = e.clientY; v.setPointerCapture(id); cam.held = true; });
     v.addEventListener('pointermove', e => { if (e.pointerId !== id) return; const k = 3.2 / Math.max(420, Math.min(1100, innerWidth)); cam.drag((e.clientX - x) * k, (e.clientY - y) * k * .8); x = e.clientX; y = e.clientY; }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) v.addEventListener(n, end); }
-  laws.onNote = (t, kind) => { tip(t, 3200, kind); if (G.stage !== 'done') save(); if (kind === 'bad') { sound.whistle(); const e = $('#pts'); e.classList.remove('p'); void e.offsetWidth; e.classList.add('p'); } };
+  laws.onNote = (t, kind, k) => { tip(t, 3200, kind); mate.event(k); if (laws.wild) air.event('wild'); if (G.stage !== 'done') save(); if (kind === 'bad') { sound.whistle(); const e = $('#pts'); e.classList.remove('p'); void e.offsetWidth; e.classList.add('p'); } };
   if (W.people) W.people.onScare = () => laws.people();
-  W.crash.onImpact = e => { if (cam.mode === 'title') return; const c = Math.cos(cam.ch), s = Math.sin(cam.ch), pan = Math.max(-1, Math.min(1, -((e.x - P.x) * c - (e.z - P.z) * s) / 3)); sound.crash(e.v, e.kind, pan * .5); if (e.v > 4 && navigator.vibrate) { try { navigator.vibrate(Math.min(140, e.v * 9)); } catch (x) { /* not allowed here */ } } laws.impact(e); };
+  W.crash.onImpact = e => { if (cam.mode === 'title') return; const c = Math.cos(cam.ch), s = Math.sin(cam.ch), pan = Math.max(-1, Math.min(1, -((e.x - P.x) * c - (e.z - P.z) * s) / 3)); sound.crash(e.v, e.kind, pan * .5); film.moment(e.v + (bad.police.on ? 7 : 0), e); if (e.v > 4 && navigator.vibrate) { try { navigator.vibrate(Math.min(140, e.v * 9)); } catch (x) { /* not allowed here */ } } laws.impact(e); };
   W.traffic.honk = d => { if (d < 40) sound.horn(.05); };
   for (const c of W.traffic.cars) c.on = false; P.step(.016, input, []); addEventListener('resize', () => { W.resize(); frameLean(); if (relabel && !$('#drone').hidden) relabel(); fitCert(); }); document.body.classList.remove('loading'); ok(); if (/fps/.test(location.hash)) { fps = el('div', { style: 'position:fixed;bottom:0;left:0;z-index:9;background:#000;padding:2px 8px;font-size:13px' }); document.body.append(fps); } last = performance.now(); requestAnimationFrame(loop); saver();
   saved(); $('#ask').append(speaker());
   $('#enter').onsubmit = e => { e.preventDefault(); if (st.disabled) return; if (!nm.value.trim()) { oops('כתבו שם פרטי או כינוי, ואז אפשר לצאת לדרך.'); nm.focus(); return; } G.mission = chosen; G.name = nm.value.trim(); nm.blur(); begin(); };
   // sound on or off: a button on the start screen, while driving and in the drone view, and the M key; the choice is kept on this device
-  { const all = [...document.querySelectorAll('.snd')], draw = () => { for (const b of all) { b.classList.toggle('off', !sound.on); b.lastElementChild.textContent = U.sound[sound.on ? 0 : 1]; b.setAttribute('aria-pressed', !sound.on); } }, flip = () => { sound.mute(sound.on); kept.habit('mute', sound.on ? null : 1); draw(); }; for (const b of all) b.onclick = flip; if (kept.habit('mute')) sound.mute(true); draw(); addEventListener('keydown', e => { if (e.code === 'KeyM' && acc.letters && !e.repeat && !e.ctrlKey && !e.metaKey && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) flip(); }); }
-  $('#map').onclick = async () => { if (input.freeze || (M.noMap && M.noMap())) return; stop(); const free = G.stage === 'done'; const pick = !free && !M.order, t = await bigMap(P, free ? [] : marks(), pick, G.mission === 'rush'); if (t) setTarget(marks().find(m => m.t === t).k); input.freeze = false; };
+  { const all = [...document.querySelectorAll('.snd:not(#radio)')], draw = () => { for (const b of all) { b.classList.toggle('off', !sound.on); b.lastElementChild.textContent = U.sound[sound.on ? 0 : 1]; b.setAttribute('aria-pressed', !sound.on); } }, flip = () => { sound.mute(sound.on); kept.habit('mute', sound.on ? null : 1); draw(); }; for (const b of all) b.onclick = flip; if (kept.habit('mute')) sound.mute(true); draw(); addEventListener('keydown', e => { if (e.code === 'KeyM' && acc.letters && !e.repeat && !e.ctrlKey && !e.metaKey && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) flip(); }); }
+  $('#map').onclick = async () => { if (input.freeze || duo || (M.noMap && M.noMap())) return; stop(); const free = G.stage === 'done'; const pick = !free && !M.order, t = await bigMap(P, free ? [] : marks(), pick, G.mission === 'rush'); if (t) setTarget(marks().find(m => m.t === t).k); input.freeze = false; };
   $('#file').onclick = async () => { if (M.notes) { if (input.freeze || !done()) return; stop(); await M.notes(); input.freeze = false; return; } const l = KS.filter(k => G.pts[k] !== null); if (input.freeze || !l.length) return; stop(); for (const k of l) await notebook(k, l.length, false); input.freeze = false; };
   $('#hop').onclick = () => hopTo && hopTo();
   $('#fresh').onclick = () => restart($('#fresh').dataset.name, $('#fresh').dataset.mission); $('#pts').onclick = scoreBoard;
   $('#home').onclick = () => restart();
 }
 // what a mission in another file may use
-const kit = { zone: z => { W.city.zones.push(z); drawBase(W.city.zones, W.city.suburb.roads); }, G, sound, input, done, concept, save, fill, sfx, hud, drive, stop, leg, hop, setTarget, ask, askBtn, noBtn, labels, relabel: () => relabel && relabel(), question, holdBtn, shift, finish, open: open_, trouble: () => bad.on, use: () => { zone(); return zAt; }, next, get W() { return W; }, get P() { return P; }, get cam() { return cam; }, get laws() { return laws; } };
+const kit = { zone: z => { W.city.zones.push(z); drawBase(W.city.zones, W.city.suburb.roads); }, G, sound, input, done, concept, save, fill, sfx, hud, drive, stop, leg, hop, setTarget, ask, askBtn, noBtn, labels, relabel: () => relabel && relabel(), question, holdBtn, shift, finish, open: open_, trouble: () => bad.on || coins.busy, sky: (k, now) => sky.set(k, now), duo: () => duo, use: () => { zone(); return zAt; }, next, get W() { return W; }, get P() { return P; }, get cam() { return cam; }, get laws() { return laws; } };
 // mission 3 brings its own places: they are fetched only when it is chosen
 // the red sports car belongs to mission 1; the others are fetched with their mission, together with a car that fits the story
 const CAST = { factory: ['mayor', 'ruti', 'sami', 'noa', 'ibrahim', 'victor'], rush: ['mayor', 'maya', 'avi', 'suha', 'tamar'], wave: ['chief', 'nila', 'rosa', 'kaio', 'amara'], chase: ['yael', 'noam', 'amit', 'rami', 'orit'], final: ['dana'] }; // their pictures are fetched before the first phone call
 async function begin() {
+  const id0 = G.mission;
   window.focus(); sound.start(); voice.wake(); oops(''); show($('#title'), false); meet(CAST[G.mission] || []);
   if (G.mission !== 'factory') {
     const f = show($('#fade')); f.classList.add('on');
-    try { const id = G.mission, [own, late] = await Promise.all([import('./veh-own.js?v=c75fd63'), id === 'final' ? import('./mission-final.js?v=c75fd63') : id === 'wave' ? import('./mission-wave.js?v=c75fd63') : id === 'chase' ? import('./mission-chase.js?v=c75fd63') : null]); own.swap(W, id === 'wave' ? own.pickup() : await own.family({ chase: 'eco', final: 'city' }[id])); sound.motor = W.car.motor; if (id === 'rush' || id === 'chase') W.car.passenger.visible = true; M = late ? late[id](kit) : rush(kit); }
+    try { const id = G.mission, [, late] = await Promise.all([import('./veh-own.js?v=6410fc2'), id === 'final' ? import('./mission-final.js?v=6410fc2') : id === 'wave' ? import('./mission-wave.js?v=6410fc2') : id === 'chase' ? import('./mission-chase.js?v=6410fc2') : null]); await outfit(W, sound, id); if (id === 'rush' || id === 'chase') W.car.passenger.visible = true; M = late ? late[id](kit) : rush(kit); }
     catch (e) { console.error(e); f.classList.remove('on'); show(f, false); show($('#title')); oops(U.noNet); return; }
   } else M = factory;
   if (fit < 100) { W.crash.health = fit; P.hp = fit > 50 ? 1 : .55 + fit * .009; }
-  save(); M.run();
+  if (id0 === 'factory') await outfit(W, sound, 'factory'); air.start(); save(); M.run();
 }
-if (location.hash === '#dev') window.dev = { G, get path() { return path; }, get W() { return W; }, get P() { return P; }, get cam() { return cam; }, get laws() { return laws; }, get bad() { return bad; }, update, begin, input, halt: () => { running = false; }, setTarget, result, sound, skip: () => { skip = true; $('#arrive .go').click(); } };
+if (location.hash === '#dev') window.dev = { G, get path() { return path; }, get W() { return W; }, get P() { return P; }, get cam() { return cam; }, get laws() { return laws; }, get bad() { return bad; }, get sky() { return sky; }, get film() { return film; }, get coins() { return coins; }, get mate() { return mate; }, get air() { return air; }, update, begin, input, halt: () => { running = false; }, setTarget, result, sound, skip: () => { skip = true; $('#arrive .go').click(); } };
 boot();

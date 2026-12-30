@@ -1,9 +1,9 @@
 // Sky, sea, trees, smoke.
-import * as T from '../vendor/three.module.min.js?v=c75fd63';
-import { SUN, rnd, setSeed } from './materials.js?v=c75fd63';
-import { hdr, lk, TO_SCENE, HAZE, SMOG } from './light-look.js?v=c75fd63';
-import { DUSK } from './light-dusk.js?v=c75fd63';
-export { makeTrees } from './light-trees.js?v=c75fd63';
+import * as T from '../vendor/three.module.min.js?v=6410fc2';
+import { SUN, rnd, setSeed } from './materials.js?v=6410fc2';
+import { hdr, lk, TO_SCENE, HAZE, SMOG } from './light-look.js?v=6410fc2';
+import { DUSK } from './light-dusk.js?v=6410fc2';
+export { makeTrees } from './light-trees.js?v=6410fc2';
 
 const dirGLSL = `vec3 sky(vec3 d){ float el=asin(clamp(d.y,-1.,1.))*57.29578; float v=pow(clamp((el+1.5)/91.5,0.,1.),1./1.7); float u=atan(d.z,d.x)/6.2831853; u=fract(u); float k=lk[3].w; if(k>=1.) return textureLod(tS,vec2(u,v),0.).rgb; if(lk[6].w>.5) u=fract(.5-u); vec3 m=textureLod(tM,vec2(u,v),0.).rgb; return k<=0.?m:mix(m,textureLod(tS,vec2(fract(atan(d.z,d.x)/6.2831853),v),0.).rgb,k); }`; // tS afternoon, tM morning
 
@@ -15,7 +15,7 @@ export function makeSky(tex) {
     fragmentShader: `uniform sampler2D tS; uniform sampler2D tM; uniform vec3 sun; varying vec3 vD; ${env ? '' : TO_SCENE} ${HAZE} ${SMOG} ${dirGLSL} ${DUSK}
       void main(){ vec3 d=normalize(vD); vec3 c=sky(d); float m=max(dot(d,sun),0.); vec3 pic=c; if(lk[6].z>0.) m*=1.-smoothstep(.35,.6,lk[6].z);
       ${env ? `c=pow(c,vec3(2.2)); c=c/(1.02-c*.62)*1.5; c+=mix(vec3(1.,.72,.42),vec3(1.,.83,.63),lk[4].w)*pow(m,24.)*1.6; if(d.y<0.) c=mix(c,vec3(.24,.21,.175),smoothstep(0.,-.12,d.y)); if(lk[6].z>0.) c=mix(c,dusk(d,pic,0.),lk[6].z); gl_FragColor=vec4(c,1.);`
-        : `c+=mix(vec3(1.,.80,.50),vec3(1.,.90,.72),lk[4].w)*(pow(m,900.)*2.+pow(m,90.)*.34+pow(m,12.)*.10); c=toScene(c); if(hdr>.5) c+=mix(vec3(1.,.74,.42),vec3(1.,.86,.66),lk[4].w)*(pow(m,2600.)*60.+pow(m,240.)*2.2); c*=lk[5].w; if(lk[6].x>0.) c=hdr>.5?smog(c,d,3000.):pow(lookTone(smog(lookUntone(pow(clamp(c,0.,1.),vec3(2.2))),d,3000.)),vec3(1./2.2)); if(lk[6].z>0.){ vec3 e=dusk(d,pic,1.); float g=smoothstep(0.,.62,lk[6].z); c=mix(c*(1.-.45*g),hdr>.5?e:pow(lookTone(e),vec3(1./2.2)),g); } gl_FragColor=vec4(c,1.);`} }` });
+        : `c+=mix(vec3(1.,.80,.50),vec3(1.,.90,.72),lk[4].w)*(pow(m,900.)*2.+pow(m,90.)*.34+pow(m,12.)*.10); c=toScene(c); if(hdr>.5) c+=mix(vec3(1.,.74,.42),vec3(1.,.86,.66),lk[4].w)*(pow(m,2600.)*60.+pow(m,240.)*2.2); c*=lk[5].w; if(lk[6].x>0.) c=hdr>.5?smog(c,d,3000.):pow(lookTone(smog(lookUntone(pow(clamp(c,0.,1.),vec3(2.2))),d,3000.)),vec3(1./2.2)); if(lk[6].z>0.){ vec3 e=dusk(d,pic,1.); float g=smoothstep(0.,.62,lk[6].z); c=mix(c*(1.-.45*g),hdr>.5?e:pow(lookTone(e),vec3(1./2.2)),g); } if(lk[7].w>0.){ float g=dot(c,vec3(.3,.59,.11)); c=mix(c,(hdr>.5?vec3(.27,.30,.325)*(.72+.75*g):vec3(.60,.63,.655)*(.70+.42*g))*(1.-.16*d.y),lk[7].w*.94); } gl_FragColor=vec4(c,1.);`} }` });
   const sky = new T.Mesh(new T.SphereGeometry(1, 48, 24), mk(false)); sky.frustumCulled = false; sky.renderOrder = -10;
   const env = new T.Scene(); const e = new T.Mesh(new T.SphereGeometry(10, 48, 24), mk(true)); e.frustumCulled = false; env.add(e);
   return { sky, env, morning(t) { tM.value = t ? prep(t) : tex; return !!t; } }; // without the morning picture the afternoon one is mirrored

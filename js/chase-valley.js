@@ -1,11 +1,11 @@
 // The stream valley of mission 4: a stream between fields and an old neighbourhood, the place where waste was dumped, and a
 // block cut out of the ground that shows where the poison goes. Local coordinates: (0, 0) here is (2600, 0) in the world.
 // North (-z) is upstream, south (+z) is downstream. The road runs beside the stream, on its eastern side.
-import { T, Geo, L, P, rnd, pick, strip, ridge, rod, wire, win, drum, laundry, bench, plantPot, place, Signs, person, setClip, clamp, lerp, CONC, WOOD, WHITE, STEEL, DARK, TIN, CLOTHS } from './wave-kit.js?v=c75fd63';
-import { house, hills } from './wave-village.js?v=c75fd63';
-import { buildFactory } from './city.js?v=c75fd63';
-import { CHASE as R } from './content-chase.js?v=c75fd63';
-import { SOUTH, NORTH, FROM_S, FROM_N, pace, buildRoad, tuft } from './chase-road.js?v=c75fd63';
+import { T, Geo, L, P, rnd, pick, strip, ridge, rod, wire, win, drum, laundry, bench, plantPot, place, Signs, person, setClip, clamp, lerp, CONC, WOOD, WHITE, STEEL, DARK, TIN, CLOTHS } from './wave-kit.js?v=6410fc2';
+import { house, hills } from './wave-village.js?v=6410fc2';
+import { buildFactory } from './city.js?v=6410fc2';
+import { CHASE as R } from './content-chase.js?v=6410fc2';
+import { SOUTH, NORTH, FROM_S, FROM_N, pace, buildRoad, tuft } from './chase-road.js?v=6410fc2';
 export const VX = 2600;
 
 export const sx = z => -34 + 9 * Math.sin(z / 62) + 4 * Math.sin(z / 27 + 1), rx = z => 2 + 7 * Math.sin(z / 85 + .6); // middle of the stream, middle of the road
@@ -144,6 +144,6 @@ function buildBlock(C, group) {
   g.cyl(at(WELL), z1 - 1.8, .2, 1.7, 1.5, 1.4, 14, L.paver, [.86, .84, .80], { ct: [.05, .06, .07] }); for (const e of [-1, 1]) g.box(at(WELL) + e * 1.5 - .12, 1, z1 - 1.95, at(WELL) + e * 1.5 + .12, 4.6, z1 - 1.65, { t: WOOD }); g.box(at(WELL) - 2, 4.5, z1 - 3, at(WELL) + 2, 4.75, z1 - .6, { t: [.62, .24, .14], bot: 1 }); { const [q] = house(C.K, { w: 7, d: 6, h: 3.2, roof: 'hip', t: [.95, .90, .80] }); g.add(q, at(59.4), .2, -3, 0); }
   for (const [x, z, h] of [[2.6, 7, 6], [5.6, 2, 7.4], [8.4, 8, 5.4], [3.2, -5, 7], [7.6, -6, 6.4]]) { g.cyl(at(x), z, .2, h * .5, .3, .2, 6, L.bark, [.7, .6, .5], { cap: false }); g.bush(at(x), h * .34, z, 1.7, h * .5, [.26, .46, .18], 8); g.bush(at(x) + .5, h * .56, z + .3, 1.3, h * .42, [.32, .54, .22], 7); }
   G.add(g.mesh(C.mat)); G.position.set(0, BY, 0); G.visible = false; group.add(G); let last = -1; const W0 = [VX, BY, 0];
-  return { set(k) { G.visible = true; k = Math.round(k * 200) / 200; if (k !== last) { last = k; draw(k); } }, hide() { G.visible = false; }, view: [[W0[0] + 5, BY + 9, 66], [W0[0], BY - 6.5, 6], 48], tall: [[W0[0] + 4, BY + 14, 128], [W0[0], BY - 12, 6], 60], spots: { well: [VX + X0 + WELL, BY + 4.8, z1 - 1.8], clay: [VX + X0 + 50, BY - 19.7 * SY, z1], trees: [VX + X0 + 5, BY + 7, 4] } };
+  return { set(k) { G.visible = true; k = Math.round(k * 200) / 200; if (k !== last) { last = k; draw(k); } }, hide() { G.visible = false; }, get on() { return G.visible; }, view: [[W0[0] + 5, BY + 9, 66], [W0[0], BY - 6.5, 6], 48], tall: [[W0[0] + 4, BY + 14, 128], [W0[0], BY - 12, 6], 60], spots: { well: [VX + X0 + WELL, BY + 4.8, z1 - 1.8], clay: [VX + X0 + 50, BY - 19.7 * SY, z1], trees: [VX + X0 + 5, BY + 7, 4] } };
 }
 void bench; void plantPot; void win; void setClip;
