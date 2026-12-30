@@ -1,8 +1,8 @@
 // Interface: controls, minimap, dialogs, tablet.
-import { TEXT } from './content.js?v=6410fc2';
-import { XS, ZS, PLOTS, HALF } from './city.js?v=6410fc2';
-import { voice, speaker } from './voice.js?v=6410fc2';
-import { acc } from './access.js?v=6410fc2';
+import { TEXT } from './content.js?v=3a89209';
+import { XS, ZS, PLOTS, HALF } from './city.js?v=3a89209';
+import { voice, speaker } from './voice.js?v=3a89209';
+import { acc } from './access.js?v=3a89209';
 export const $ = s => document.querySelector(s);
 const show = (e, v = true) => { e.hidden = !v; return e; };
 export const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -58,8 +58,8 @@ const FACE = { // skin, hair, clothes, background, woman, beard
   nila: ['#c08a66', '#1d1412', '#efe0cc', '#d7e3c4', 1], rosa: ['#8a5434', '#2b1a14', '#c7503f', '#f1dcb6', 1], kaio: ['#c08a5c', '#241a16', '#3f7f6b', '#cfe0ee', 0, 1], amara: ['#6b4128', '#16100e', '#e0912f', '#d5dbe6', 1], chief: ['#b98256', '#4a4643', '#34566e', '#ffd9a0', 0, 0],
   dana: ['#eec3a0', '#241a18', '#5a4a42', '#ffc53d', 1], sami: ['#eec3a0', '#8a8f93', '#3d6f9e', '#ffd9a0', 0, 0], ibrahim: ['#c98d62', '#1d1613', '#e08a2c', '#bfe0d8', 0, 1], victor: ['#e0aa84', '#c9c9c6', '#6b7f3a', '#a9d3ea', 0, 1],
 };
-const face = who => `<span class="fc">${drawn(who)}<img src="assets/who/${who}.webp?v=6410fc2" width="240" height="240" alt=""></span>`;
-export const meet = list => { for (const k of list) if (FACE[k]) new Image().src = `assets/who/${k}.webp?v=6410fc2`; };
+const face = who => `<span class="fc">${drawn(who)}<img src="assets/who/${who}.webp?v=3a89209" width="240" height="240" alt=""></span>`;
+export const meet = list => { for (const k of list) if (FACE[k]) new Image().src = `assets/who/${k}.webp?v=3a89209`; };
 function drawn(who) { const [sk, hr, sh, bg, w, bd] = FACE[who]; return `<svg viewBox="0 0 76 76" aria-hidden="true"><rect width="76" height="76" fill="${bg}"/>${w ? `<path d="M19 40C15 18 26 10 38 10s23 8 19 30c-1 8 2 14 2 18H17c0-4 3-10 2-18z" fill="${hr}"/>` : ''}<path d="M10 78c1-16 13-20 28-20s27 4 28 20z" fill="${sh}"/><path d="M31 48h14v13c-3 5-11 5-14 0z" fill="${sk}"/><path d="M31 53c4 4 10 4 14 0v4c-4 4-10 4-14 0z" fill="#000" opacity=".14"/><ellipse cx="38" cy="36" rx="14" ry="17" fill="${sk}"/>${w ? `<path d="M23 34c0-13 8-18 16-18s14 6 14 18c-4-6-8-9-13-10-5 5-11 7-17 10z" fill="${hr}"/>` : `<path d="M23 33c-1-14 7-19 15-19s16 5 15 19c-2-6-4-9-7-10-6 2-12 2-17 0-3 2-5 5-6 10z" fill="${hr}"/>${bd ? `<path d="M26 42c2 10 7 12 12 12s10-2 12-12c-3 3-7 3-12 3s-9 0-12-3z" fill="${hr}" opacity=".75"/>` : ''}`}<circle cx="32.5" cy="36" r="1.9" fill="#23181a"/><circle cx="43.5" cy="36" r="1.9" fill="#23181a"/><path d="M29 31.6q3.4-2 6.4-.4M40.6 31.2q3.2-1.4 6.4.4" stroke="${hr}" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M33 45.5q5 3.6 10 0" stroke="#8c3b32" stroke-width="2.1" fill="none" stroke-linecap="round"/>${who === 'mayor' ? '<path d="M30 60l8 9 8-9 3 1-11 14-11-14z" fill="#fff" opacity=".9"/>' : ''}</svg>`; }
 export { face };
 export async function call(who, name, lines) { const c = show($('#call')); c.querySelector('.face').innerHTML = face(who); c.querySelector('b').textContent = name; const p = c.querySelector('p'), b = c.querySelector('.go'); if (!c.querySelector('.say')) c.querySelector('.txt').append(speaker()); for (const l of lines) { p.textContent = l; voice.say(who, l); await press(b); } voice.hush(); show(c, false); }

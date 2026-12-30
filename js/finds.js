@@ -1,10 +1,10 @@
 // Ten hidden places in the city: a golden coin on the road, and behind it a view from above with a concept from the booklet. What was found stays on this device.
-import * as T from '../vendor/three.module.min.js?v=6410fc2';
-import { $, el, show, press, tip, wait } from './ui.js?v=6410fc2';
-import { FINDS as F } from './content-extra.js?v=6410fc2';
-import { kept } from './keep.js?v=6410fc2';
-import { voice, speaker } from './voice.js?v=6410fc2';
-import { tall } from './camera.js?v=6410fc2';
+import * as T from '../vendor/three.module.min.js?v=3a89209';
+import { $, el, show, press, tip, wait } from './ui.js?v=3a89209';
+import { FINDS as F } from './content-extra.js?v=3a89209';
+import { kept } from './keep.js?v=3a89209';
+import { voice, speaker } from './voice.js?v=3a89209';
+import { tall } from './camera.js?v=3a89209';
 export const found = () => (kept.habit('finds') || []).filter(id => F.list.some(f => f.id === id));
 // the album: what was found, and how many are still waiting
 export async function album() {

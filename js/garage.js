@@ -1,11 +1,11 @@
 // The garage: a colour and a name on the number plate for every car, and more cars for the first mission and for free driving. What opens depends on finished missions, scores and hidden places.
-import * as T from '../vendor/three.module.min.js?v=6410fc2';
-import { $, el, show, press } from './ui.js?v=6410fc2';
-import { GARAGE as U, FINDS } from './content-extra.js?v=6410fc2';
-import { kept } from './keep.js?v=6410fc2';
-import { found, album } from './finds.js?v=6410fc2';
-import { tall } from './camera.js?v=6410fc2';
-import { acc } from './access.js?v=6410fc2';
+import * as T from '../vendor/three.module.min.js?v=3a89209';
+import { $, el, show, press } from './ui.js?v=3a89209';
+import { GARAGE as U, FINDS } from './content-extra.js?v=3a89209';
+import { kept } from './keep.js?v=3a89209';
+import { found, album } from './finds.js?v=3a89209';
+import { tall } from './camera.js?v=3a89209';
+import { acc } from './access.js?v=3a89209';
 const GAMES = ['factory', 'rush', 'wave', 'chase', 'final'], OF = { rush: 'family', wave: 'pickup', chase: 'eco', final: 'city' }, FIXED = ['eco', 'city', 'police'], NEED = { family: 'rush', pickup: 'wave', eco: 'chase', city: 'final' }, BASE = { sport: 0, family: 1, pickup: 2 };
 // what was opened stays open, also after the results themselves were deleted from the device
 function open() { const o = new Set(kept.habit('open') || ['sport']); for (const [c, g] of Object.entries(NEED)) if (kept.best(g) !== null) o.add(c); const s = GAMES.map(g => kept.best(g) ?? -1); if (s.filter(v => v >= 90).length >= 3) o.add('police'); if (s.some(v => v >= 90)) o.add('p8'); if (found().length >= FINDS.list.length) o.add('p9'); return o; }
@@ -18,7 +18,7 @@ function dress(car, kind) { // colour and plate on a car that is not yet in the 
   const t = clean(g.plate), m = []; car.root.traverse(o => { if (/^plate-/.test(o.name)) m.push(o); }); if (!t || !m.length || kind === 'police') return; const c = document.createElement('canvas'); c.width = 416; c.height = 92; const x = c.getContext('2d'); x.fillStyle = '#0c0c0c'; x.fillRect(0, 0, 416, 92); x.fillStyle = '#f6c414'; x.fillRect(4, 4, 408, 84); x.fillStyle = '#1c3f94'; x.fillRect(4, 4, 34, 84); x.fillStyle = '#111'; x.font = '700 70px Rubik, Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, 224, 51, 356);
   const q = new T.CanvasTexture(c); q.colorSpace = T.SRGBColorSpace; q.anisotropy = 8; const s = new T.MeshStandardMaterial({ map: q, roughness: .45 }); for (const o of m) o.material = s;
 }
-async function make(kind) { await document.fonts.load('700 70px Rubik', 'אב').catch(() => 0); const own = await import('./veh-own.js?v=6410fc2'), car = kind === 'sport' ? await (await import('./vehicles.js?v=6410fc2')).loadCar() : kind === 'pickup' ? own.pickup() : await own.family({ family: '', eco: 'eco', city: 'city', police: 'police' }[kind]); dress(car, kind); return { own, car }; }
+async function make(kind) { await document.fonts.load('700 70px Rubik', 'אב').catch(() => 0); const own = await import('./veh-own.js?v=3a89209'), car = kind === 'sport' ? await (await import('./vehicles.js?v=3a89209')).loadCar() : kind === 'pickup' ? own.pickup() : await own.family({ family: '', eco: 'eco', city: 'city', police: 'police' }[kind]); dress(car, kind); return { own, car }; }
 let now = 'sport'; // which car stands in the scene
 export async function outfit(W, sound, mission, free) { // the right car for this mission, with the student's colour and plate
   const g = mine(), kind = mission === 'factory' || free ? (open().has(g.car) ? g.car : 'sport') : OF[mission]; if (free && g.car === 'sport' && mission !== 'factory') return; // free driving goes on in the car of the story, unless another one was chosen

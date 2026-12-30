@@ -1,10 +1,10 @@
 // Traffic lights: one pole on every corner, with a head beside the stop line for one road and, on an arm over the lanes,
 // a second head for drivers coming from across the junction. They can be knocked over (crash builder: items, pose). (owner: vehicles agent)
-import * as T from '../vendor/three.module.min.js?v=6410fc2';
-import { XS, ZS } from './city.js?v=6410fc2';
-import { DIRS } from './traffic.js?v=6410fc2';
-import { live } from './veh-share.js?v=6410fc2';
-import { useBake } from './light-look.js?v=6410fc2';
+import * as T from '../vendor/three.module.min.js?v=3a89209';
+import { XS, ZS } from './city.js?v=3a89209';
+import { DIRS } from './traffic.js?v=3a89209';
+import { live } from './veh-share.js?v=3a89209';
+import { useBake } from './light-look.js?v=3a89209';
 const Q = 7.35, NEAR = 3.25, FAR = 5.35, ARM = 4.35; // corner distance, height of the two heads, arm length
 const HEADS = [[0, NEAR, .17, 0], [-.17, FAR, -ARM, -Math.PI / 2]]; // local x, y, z, turn: +z faces the road of the near head
 export class Signals {

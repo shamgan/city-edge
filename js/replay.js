@@ -1,9 +1,9 @@
 // The best moment of the game as a short film. While driving, the last seconds are kept as positions only (no pictures); at the end they are played again
 // with cameras of their own, and the canvas is filmed on the device. Nothing leaves it unless the student shares the file.
-import { $, el, show, wait } from './ui.js?v=6410fc2';
-import { CLIP as T } from './content-extra.js?v=6410fc2';
-import { TEXT } from './content.js?v=6410fc2';
-import { tall } from './camera.js?v=6410fc2';
+import { $, el, show, wait } from './ui.js?v=3a89209';
+import { CLIP as T } from './content-extra.js?v=3a89209';
+import { TEXT } from './content.js?v=3a89209';
+import { tall } from './camera.js?v=3a89209';
 const HZ = 20, BEFORE = 4.6, AFTER = 2.6, hyp = Math.hypot, ang = a => Math.atan2(Math.sin(a), Math.cos(a));
 export function replay(K) {
   const { W, P, cam, sound, G } = K, ring = [], hits = []; let now = 0, acc = 0, best = null, due = null, on = false, police = null, film = null;

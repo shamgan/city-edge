@@ -1,16 +1,18 @@
 // Traffic laws: watches the player's driving and keeps the driving points. Fair by design:
 // first offence of the softer rules is a warning, nothing counts right after the start, after a crash or in reverse.
-import { XS, ZS, HALF } from './city.js?v=6410fc2';
-import { LAWS as R, TEXT } from './content.js?v=6410fc2';
+import { XS, ZS, HALF } from './city.js?v=3a89209';
+import { LAWS as R, TEXT } from './content.js?v=3a89209';
 const D = [[1, 0], [0, 1], [-1, 0], [0, -1]], near = (l, v) => l.reduce((b, q) => Math.abs(q - v) < Math.abs(b - v) ? q : b);
 const dirOf = h => ((Math.round((Math.PI / 2 - h) / (Math.PI / 2)) % 4) + 4) % 4; // 0 east, 1 south, 2 west, 3 north
 export class Laws {
-  constructor(W) { this.W = W; this.pts = R.max; this.log = {}; this.warned = {}; this.paid = this.given = 0; /* points lost so far, and given back */ this.heat = 0; /* how wild the driving is right now */ this.loose = false; /* free driving: no points, but the police still come */ this.leg = 0; this.t = { speed: 0, side: 0, walk: 0, over: 0, turn: 0, near: 0 }; this.slips = 0; this.vs = []; /* speeds of the last moments */ this.cool = {}; this.redFor = new Map(); this.on = false; this.time = 0; this.hold = R.grace; this.near = false; this.onNote = () => {}; }
+  constructor(W) { this.W = W; this.pts = R.max; this.log = {}; this.warned = {}; this.paid = this.given = 0; /* points lost so far, and given back */ this.heat = this.h0 = 0; this.h1 = -99; /* how wild the driving is right now */ this.loose = false; /* free driving: no points, but the police still come */ this.leg = 0; this.t = { speed: 0, side: 0, walk: 0, field: 0, over: 0, turn: 0, near: 0 }; this.slips = 0; this.vs = []; /* speeds of the last moments */ this.cool = {}; this.redFor = new Map(); this.on = false; this.time = 0; this.hold = R.grace; this.near = false; this.onNote = () => {}; }
   get road() { return Math.abs(this.W.player.x - XS[7]) < HALF + 2; }
   get sub() { const p = this.W.player, t = p.town && p.town.box; return !!t && !this.road && p.x > t.x0 && p.x < t.x1 && p.z > t.z0 && p.z < t.z1; } // in the suburb: 30, and the grid of the city does not apply
   get rule() { return this.road ? R.speed.road : this.sub ? R.speed[this.W.player.town.pace ? this.W.player.town.pace(this.W.player.z) : 'sub'] : R.speed.city; }
   get limit() { return this.rule[0]; }
   get live() { return this.on || this.loose; }
+  get far() { const t = this.W.player.town; return t && t.far ? t : null; } // the village and the valley, outside the city
+  get cops() { return this.heat >= (this.far ? R.copsFar : R.cops); }
   get wild() { return this.heat >= R.wild; }
   charge(n) { this.pts -= n; this.paid += n; }
   // 0 fine, 1 above the sign, 2 above what is tolerated
@@ -42,13 +44,16 @@ export class Laws {
   // reached a plot: a clean leg gives a point back, up to half of what was lost: an offence always costs something
   arrive() { const clean = !this.leg; this.leg = 0; const g = Math.min(R.back, Math.floor(this.paid / 2) - this.given, R.max - 2 - this.pts); if (!clean || g < 1) return null; this.pts += g; this.given += g; return TEXT.laws['clean' + g]; }
   step(dt) {
-    const p = this.W.player, tr = this.W.traffic; this.time += dt; this.heat = Math.max(0, this.heat - dt * R.calm); this.hold = Math.max(0, this.hold - dt); this.watch(tr, dt); const x0 = this.px, z0 = this.pz; this.px = p.x; this.pz = p.z; if (!this.live || x0 === undefined || Math.hypot(p.x - x0, p.z - z0) > 6) return;
+    const p = this.W.player, tr = this.W.traffic; this.time += dt; if (this.heat > this.h0) this.h1 = this.time; /* an offence a moment ago */ if (this.time - this.h1 > R.quiet) this.heat = Math.max(0, this.heat - dt * R.calm); this.h0 = this.heat; this.hold = Math.max(0, this.hold - dt); this.watch(tr, dt); const x0 = this.px, z0 = this.pz; this.px = p.x; this.pz = p.z; if (!this.live || x0 === undefined || Math.hypot(p.x - x0, p.z - z0) > 6) return;
     this.smooth(p, tr, dt); const v = Math.abs(p.speed), d = dirOf(p.h), [dx, dz] = D[d], along = p.vx * dx + p.vz * dz;
     if (along > 2) { // the nose crosses the stop line of a junction
       const line = HALF + 4.2, sg = dx + dz, a0 = (dx ? x0 : z0) * sg + 2.1, a1 = (dx ? p.x : p.z) * sg + 2.1, L = dx ? XS : ZS, C = dx ? ZS : XS, c = C.findIndex(q => Math.abs(q - (dx ? p.z : p.x)) < HALF + 1);
       if (c >= 0) L.forEach((q, k) => { const s = q * sg - line; if (a0 < s && a1 >= s && (this.redFor.get((dx ? k * 10 + c : c * 10 + k) * 10 + d) || 0) > R.red.since) this.fault('red'); }); }
-    if (this.hold > 0 || p.speed < 0) { this.t.speed = this.t.side = this.t.walk = 0; return; }
+    if (this.hold > 0 || p.speed < 0) { this.t.speed = this.t.side = this.t.walk = this.t.field = 0; return; }
     const pace = this.pace; if (!this.near && pace === 2) { this.t.speed += dt; if (this.t.speed > R.speed.hold) { this.t.speed = -7; this.fault('speed', { v: Math.round(v * 3.6), max: this.limit }); } } else if (!pace) this.t.speed = 0;
+    const T = this.far; if (T) { // one road between fields: its right-hand side, and not the fields beside it
+      const on = p.onRoad(); this.t.side = !this.near && on && v > 4.2 && T.lane(p.x, p.z, p.h) < -.9 ? this.t.side + dt : Math.max(0, this.t.side - dt * 2); if (this.t.side > R.side.hold) { this.t.side = 0; this.fault('side'); }
+      this.t.field = !this.near && !on && v > 5 ? this.t.field + dt : Math.max(0, this.t.field - dt * .5); if (this.t.field > R.field.hold) { this.t.field = 0; this.fault('field'); } return; }
     const nx = near(XS, p.x), nz = near(ZS, p.z), inJ = Math.abs(p.x - nx) < 14 && Math.abs(p.z - nz) < 14, onS = dx ? Math.abs(p.z - nz) < HALF : Math.abs(p.x - nx) < HALF, right = dx ? (p.z - nz) * dx : -(p.x - nx) * dz;
     this.t.side = !this.sub && !this.near && onS && !inJ && along > v * .92 && v > 4.2 && right < -.9 ? this.t.side + dt : Math.max(0, this.t.side - dt * 2); if (this.t.side > R.side.hold) { this.t.side = 0; this.fault('side'); }
     const walk = Math.abs(p.x - nx) > HALF + .9 && Math.abs(p.z - nz) > HALF + .9 && p.x > -452 && p.x < 417 && !(p.extra && p.extra(p.x, p.z, .9)); this.t.walk = !this.near && walk && v > 2.8 ? this.t.walk + dt : 0; if (this.t.walk > R.walk.hold) { this.t.walk = 0; this.fault('walk'); }

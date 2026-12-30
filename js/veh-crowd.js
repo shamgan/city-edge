@@ -1,14 +1,14 @@
 // Draws the pedestrians: 16 different people (Microsoft Rocketbox avatars, MIT) in two draw calls, whoever they are.
 // Triangles, weights and joint matrices sit in small textures and the vertex shader fetches them, so one instanced mesh can show
 // any person in any pose. Far people, and all shadows, use the cheap level. (owner: vehicles agent)
-import * as T from '../vendor/three.module.min.js?v=6410fc2';
-import { useBake } from './light-look.js?v=6410fc2';
+import * as T from '../vendor/three.module.min.js?v=3a89209';
+import { useBake } from './light-look.js?v=3a89209';
 
 let D = null; // { H, clips, tex... } once loaded
 const dt = (a, w, ch = 4) => { const h = Math.ceil(a.length / ch / w), f = new Float32Array(w * h * ch); f.set(a); const t = new T.DataTexture(f, w, h, T.RGBAFormat, T.FloatType); t.minFilter = t.magFilter = T.NearestFilter; t.needsUpdate = true; return t; };
 let crowdReady = null; export const loadCrowd = () => (crowdReady ||= fetchCrowd()); // once, also when the car is made again in the garage
 async function fetchCrowd() {
-  const [mod, map] = await Promise.all([import('../assets/veh-people.js?v=6410fc2'), new Promise((ok, no) => new T.TextureLoader().load('assets/veh-people.jpg', ok, undefined, no))]);
+  const [mod, map] = await Promise.all([import('../assets/veh-people.js?v=3a89209'), new Promise((ok, no) => new T.TextureLoader().load('assets/veh-people.jpg', ok, undefined, no))]);
   map.flipY = false; map.colorSpace = T.SRGBColorSpace; map.anisotropy = 4;
   const raw = atob(mod.default), u8 = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) u8[i] = raw.charCodeAt(i);
   const b = u8.buffer, n = new DataView(b).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n, B = H.bones.length;

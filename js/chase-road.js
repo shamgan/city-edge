@@ -1,8 +1,8 @@
 // The long road of mission 4, before and after the valley: open country downstream (south) and a wood upstream (north),
 // the speed limits, and the other cars. Local coordinates as in chase-valley.js: north (-z) is upstream.
-import { Geo, L, P, rnd, pick, ridge, rod, wire, Signs, person, place, WOOD, WHITE, STEEL, DARK, TIN } from './wave-kit.js?v=6410fc2';
-import { house } from './wave-village.js?v=6410fc2';
-import { PROPS, speed30 } from './propgeo.js?v=6410fc2';
+import { Geo, L, P, rnd, pick, ridge, rod, wire, Signs, person, place, WOOD, WHITE, STEEL, DARK, TIN } from './wave-kit.js?v=3a89209';
+import { house } from './wave-village.js?v=3a89209';
+import { PROPS, speed30 } from './propgeo.js?v=3a89209';
 
 export const SOUTH = 1180, NORTH = -740, FROM_S = 1100, FROM_N = -640; // ends of the road; where the player enters from each side
 const ZONES = [[-300, 'road', 80], [90, 'city', 50], [250, 'sub', 30], [520, 'city', 50], [1e9, 'road', 80]], zone = z => ZONES.find(q => z < q[0]); // open road, fields, neighbourhood, bridge, open road

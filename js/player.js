@@ -1,6 +1,6 @@
 // Player car: engine, tyres, suspension, and the grid of fixed obstacles. Hits are resolved in crash.js. (owner: crash agent)
-import { XS, ZS, HALF } from './city.js?v=6410fc2';
-import { clamp, tyres } from './crash-phys.js?v=6410fc2';
+import { XS, ZS, HALF } from './city.js?v=3a89209';
+import { clamp, tyres } from './crash-phys.js?v=3a89209';
 
 export class Grid { // spatial hash of building boxes and tree trunks
   constructor(boxes, trees) { this.m = new Map(); this.s = 30; this.add(boxes, trees); }
@@ -22,7 +22,7 @@ export class Player {
     this.onHit = () => {}; this.fit(car);
   }
   // another car: its size for crashes, and how it pulls
-  fit(car) { this.car = car; car.root.rotation.order = 'YXZ'; this.size = car.box || { hl: 2.18, oz: .24, hw: 1.0 }; Object.assign(this, this.size); this.pull = car.pull || 1; this.top = car.top || 31; this.half = car.track || .96; }
+  fit(car) { this.car = car; car.root.rotation.order = 'YXZ'; this.size = car.box || { hl: 2.18, oz: .24, hw: 1.0 }; Object.assign(this, this.size); this.pull = car.pull || 1; this.top = car.top || 31; this.fast = car.fast || 31.7; this.half = car.track || .96; }
   place(x, z, h) { this.x = x; this.z = z; this.h = h; this.vx = this.vz = this.w = 0; this.pv = this.rv = this.hy = this.hv = this.tip = this.tipV = this.lift = this.liftV = this.daze = this.slip = 0; this.calm = 9; this.gh.fill(this.ground(x, z)); this.moved = true; }
   step(dt, inp) { this.drive(dt, inp); this.body(dt); this.sync(); } // without obstacles; the game runs the parts through crash.js
 
@@ -31,7 +31,7 @@ export class Player {
     const s = Math.sin(this.h), c = Math.cos(this.h); let f = this.vx * s + this.vz * c, l = this.vx * c - this.vz * s; const f0 = f, l0 = l; // forward, left
     const sp = Math.abs(f), gas = this.daze > 0 || this.dead ? 0 : inp.gas, rev = this.daze > 0 || this.dead ? 0 : inp.rev || 0, br = Math.max(inp.brake, rev && f > .6 ? 1 : 0), /* reverse gear while rolling forward: stop first */ off = !this.onRoad(); this.daze -= dt; this.calm += dt; let a = 0;
     this.bk = br ? this.bk < .45 ? Math.min(br, this.bk + dt * 6) : Math.min(br, this.bk + dt * 1.5) : Math.max(0, this.bk - dt * 14); // a short press is a gentle one; after half a second the pedal is all the way down
-    if (gas > 0) a += f < -.5 ? 16 : 11.5 * this.pull * this.hp * gas * Math.max(0, 1 - f / (this.top * this.hp));
+    if (gas > 0) a += f < -.5 ? 16 : this.hp * gas * Math.max(11.5 * this.pull * (1 - f / (this.top * this.hp)), 4.4 * this.pull * Math.max(0, Math.min(1, (this.fast * this.hp - f) / 1.5))); /* quick up to 65 km/h; above that a long, slow pull up to 110 */
     if (br > 0) a -= Math.sign(f) * Math.min(sp / dt, 16 * this.bk * (1 - .28 * this.wet)); else if (rev > 0) a -= 7.5 * rev * Math.max(0, 1 + f / 8.5); // the brake only stops the car, in both directions
     a -= f * .10 + Math.sign(f) * Math.min(sp / dt, gas || br || rev ? .2 : 2.6); this.thr = gas; this.brk = br > 0 ? 1 : 0; this.rev = rev > 0 && br <= 0 ? 1 : 0;
     if (inp.hand) a -= Math.sign(f) * Math.min(sp / dt, 5.5); this.hand = inp.hand ? 1 : 0;

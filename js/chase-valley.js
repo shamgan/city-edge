@@ -1,11 +1,11 @@
 // The stream valley of mission 4: a stream between fields and an old neighbourhood, the place where waste was dumped, and a
 // block cut out of the ground that shows where the poison goes. Local coordinates: (0, 0) here is (2600, 0) in the world.
 // North (-z) is upstream, south (+z) is downstream. The road runs beside the stream, on its eastern side.
-import { T, Geo, L, P, rnd, pick, strip, ridge, rod, wire, win, drum, laundry, bench, plantPot, place, Signs, person, setClip, clamp, lerp, CONC, WOOD, WHITE, STEEL, DARK, TIN, CLOTHS } from './wave-kit.js?v=6410fc2';
-import { house, hills } from './wave-village.js?v=6410fc2';
-import { buildFactory } from './city.js?v=6410fc2';
-import { CHASE as R } from './content-chase.js?v=6410fc2';
-import { SOUTH, NORTH, FROM_S, FROM_N, pace, buildRoad, tuft } from './chase-road.js?v=6410fc2';
+import { T, Geo, L, P, rnd, pick, strip, ridge, rod, wire, win, drum, laundry, bench, plantPot, place, Signs, person, setClip, clamp, lerp, CONC, WOOD, WHITE, STEEL, DARK, TIN, CLOTHS } from './wave-kit.js?v=3a89209';
+import { house, hills } from './wave-village.js?v=3a89209';
+import { buildFactory } from './city.js?v=3a89209';
+import { CHASE as R } from './content-chase.js?v=3a89209';
+import { SOUTH, NORTH, FROM_S, FROM_N, pace, buildRoad, tuft } from './chase-road.js?v=3a89209';
 export const VX = 2600;
 
 export const sx = z => -34 + 9 * Math.sin(z / 62) + 4 * Math.sin(z / 27 + 1), rx = z => 2 + 7 * Math.sin(z / 85 + .6); // middle of the stream, middle of the road
@@ -114,7 +114,7 @@ export function buildValley(C, group) {
 
   const lane = 1.9, north = z => { const h = slope(z); return [rx(z) + lane + VX, z, h > 0 ? h : h + 2 * Math.PI]; }, south = z => [rx(z) - lane + VX, z, slope(z) + Math.PI], line = (a, b, d) => { const l = [], n = Math.ceil(Math.abs(a - b) / 9); for (let i = 0; i <= n; i++) { const z = lerp(a, b, i / n); l.push([+(rx(z) + d + VX).toFixed(1), +z.toFixed(1)]); } return l; };
   v.api = {
-    name: 'הנחל', box: { x0: VX - 150, z0: NORTH, x1: VX + 150, z1: SOUTH }, heights: { road: Y, walk: .02, garden: .02 }, limits: [{ x0: VX - 11.5, z0: NORTH + 25, x1: VX + 11.5, z1: SOUTH - 20 }], onRoad: (x, z) => Math.abs(x - VX - rx(z)) < HW + .3, houses: blocks.map(([x, z, w, d]) => ({ x0: x + VX, z0: z, x1: x + w + VX, z1: z + d })), river: z => sx(z) + VX, road: '#46555b', names: [...Array.from({ length: 18 }, (_, i) => -700 + i * 110).map(z => ({ t: R.map[0], x: sx(z) + VX, z })), { t: R.map[1], x: VX + 46, z: 175 }, ...[-10, 330, 450, 980].map(z => ({ t: R.map[2], x: VX + 44, z }))],
+    name: 'הנחל', box: { x0: VX - 150, z0: NORTH, x1: VX + 150, z1: SOUTH }, heights: { road: Y, walk: .02, garden: .02 }, limits: [{ x0: VX - 11.5, z0: NORTH + 25, x1: VX + 11.5, z1: SOUTH - 20 }], onRoad: (x, z) => Math.abs(x - VX - rx(z)) < HW + .3, lane: (x, z, h) => (x - VX - rx(z)) * (Math.cos(h) < 0 ? 1 : -1), /* metres to the right of the middle line, for whoever drives that way */ houses: blocks.map(([x, z, w, d]) => ({ x0: x + VX, z0: z, x1: x + w + VX, z1: z + d })), river: z => sx(z) + VX, road: '#46555b', names: [...Array.from({ length: 18 }, (_, i) => -700 + i * 110).map(z => ({ t: R.map[0], x: sx(z) + VX, z })), { t: R.map[1], x: VX + 46, z: 175 }, ...[-10, 330, 450, 980].map(z => ({ t: R.map[2], x: VX + 44, z }))],
     start: north(FROM_S), back: south(FROM_N), pace, use: z => (z > 96 && z < 252 ? 'home' : 'open'), slope, rx0: rx, north, south, line: (a, b) => line(a, b, a > b ? -1.3 : 1.3), stream, show, block, dump: [PX + VX, PZ], rx: z => rx(z) + VX,
     stops: { A: north(BZ + 5).slice(0, 2), B: north(DUMP + 12).slice(0, 2), D: south(140).slice(0, 2) },
     lane: z => [rx(z) + lane + VX, z],

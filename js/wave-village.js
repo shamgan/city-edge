@@ -1,6 +1,6 @@
 // The village of mission 3: houses along a dirt road, fields in strips, a well, animals, people at work. Local coordinates:
 // the group stands at x = VX, so (0, 0) here is (2600, 0) in the world. (owner: world builder)
-import { T, Geo, L, P, rnd, pick, strip, ridge, rod, wire, win, door, jar, drum, laundry, bench, plantPot, place, Signs, person, setClip, clamp, lerp, BRICK, BLOCK, CONC, WOOD, TIN, RUST, WHITE, STEEL, DARK, DOORS, PLASTER, CLOTHS } from './wave-kit.js?v=6410fc2';
+import { T, Geo, L, P, rnd, pick, strip, ridge, rod, wire, win, door, jar, drum, laundry, bench, plantPot, place, Signs, person, setClip, clamp, lerp, BRICK, BLOCK, CONC, WOOD, TIN, RUST, WHITE, STEEL, DARK, DOORS, PLASTER, CLOTHS } from './wave-kit.js?v=3a89209';
 export const VX = 2600;
 
 // ---- the road: centre line every 2 m, s = metres from its western end ----
@@ -131,7 +131,7 @@ export function buildVillage(C, group) {
   const api = v.api = {
     name: 'הכפר', box: { x0: VX - 210, z0: -210, x1: VX + 210, z1: 210 }, heights: { road: .07, walk: .07, garden: .07 }, limits: [{ x0: VX - 150, z0: -20, x1: VX + 44, z1: 74 }, { x0: VX - 12, z0: -204, x1: VX + 44, z1: -20 }],
     exit: { stop: [out.x - out.nx * 1.6 + VX, out.z - out.nz * 1.6], path: way },
-    onRoad: (x, z) => near(x - VX, z)[0] < HW + .4, start: [start.x - start.nx * 1.5 + VX, start.z - start.nz * 1.5, start.h], stop: [stop.x - stop.nx * 1.6 + VX, stop.z - stop.nz * 1.6], path,
+    onRoad: (x, z) => near(x - VX, z)[0] < HW + .4, lane: (x, z, h) => { const s = near(x - VX, z)[1], p = at(s), q = at(Math.min(LEN, s + 1)), o = at(Math.max(0, s - 1)); return ((x - VX - p.x) * p.nx + (z - p.z) * p.nz) * (Math.sin(h) * (q.x - o.x) + Math.cos(h) * (q.z - o.z) < 0 ? 1 : -1); }, /* n points to the left; metres to the right of the middle, for whoever drives that way */ start: [start.x - start.nx * 1.5 + VX, start.z - start.nz * 1.5, start.h], stop: [stop.x - stop.nx * 1.6 + VX, stop.z - stop.nz * 1.6], path,
     view: { from: [VX + 84, 36, -92], to: [VX + 5, 0, 8], fov: 54 }, viewTall: { from: [VX + 100, 62, -122], to: [VX + 12, 0, 0], fov: 54 }, spots: { field: [VX + 62, 1, -56], houses: [VX - 24, 3, 38], road: [VX + 34, .2, -46] },
     nila(p) { nila.on = !!p; if (p) { [nila.x, nila.z, nila.h] = p; nila.y = .07; } }, workers(n) { want = clamp(Math.round(n), 0, 30); }, tractor, after(on) { if (!later) later = buildAfter(C, group); later.visible = !!on; },
   };

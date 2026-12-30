@@ -1,6 +1,6 @@
 // The power station of mission 3 on plot D, and the remedies seen from the drone: office towers and a flyover. (owner: world builder)
-import { T, Geo, L, P, rnd, pick, rod, wire, Signs, CONC, WHITE, STEEL, DARK, lerp } from './wave-kit.js?v=6410fc2';
-import { buildFactory, XS } from './city.js?v=6410fc2';
+import { T, Geo, L, P, rnd, pick, rod, wire, Signs, CONC, WHITE, STEEL, DARK, lerp } from './wave-kit.js?v=3a89209';
+import { buildFactory, XS } from './city.js?v=3a89209';
 
 const pylon = (g, x, z, h = 25, w = 2.2) => { const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]], at = (k, y) => { const r = w * (1 - y / h * .86); return [x + c[k][0] * r, y, z + c[k][1] * r]; }; for (let k = 0; k < 4; k++) { rod(g, at(k, 0), at(k, h), .09, STEEL); for (let q = 0; q < 5; q++) { const a = q * h / 5, b = (q + 1) * h / 5; rod(g, at(k, a), at((k + 1) % 4, b), .045, STEEL); rod(g, at(k, b), at((k + 1) % 4, b), .045, STEEL); } } };
 export function buildPower(C, group) {

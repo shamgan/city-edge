@@ -1,7 +1,7 @@
 // Rain and evening. Rain: falling streaks round the camera, a grey sky, a wet road that mirrors and that the tyres hold less well. Evening is the one of light-eve.js.
-import * as T from '../vendor/three.module.min.js?v=6410fc2';
-import { look, bake } from './light-look.js?v=6410fc2';
-import { WET } from './materials.js?v=6410fc2';
+import * as T from '../vendor/three.module.min.js?v=3a89209';
+import { look, bake } from './light-look.js?v=3a89209';
+import { WET } from './materials.js?v=3a89209';
 export function weather(W) {
   const P = W.player, sc = W.scene, sun = W.sun; let kind = 'sun', v = 0, to = 0, base = null, mesh = null, t = 0;
   function make() {

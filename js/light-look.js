@@ -1,6 +1,6 @@
 // The look shared by every material and by the post chain: haze, tone curve, colour grade,
 // and a baked map of the city (open sky, long building shadows, shade under trees).
-import * as T from '../vendor/three.module.min.js?v=6410fc2';
+import * as T from '../vendor/three.module.min.js?v=3a89209';
 
 // Filmic curve that can be inverted, so pictures painted for the screen (sky, smoke) survive the post chain.
 export const TONE = `

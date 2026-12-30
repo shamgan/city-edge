@@ -1,9 +1,9 @@
 // כל הטקסטים של המשחק. אפשר לערוך כאן בלי לגעת בקוד.
 // {name} שם השחקן, {plot} שם המגרש, {m} מטרים, {n} מספר, {v} מהירות, {max} המהירות המותרת.
-import { RUSH } from './content-rush.js?v=6410fc2';
-import { WAVE } from './content-wave.js?v=6410fc2';
-import { CHASE } from './content-chase.js?v=6410fc2';
-import { FINAL } from './content-final.js?v=6410fc2';
+import { RUSH } from './content-rush.js?v=3a89209';
+import { WAVE } from './content-wave.js?v=3a89209';
+import { CHASE } from './content-chase.js?v=3a89209';
+import { FINAL } from './content-final.js?v=3a89209';
 export const textOf = id => ({ rush: RUSH, wave: WAVE, chase: CHASE, final: FINAL }[id] || TEXT); // הטקסטים של כל משימה
 export const TEXT = {
   uses: { // שימושי קרקע: שם וצבע במפה
@@ -124,10 +124,10 @@ export const TEXT = {
     peopleWarn: 'הולכי רגל ברחו מפניכם. האטו ותנו להם לעבור', people: 'סיכנתם הולכי רגל.', prop: 'פגעתם ברכוש של העיר.',
     speedWarn: 'אתם נוסעים {v}, ומותר {max}. האטו, כדי שתספיקו לעצור', speed: 'נסעתם {v} במקום {max}.',
     sideWarn: 'אתם בצד הנגדי של הכביש. חזרו ימינה', side: 'נסעתם בצד הנגדי.',
-    walkWarn: 'זו מדרכה, ואנשים הולכים כאן. חזרו לכביש', walk: 'נסעתם על המדרכה.', over: 'עברתם מעט את ה־{max} המותרים.', turn: 'פניתם מהר מדי.', close: 'נצמדתם לרכב שלפניכם.', brake: 'בלמתם בחוזקה. בולמים מוקדם ובלחיצות קצרות.', wild: 'נהיגה פרועה! כל עבירה מורידה עכשיו כפול.',
+    walkWarn: 'זו מדרכה, ואנשים הולכים כאן. חזרו לכביש', walk: 'נסעתם על המדרכה.', fieldWarn: 'ירדתם מהכביש אל השדה. חזרו לכביש', field: 'נסעתם בשדה, מחוץ לכביש.', over: 'עברתם מעט את ה־{max} המותרים.', turn: 'פניתם מהר מדי.', close: 'נצמדתם לרכב שלפניכם.', brake: 'בלמתם בחוזקה. בולמים מוקדם ובלחיצות קצרות.', wild: 'נהיגה פרועה! כל עבירה מורידה עכשיו כפול.',
     clean1: 'הגעתם בלי עבירות. חזרה נקודה', zero: 'נגמרו נקודות הנהיגה. מעכשיו יורדים מהניקוד הכולל.',
     certGeo: 'גיאוגרפיה: {n} מתוך 85', certDrive: 'נהיגה: {n} מתוך 15', certFine: 'נהיגה: 0 מתוך 15, ועוד {n} ירדו', certClean: 'בלי עבירות',
-    names: { red: 'אור אדום', hit: 'התנגשויות', prop: 'רכוש', speed: 'מהירות', side: 'צד נגדי', walk: 'מדרכה', people: 'סיכון הולכי רגל', flee: 'בריחה מהמשטרה', over: 'חריגה קלה במהירות', turn: 'סיבוב מהיר', close: 'אי שמירת מרחק', brake: 'בלימה חזקה' }, list: 'עבירות: ',
+    names: { red: 'אור אדום', hit: 'התנגשויות', prop: 'רכוש', speed: 'מהירות', side: 'צד נגדי', walk: 'מדרכה', field: 'נסיעה בשדה', people: 'סיכון הולכי רגל', flee: 'בריחה מהמשטרה', over: 'חריגה קלה במהירות', turn: 'סיבוב מהיר', close: 'אי שמירת מרחק', brake: 'בלימה חזקה' }, list: 'עבירות: ',
   },
   over: { // נהיגה פרועה: משטרה, רכב הרוס, ניקוד אפס
     wait: 'נהגתם בפראות, והמשטרה בדרך אליכם', chase: 'המשטרה אחריכם', stop: 'עצרו בצד הדרך. הניידת {m} מ\' מכם', stopNow: 'עצרו עכשיו', first: 'קודם עוצרים למשטרה', lost: 'המשטרה איבדה אתכם, אבל רשמה את מספר הרכב.',
@@ -170,10 +170,10 @@ export const MAX = { survey: [5, 2, 0], site: { first: 30, second: 15, moved: 0 
 // חוקי התנועה: pts נקודות, warn בפעם הראשונה רק אזהרה, hold שניות רצופות עד שזה נספר
 export const LAWS = {
   max: 15, back: 1, first: 1, cool: 8, coolWild: 4, grace: 15, after: 4,
-  // נהיגה פרועה: כל עבירה מוסיפה את הנקודות שלה, ובכל שנייה יורד calm. מעל wild הקנס כפול, מעל cops המשטרה יוצאת. held: קנס במעצר, למי שעצר ולמי שברח
-  wild: 6, cops: 10, calm: .1, held: [3, 8], flee: { pts: 2 },
+  // נהיגה פרועה: כל עבירה מוסיפה את הנקודות שלה, ואחרי quiet שניות בלי עבירה יורד calm בכל שנייה. מעל wild הקנס כפול, מעל cops המשטרה יוצאת, ומחוץ לעיר, שבה יש פחות במה לפגוע, כבר מעל copsFar. held: קנס במעצר, למי שעצר ולמי שברח
+  wild: 6, cops: 10, copsFar: 7, calm: .1, quiet: 8, held: [3, 8], flee: { pts: 2 },
   // נהיגה חלקה: טעויות קטנות של מי ששומר על החוק. כל אחת נקודה, עד max. over: קמ"ש מעל התמרור ולכמה שניות, turn: כוח בסיבוב, near: שניות מהרכב שלפנים, brake: ירידת מהירות (מטר לשנייה) בתוך פרק זמן
   smooth: { max: 6, cool: 10, over: [3, 1.6], turn: [7.5, .3], near: [.75, 1.4], brake: [8.6, .75] },
   red: { pts: 3, since: .5 }, hit: { pts: 2, v: 4.5 }, prop: { pts: 1 },
-  speed: { pts: 2, warn: 1, hold: 3, city: [50, 65], road: [80, 95], sub: [30, 43] }, side: { pts: 2, warn: 1, hold: 2.5 }, walk: { pts: 1, warn: 1, hold: 2 }, people: { pts: 3, warn: 1 },
+  speed: { pts: 2, warn: 1, hold: 3, city: [50, 65], road: [80, 95], sub: [30, 43] }, side: { pts: 2, warn: 1, hold: 2.5 }, walk: { pts: 1, warn: 1, hold: 2 }, field: { pts: 2, warn: 1, hold: 2 }, people: { pts: 3, warn: 1 },
 };

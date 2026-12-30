@@ -1,9 +1,9 @@
 // The player's other cars: a family car (missions 2 and 4, modelled in Blender) and a used pickup with a load (mission 3, built in code). Loaded on demand by main.js.
 // Same interface as loadCar() in vehicles.js: { root, lean, wheels, mats }, plus box (for crashes) and passenger (hidden until somebody gets in).
 // Local space: +x = left side, +y = up, +z = front, metres. The axles stand where the sports car has them, so the driving stays the same.
-import * as T from '../vendor/three.module.min.js?v=6410fc2';
-import { Soup } from './veh-body.js?v=6410fc2';
-import { posed, crowdData } from './veh-crowd.js?v=6410fc2';
+import * as T from '../vendor/three.module.min.js?v=3a89209';
+import { Soup } from './veh-body.js?v=3a89209';
+import { posed, crowdData } from './veh-crowd.js?v=3a89209';
 
 const FA = 1.485, RA = 1.315, R = .36, ARCH = .425, SW = [0, 0];
 const lerp = (a, b, t) => a + (b - a) * t, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), abs = Math.abs;
@@ -119,7 +119,7 @@ export function pickup() {
   const plaid = lean => { // the passenger's travel bag
     const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#e9e6dd'; x.fillRect(0, 0, 128, 128); for (const [a, w, q] of [[6, 14, 'rgba(38,72,150,.72)'], [30, 5, 'rgba(190,38,40,.75)'], [44, 14, 'rgba(38,72,150,.72)'], [70, 14, 'rgba(38,72,150,.72)'], [94, 5, 'rgba(190,38,40,.75)'], [108, 14, 'rgba(38,72,150,.72)']]) { x.fillStyle = q; x.fillRect(a, 0, w, 128); x.fillRect(0, a, 128, w); } const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(2, 1.4); t.anisotropy = 4;
     const g = new T.BoxGeometry(.52, .32, .28, 4, 3, 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = p.getX(i) / .26, b = p.getY(i) / .16, d = p.getZ(i) / .14; p.setXYZ(i, p.getX(i) * (1 - .05 * b), p.getY(i) * (1 - .10 * a * a), p.getZ(i) * (1.08 - .12 * a * a - .1 * b)); } g.computeVertexNormals(); const m = new T.Mesh(g, new T.MeshStandardMaterial({ map: t, roughness: .7 })); m.position.set(.40, .82, -.80); m.rotation.y = .06; m.castShadow = true; m.name = 'bag'; lean.add(m); };
-  return finish(K, mats, { track: .725, w: .83, box: [zr - .10, 2.28], plate: 'KM 4127', plateR: [0, .45, zr - .113], plateF: [0, .505, 2.288], seat: [.37, .70, -.13], who: [8, 1], glassZ: .55, motor: 'diesel', pull: .72, top: 25, more: plaid,
+  return finish(K, mats, { track: .725, w: .83, box: [zr - .10, 2.28], plate: 'KM 4127', plateR: [0, .45, zr - .113], plateF: [0, .505, 2.288], seat: [.37, .70, -.13], who: [8, 1], glassZ: .55, motor: 'diesel', pull: .72, top: 25, fast: 24.8, more: plaid,
     rim: w => { w.lathe('rimdark', [[.093, .238], [.103, .232], [.092, .216], [.055, .196], [.045, .16], [.062, .125], [.078, .10], [.080, .075]], 26); w.lathe('chrome', [[.078, .078], [.098, .06], [.104, .03], [.105, 0]], 14); w.lathe('dark', [[-.09, .236], [-.09, .02]], 14); for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, l = []; for (let i = 0; i <= 8; i++) { const t = i / 8 * Math.PI * 2; l.push([[.0515, Math.sin(a) * .168 + Math.sin(t) * .017, Math.cos(a) * .168 + Math.cos(t) * .017], [.0515, Math.sin(a) * .168, Math.cos(a) * .168]]); } w.grid('dark', l); } for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; w.ball('disc', .082, Math.sin(a) * .098, Math.cos(a) * .098, .012, 1, 6, 4); } } });
 }
 
@@ -165,7 +165,7 @@ const LIVERY = {
 };
 // ins = 'eco' (mission 4), 'city' (the summary challenge) or 'police'; empty = the family's own blue car
 export async function family(ins = false, say = null) {
-  if (ins === true) ins = 'eco'; const [{ default: raw }] = await Promise.all([import('../assets/car-family.js?v=6410fc2'), ins ? document.fonts.load('800 90px Rubik', 'פיקוח').catch(() => 0) : 0]), S = T.MeshStandardMaterial, P = T.MeshPhysicalMaterial, D = { side: T.DoubleSide }, cop = ins === 'police', w = say || OWN_WORDS[ins];
+  if (ins === true) ins = 'eco'; const [{ default: raw }] = await Promise.all([import('../assets/car-family.js?v=3a89209'), ins ? document.fonts.load('800 90px Rubik', 'פיקוח').catch(() => 0) : 0]), S = T.MeshStandardMaterial, P = T.MeshPhysicalMaterial, D = { side: T.DoubleSide }, cop = ins === 'police', w = say || OWN_WORDS[ins];
   const mats = materials({ paint: ins ? (ins === 'eco' ? 0xe6e8e2 : 0xf0f1ee) : 0x1c548c, metal: ins ? .02 : .5, rough: .32, coat: 1, coatR: .03, seat: 0x4a4540, inside: 0x24272a, rimC: 0xa9aeb3, rimM: .95, glass: .55, lamp: 1.8 }); dust(mats.paint, ins === 'eco' ? .3 : ins ? .05 : .06); if (LIVERY[ins]) livery(mats.paint, ins, w);
   Object.assign(mats, { black: new P({ color: 0x070809, roughness: .42, clearcoat: .3, clearcoatRoughness: .22, envMapIntensity: .8, ...D }), silver: new S({ color: 0xa4a8ab, metalness: .9, roughness: .3 }), liner: new S({ color: 0x090909, roughness: .95, ...D }), chair: new S({ color: 0xb5473a, roughness: .8 }), stripe: ins === 'eco' ? new P({ color: 0x1d7a4a, roughness: .4, clearcoat: .8, clearcoatRoughness: .1, ...D }) : mats.paint, beacon: cop ? beacon() : new S({ color: 0xd8780c, emissive: 0xff8a14, emissiveIntensity: .55, roughness: .22 }) });
   const k = packed(raw, ins ? 'f_' : 'i_'); return finish(k.body, mats, { wheel: k.wheel, track: .785, w: .905, box: [-2.24, 2.275], plate: { eco: '704-25-318', city: '106-40-215', police: '21-408' }[ins] || '362-81-405', il: cop ? 2 : 1, plateR: [0, .745, -2.196], plateF: [0, .462, 2.266], seat: [.38, .60, -.06], who: [ins ? 12 : 10, 1, ins ? null : [.66, .47, .37]], glassZ: .8, motor: 'quiet', pull: .9, top: 30, more: ins === 'eco' && (lean => { // the words on the front doors
