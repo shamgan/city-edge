@@ -1,8 +1,8 @@
 // Crashes: contacts of the player's car and of every car it has hit, damage, debris, knocked-over objects. (owner: crash agent)
-import { KINDS } from './vehicles.js?v=6bd219d';
-import { clamp, smooth, C, S, boxBox, boxCircle, solve, push, soft, tyres } from './crash-phys.js?v=6bd219d';
-import { Fx, BITS } from './crash-fx.js?v=6bd219d';
-import { Damage } from './crash-damage.js?v=6bd219d';
+import { KINDS } from './vehicles.js?v=c75fd63';
+import { clamp, smooth, C, S, boxBox, boxCircle, solve, push, soft, tyres } from './crash-phys.js?v=c75fd63';
+import { Fx, BITS } from './crash-fx.js?v=c75fd63';
+import { Damage } from './crash-damage.js?v=c75fd63';
 const R = Math.random, abs = Math.abs, hyp = Math.hypot, turn = a => Math.atan2(Math.sin(a), Math.cos(a));
 const MASS = [[11, 2.5, 12000], [6, 2.42, 9000], [4.7, 1.94, 2200], [0, 1.84, 1300]]; // length from, width, kg; a car's own w (half width) and KINDS mass win
 const TOUCH = 3, GAP = 1.2; // closing speed that counts as a crash (m/s), quiet time that ends an incident (s)
@@ -21,7 +21,7 @@ export class Crash {
     this.onOther = () => {}; // the same for hits between other cars, for sound only
     this.shake = 0; this.slow = 1; this.scrape = 0; // for the camera, the time scale and the scraping sound
     this.bodies = []; this.fx = new Fx(W.scene, W.phone, (x, z) => W.player.ground(x, z)); this.dmg = new Damage(W.car); this.quiet = 9; this.open = false; this.slowT = 0; this.scrT = this.scrE = -9; this.steam = this.crush = 0; this.near = []; this.wheels = [0, 1, 2, 3].map(() => ({ on: 0 })); this.time = 0; this.puffT = 0;
-    this.still = new Map(); for (const c of W.traffic.still || []) { c.home = [c.x, c.z, c.h, c.y || 0]; this.settled(c); } // parked cars
+    this.health = 100; /* of the player's car: 0 = beyond repair */ this.still = new Map(); for (const c of W.traffic.still || []) { c.home = [c.x, c.z, c.h, c.y || 0]; this.settled(c); } // parked cars
   }
   cell(x, z) { return Math.floor(x / 24) * 4096 + Math.floor(z / 24); }
   settled(c) { const o = this.still.get(c.cell), i = o ? o.indexOf(c) : -1; if (i >= 0) o.splice(i, 1); const k = c.cell = this.cell(c.x, c.z), l = this.still.get(k); l ? l.push(c) : this.still.set(k, [c]); }
@@ -95,6 +95,7 @@ export class Crash {
         if (dv > 3) this.dmg.lamps(lx, lz, .35 + dv * .05 + S.half * .5); if (dv > 7) this.dmg.glass(lx * .6, clamp((dv - 5) * .11, .35, 1.5)); if (dz < -.5 && dv > 2) this.steam = Math.min(1.4, this.steam + (dv / 15) ** 2);
         this.shake = Math.max(this.shake, clamp(dv / 13 + (dv > 1 ? .06 : 0), 0, 1));
       }
+      if (v > 1.5 && this.health > 0) { const k = clamp((dv - 1.4) * 1.5, 0, 40) * (fault ? 1 : .35); this.health = Math.max(0, this.health - k); P.hp = this.health > 50 ? 1 : .55 + this.health * .009; P.dead = this.health <= 0; }
       const first = this.open && v >= TOUCH && (!prop || prop.m >= 15); if (first) this.open = false;
       if (v >= 2) this.onImpact({ v, x, y: g + .6, z, kind, nx, nz, dv, fault, first, prop: !!prop, parked: !!(B && B.c && B.c.home) });
       if (first && fault) { P.crashes++; P.onHit(v); }
@@ -145,10 +146,12 @@ export class Crash {
     const v = c2(P), side = clamp((P.slip - 1.3) * .22, 0, .8), lock = P.brk && P.bk > .8 && v > 9 ? .34 : 0, hand = P.hand && v > 2 ? .62 : 0; wheels(P, this.wheels, P.a, P.b, P.half, P.tip > .01 ? 0 : Math.max(side, lock, hand), Math.max(side, lock)); // braking marks are lighter than sliding marks
 for (const b of this.bodies) { const m = c2(b), a = m > 1 ? clamp(b.slip * .16 + (m > 3 ? .30 : 0), 0, .8) : 0; wheels(b, b.wl, b.a, b.b, b.hw - .14, a, a); }
     if (this.steam > .35 && puff && R() < Math.min(.9, this.steam * .6)) { const s = Math.sin(P.h), c = Math.cos(P.h), l = (R() - .5) * .9, f = 1.35 + R() * .5, d = this.steam > 1 ? .55 : .8; fx.puff(P.x + s * f + c * l, P.y + .85, P.z + c * f - s * l, P.vx * .35 + (R() - .5) * .5, 1.2 + R() * .8, P.vz * .35 + (R() - .5) * .5, .3, 1.7 + R(), 1.3 + R() * .9, .20 + .10 * this.steam, d, d, d); } if (this.steam > .5) this.steam = Math.max(.5, this.steam - dt * .012);
+    if (this.health < 55 && puff && R() < (P.dead ? 1 : .15 + (55 - this.health) / 70)) { const s = Math.sin(P.h), c = Math.cos(P.h), l = (R() - .5) * .8, f = 1.3 + R() * .5, d = P.dead ? .05 + R() * .05 : .10 + this.health * .006; fx.puff(P.x + s * f + c * l, P.y + .9, P.z + c * f - s * l, P.vx * .3 + (R() - .5) * .6, 1.5 + R() * 1.2, P.vz * .3 + (R() - .5) * .6, .35, P.dead ? 2.6 + R() * 1.6 : 1.7 + R(), P.dead ? 2.4 + R() * 1.4 : 1.4 + R(), P.dead ? .5 : .18 + (55 - this.health) * .005, d, d, d); } // the darker, the closer to the end
     fx.step(dt, cam.x, cam.z);
   }
   repair() { const P = this.W.player; this.dmg.repair(); this.steam = this.crush = 0; Object.assign(P, P.size); }
-  wear(car) { this.dmg = new Damage(car); const c = car.mats.paint.color; BITS.red = [c.r, c.g, c.b]; this.repair(); } // the player got another car
+  wear(car) { this.dmg = new Damage(car); const c = car.mats.paint.color; BITS.red = [c.r, c.g, c.b]; this.repair(); this.renew(); }
+  renew() { const P = this.W.player; this.health = 100; P.hp = 1; P.dead = false; P.crashes = 0; } // the player got another car
   // a clean street as well: no wrecks, fragments or marks
   clear() { this.repair(); while (this.bodies.length) this.drop(this.bodies[0], 0); this.fx.clear(); this.W.props.reset(); this.shake = this.slowT = this.scrape = 0; this.slow = 1; }
 }

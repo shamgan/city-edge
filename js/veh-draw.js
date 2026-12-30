@@ -1,9 +1,9 @@
 // Draws all traffic vehicles: per kind one instanced mesh close by and a cheap one far away, which also casts every shadow.
 // The shader adds what would cost triangles: plates, lamps, a cabin with seats and driver behind the glass, turning wheels, crash damage. (owner: vehicles agent)
-import * as T from '../vendor/three.module.min.js?v=6bd219d';
-import { SPEC, build, paint } from './veh-body.js?v=6bd219d';
-import { useBake } from './light-look.js?v=6bd219d';
-import { SUN } from './materials.js?v=6bd219d';
+import * as T from '../vendor/three.module.min.js?v=c75fd63';
+import { SPEC, build, paint } from './veh-body.js?v=c75fd63';
+import { useBake } from './light-look.js?v=c75fd63';
+import { SUN } from './materials.js?v=c75fd63';
 
 function digits() { // number plate glyphs 0-9 and the dash
   const c = document.createElement('canvas'); c.width = 352; c.height = 48; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 352, 48); x.fillStyle = '#000'; x.font = 'bold 44px Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; for (let i = 0; i < 11; i++) { x.save(); x.translate(i * 32 + 16, 26); x.scale(1.12, 1.06); x.fillText('0123456789-'[i], 0, 0); x.restore(); }

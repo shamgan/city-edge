@@ -1,7 +1,7 @@
 // Surfaces: photographs (assets/tex, CC0) and painted facades live in one texture array,
 // so the whole city is drawn with a single material. Glass gets rooms and reflections in the shader.
-import * as T from '../vendor/three.module.min.js?v=6bd219d';
-import { TONE, bake, BAKE_PARS, BAKE_SUN, BAKE_AO } from './light-look.js?v=6bd219d';
+import * as T from '../vendor/three.module.min.js?v=c75fd63';
+import { TONE, bake, BAKE_PARS, BAKE_SUN, BAKE_AO } from './light-look.js?v=c75fd63';
 
 export const SUN = new T.Vector3(-0.72, 0.5, 0.48).normalize();
 export const L = { resA:0, resB:1, ribbon:2, glassDark:3, glassFin:4, hotel:5, shop:6, metal:7, stone:8,

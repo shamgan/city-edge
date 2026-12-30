@@ -1,10 +1,10 @@
 // Places of mission 4 "the chase": the stream valley far from the city, and the factory on plot D. Built only when the mission starts.
-import { makeTrees } from './nature.js?v=6bd219d';
-import { Crowd } from './veh-crowd.js?v=6bd219d';
-import { setSeed } from './materials.js?v=6bd219d';
-import { T, Geo, L, P, frame, makeK, waveSigns, Signs, drum, rod, CONC, STEEL, DARK, rnd } from './wave-kit.js?v=6bd219d';
-import { buildFactory } from './city.js?v=6bd219d';
-import { buildValley, VX } from './chase-valley.js?v=6bd219d';
+import { makeTrees } from './nature.js?v=c75fd63';
+import { Crowd } from './veh-crowd.js?v=c75fd63';
+import { setSeed } from './materials.js?v=c75fd63';
+import { T, Geo, L, P, frame, makeK, waveSigns, Signs, drum, rod, CONC, STEEL, DARK, rnd } from './wave-kit.js?v=c75fd63';
+import { buildFactory } from './city.js?v=c75fd63';
+import { buildValley, VX } from './chase-valley.js?v=c75fd63';
 
 const SIGNS = [['plant', 'מפעל ציפוי המתכות', '#3b4650', '#ffffff', 1], ['treat', 'מתקן טיפול בפסולת', '#1f6b57', '#ffffff', 1], ['landfill', 'אתר הפסולת', '#5a4a34', '#ffe9b8', 1], ['sewage', 'מכון טיהור שפכים', '#4a5a5e', '#ffffff', 1], ['scrap', 'מגרש גרוטאות', '#7a2f1c', '#ffe9b8', 1], ['shop', 'מכולת השכונה', '#c8342b', '#ffffff', 1], ['nodump', 'אסור לשפוך! האזור מצולם', '#ffd21f', '#111111', 0], ['stream', 'הנחל', '#1d5c8c', '#ffffff', 1], ['danger', 'סכנה: פסולת רעילה', '#ffd21f', '#111111', 0], ['hood', 'שכונת הנחל', '#1f6b3a', '#ffffff', 1], ['green', 'חממות העמק', '#f4f1e8', '#1f6b3a', 1], ['reserve', 'שמורת הנחל', '#5b3d1e', '#ffffff', 1]];
 

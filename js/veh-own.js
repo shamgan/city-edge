@@ -1,9 +1,9 @@
 // The player's other cars: a family car (missions 2 and 4, modelled in Blender) and a used pickup with a load (mission 3, built in code). Loaded on demand by main.js.
 // Same interface as loadCar() in vehicles.js: { root, lean, wheels, mats }, plus box (for crashes) and passenger (hidden until somebody gets in).
 // Local space: +x = left side, +y = up, +z = front, metres. The axles stand where the sports car has them, so the driving stays the same.
-import * as T from '../vendor/three.module.min.js?v=6bd219d';
-import { Soup } from './veh-body.js?v=6bd219d';
-import { posed, crowdData } from './veh-crowd.js?v=6bd219d';
+import * as T from '../vendor/three.module.min.js?v=c75fd63';
+import { Soup } from './veh-body.js?v=c75fd63';
+import { posed, crowdData } from './veh-crowd.js?v=c75fd63';
 
 const FA = 1.485, RA = 1.315, R = .36, ARCH = .425, SW = [0, 0];
 const lerp = (a, b, t) => a + (b - a) * t, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), abs = Math.abs;
@@ -55,7 +55,7 @@ function arches(K, S, mat, lip) { K.both(m => { for (const c of [FA, -RA]) { con
 function wheelsOf(K, mats, root, track) { const g = new T.Group(); K.into(g, mats, { tire: .7 }); const out = []; for (const [front, z] of [[true, FA], [false, -RA]]) for (const e of [1, -1]) { const steer = new T.Group(), spin = new T.Group(), w = g.clone(); if (e < 0) w.rotation.y = Math.PI; spin.add(w); steer.add(spin); steer.position.set(e * track, R, z); root.add(steer); out.push({ steer, spin, front, right: e < 0 }); } return out; }
 const tyre = K => K.lathe('tire', [[-.095, .235], [-.106, .27], [-.106, .315], [-.09, .345], [-.06, .358], [-.02, .36], [-.018, .352], [.018, .352], [.02, .36], [.06, .358], [.09, .345], [.106, .315], [.106, .27], [.095, .235]], 30);
 
-function plateMat(txt, il) { const c = document.createElement('canvas'); c.width = 416; c.height = 92; const x = c.getContext('2d'); x.fillStyle = '#0c0c0c'; x.fillRect(0, 0, 416, 92); x.fillStyle = il ? '#f6c414' : '#ecebe4'; x.fillRect(4, 4, 408, 84); if (il) { x.fillStyle = '#1c3f94'; x.fillRect(4, 4, 34, 84); } x.fillStyle = '#111'; x.font = 'bold 68px Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, il ? 224 : 208, 50, 356); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return new T.MeshStandardMaterial({ map: t, roughness: .45 }); }
+function plateMat(txt, il) { const c = document.createElement('canvas'); c.width = 416; c.height = 92; const x = c.getContext('2d'); x.fillStyle = '#0c0c0c'; x.fillRect(0, 0, 416, 92); x.fillStyle = il === 2 ? '#c4161c' : il ? '#f6c414' : '#ecebe4'; x.fillRect(4, 4, 408, 84); if (il === 1) { x.fillStyle = '#1c3f94'; x.fillRect(4, 4, 34, 84); } x.fillStyle = il === 2 ? '#fff' : '#111'; x.font = 'bold 68px Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, il === 1 ? 224 : 208, 50, 356); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return new T.MeshStandardMaterial({ map: t, roughness: .45 }); }
 function shadow(w, l) { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 4, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,.8)'); gr.addColorStop(.6, 'rgba(0,0,0,.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.scale(1, 2); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); const m = new T.Mesh(new T.PlaneGeometry(w, l).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 })); m.position.y = .03; m.renderOrder = 2; return m; }
 // somebody sitting: k = person of the crowd, hip = height of the seat
 function sitter(k, f, x, hip, z, skin) { const s = .92, d = new T.Mesh(posed(k, f ? 'sitF' : 'sitM', 2, (px, py, pz) => py > .44 && pz < .42, skin), new T.MeshStandardMaterial({ map: crowdData().map, roughness: .85, vertexColors: !!skin })); d.scale.setScalar(s); d.position.set(x, hip - .59 * s, z); d.rotation.x = -.14; return d; }
@@ -131,13 +131,49 @@ function packed(raw, skip) {
   const geo = p => { const q = new Int16Array(b, o + p.p, p.v * 4), r = new Int8Array(b, o + p.n, p.v * 4), f = new Float32Array(p.v * 3), g = new Float32Array(p.v * 3); for (let i = 0; i < p.v; i++) for (let k = 0; k < 3; k++) { f[i * 3 + k] = q[i * 4 + k] / 32767 * 4; g[i * 3 + k] = r[i * 4 + k] / 127; } const G = new T.BufferGeometry(); G.setAttribute('position', new T.BufferAttribute(f, 3)); G.setAttribute('normal', new T.BufferAttribute(g, 3)); G.setIndex(new T.BufferAttribute(new Uint16Array(b, o + p.x, p.i), 1)); return G; };
   const kit = w => ({ into(group, mats) { for (const p of h.parts) { if (p.k.startsWith('w_') !== w || p.k.startsWith(skip)) continue; const k = p.k.replace(/^._/, ''), m = new T.Mesh(geo(p), mats[k]); m.castShadow = !/glass|inside|seat|line|chair/.test(k); m.receiveShadow = k !== 'glass'; if (k === 'glass') m.renderOrder = 3; group.add(m); } } }); return { body: kit(false), wheel: kit(true) };
 }
-export async function family(ins = false) {
-  const { default: raw } = await import('../assets/car-family.js?v=6bd219d'), S = T.MeshStandardMaterial, P = T.MeshPhysicalMaterial, D = { side: T.DoubleSide };
-  const mats = materials({ paint: ins ? 0xe6e8e2 : 0x1c548c, metal: ins ? .02 : .5, rough: .32, coat: 1, coatR: .03, seat: 0x4a4540, inside: 0x24272a, rimC: 0xa9aeb3, rimM: .95, glass: .55, lamp: 1.8 }); dust(mats.paint, ins ? .3 : .06);
-  Object.assign(mats, { black: new P({ color: 0x070809, roughness: .42, clearcoat: .3, clearcoatRoughness: .22, envMapIntensity: .8, ...D }), silver: new S({ color: 0xa4a8ab, metalness: .9, roughness: .3 }), liner: new S({ color: 0x090909, roughness: .95, ...D }), chair: new S({ color: 0xb5473a, roughness: .8 }), stripe: ins ? new P({ color: 0x1d7a4a, roughness: .4, clearcoat: .8, clearcoatRoughness: .1, ...D }) : mats.paint, beacon: new S({ color: 0xd8780c, emissive: 0xff8a14, emissiveIntensity: .55, roughness: .22 }) });
-  const k = packed(raw, ins ? 'f_' : 'i_'); return finish(k.body, mats, { wheel: k.wheel, track: .785, w: .905, box: [-2.24, 2.275], plate: ins ? '704-25-318' : '362-81-405', il: 1, plateR: [0, .745, -2.196], plateF: [0, .462, 2.266], seat: [.38, .60, -.06], who: [ins ? 12 : 10, 1, ins ? null : [.66, .47, .37]], glassZ: .8, motor: 'quiet', pull: .9, top: 30, more: ins && (lean => { // the words on the front doors
+// words and stripes of a service car, painted on one flat sheet and projected on the bodywork. Three rows of 512 pixels:
+// the left side of the car, its right side (each with the front where it really is), and below them the bonnet and the back
+const SHEET = 2048 / 4.6; // pixels to a metre on the sides
+function livery(m, kind, words) {
+  const K = LIVERY[kind], q = matchMedia('(pointer:coarse)').matches ? .5 : 1, c = document.createElement('canvas'); c.width = 2048 * q; c.height = 1536 * q; const x = c.getContext('2d'); x.scale(q, q); x.textAlign = 'center'; x.textBaseline = 'middle';
+  for (const e of [1, -1]) { x.save(); x.beginPath(); x.rect(0, 0, 2048, 512); x.clip(); K.side(x, z => (2.3 - e * z) * SHEET, y => (1.25 - y) * SHEET, words, e); x.restore(); x.translate(0, 512); }
+  K.top(x, words); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; const old = m.onBeforeCompile, k = m.customProgramCacheKey();
+  m.onBeforeCompile = s => { old(s); s.uniforms.tLv = { value: t }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n uniform sampler2D tLv;').replace('#include <color_fragment>', `#include <color_fragment>
+   { float sx=vDu.x>0.?1.:-1.; vec4 a=texture2D(tLv,vec2(.5-sx*vDu.z/4.6,1.-((1.25-vDu.y)*${SHEET.toFixed(2)}+(sx>0.?0.:512.))/1536.)), b=texture2D(tLv,vec2(.25+vDu.x/3.,clamp((2.02-vDu.z)/1.2,.002,.998)/3.)), e=texture2D(tLv,vec2(.75-vDu.x/3.,clamp((vDu.y-.30)/1.2,.002,.998)/3.));
+     float kr=step(vDu.z,-1.98)*step(abs(vDu.x),.70)*step(vDu.y,.72), kh=step(.84,vDu.z)*step(vDu.z,2.02)*step(.8,vDu.y)*step(abs(vDu.x),.70), ks=smoothstep(.60,.66,abs(vDu.x))*step(vDu.y,1.03)*(1.-kh)*(1.-kr);
+     diffuseColor.rgb=mix(diffuseColor.rgb,a.rgb,a.a*ks); diffuseColor.rgb=mix(diffuseColor.rgb,b.rgb,b.a*kh); diffuseColor.rgb=mix(diffuseColor.rgb,e.rgb,e.a*kr); }`); }; m.customProgramCacheKey = () => k + 'livery';
+}
+const emblem = (x, cx, cy, r, bg, fg) => { x.fillStyle = bg; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); x.fillStyle = fg; for (const [a, h] of [[-.5, .55], [-.14, .95], [.24, .75]]) x.fillRect(cx + a * r, cy + r * .5 - h * r, r * .28, h * r); }; // the emblem of the city: three buildings
+const poly = (x, col, p) => { x.fillStyle = col; x.beginPath(); for (const q of p) x.lineTo(...q); x.fill(); }, words = (x, t, X, Y, f, col, w = 600, k = 1) => { x.save(); x.translate(X, Y); x.scale(k, 1); x.fillStyle = col; x.font = f + ' Rubik, Arial'; x.fillText(t, 0, 0, w); x.restore(); }, NAVY = '#0f1c4d';
+const LIVERY = {
+  city: {
+    side(x, X, Y, w) {
+      x.fillStyle = '#0e8f94'; x.fillRect(0, Y(.60), 2048, Y(.40) - Y(.60)); for (let a = 0; a < 2048; a += 46) poly(x, '#ffb21a', [[a, Y(.40)], [a + 23, Y(.40)], [a + 41, Y(.455)], [a + 18, Y(.455)]]);
+      words(x, w.side, X(-.02), Y(.755), '800 104px', '#0b5f66', 640); words(x, w.sub, X(-.02), Y(.535), '700 58px', '#fff', 420); emblem(x, X(-1.86), Y(.80), 44, '#0b5f66', '#ffe9c7'); },
+    top(x, w) { words(x, w.hood, 512, 278, '800 118px', '#0b5f66', 700); emblem(x, 512, 418, 54, '#0b5f66', '#ffe9c7'); words(x, w.hood, 1536, 384, '800 62px', '#0b5f66', 520, 1.55); } },
+  // as on the patrol cars in Israel: white doors between dark blue wings, the word on the doors, POLICE on a white strip, 100 at the back. The badge is a plain shield, not the real emblem
+  police: {
+    side(x, X, Y, w) {
+      poly(x, NAVY, [[X(.86), Y(1.06)], [X(2.3), Y(1.06)], [X(2.3), Y(.66)], [X(1.93), Y(.50)], [X(1.6), Y(.28)], [X(.70), Y(.28)]]); // front wing
+      poly(x, NAVY, [[X(-1.16), Y(1.06)], [X(-2.3), Y(1.06)], [X(-2.3), Y(.60)], [X(-1.72), Y(.56)], [X(-1.5), Y(.28)], [X(-.78), Y(.28)]]); // back wing
+      poly(x, NAVY, [[X(.75), Y(.44)], [X(-.90), Y(.44)], [X(-.78), Y(.30)], [X(.70), Y(.30)]]); // along the foot of the doors
+      poly(x, '#f6f7f8', [[X(.80), Y(.90)], [X(1.62), Y(.89)], [X(1.78), Y(.795)], [X(.77), Y(.80)]]); x.save(); x.transform(1, 0, -.2, 1, Y(.83) * .2, 0); words(x, 'POLICE', X(1.20), Y(.848), '800 42px', NAVY, 340); x.restore();
+      x.save(); x.transform(1, 0, -.17, 1, Y(.68) * .17, 0); words(x, w.side, X(.13), Y(.665), '800 132px', NAVY, 480, 1.08); x.restore();
+      { const a = X(-.62), b = Y(.80); poly(x, NAVY, [[a - 42, b - 50], [a, b - 62], [a + 42, b - 50], [a + 38, b + 18], [a, b + 58], [a - 38, b + 18]]); x.fillStyle = '#fff'; for (const r of [0, Math.PI]) { x.beginPath(); for (let i = 0; i < 3; i++) x.lineTo(a + Math.sin(r + i * 2.0944) * 25, b - Math.cos(r + i * 2.0944) * 25); x.fill(); } }
+      words(x, '100', X(-1.62), Y(.905), 'italic 800 66px', '#fff', 160); if (w.sub) words(x, w.sub, X(-1.62), Y(.822), '700 30px', '#fff', 160); },
+    top(x, w) { poly(x, NAVY, [[0, 0], [140, 0], [70, 512], [0, 512]]); poly(x, NAVY, [[1024, 0], [884, 0], [954, 512], [1024, 512]]); words(x, w.hood, 512, 250, '800 140px', NAVY, 620); words(x, 'POLICE', 512, 385, '800 72px', NAVY, 420); words(x, w.hood, 1536, 384, '800 74px', NAVY, 520, 1.55); } },
+};
+// ins = 'eco' (mission 4), 'city' (the summary challenge) or 'police'; empty = the family's own blue car
+export async function family(ins = false, say = null) {
+  if (ins === true) ins = 'eco'; const [{ default: raw }] = await Promise.all([import('../assets/car-family.js?v=c75fd63'), ins ? document.fonts.load('800 90px Rubik', 'פיקוח').catch(() => 0) : 0]), S = T.MeshStandardMaterial, P = T.MeshPhysicalMaterial, D = { side: T.DoubleSide }, cop = ins === 'police', w = say || OWN_WORDS[ins];
+  const mats = materials({ paint: ins ? (ins === 'eco' ? 0xe6e8e2 : 0xf0f1ee) : 0x1c548c, metal: ins ? .02 : .5, rough: .32, coat: 1, coatR: .03, seat: 0x4a4540, inside: 0x24272a, rimC: 0xa9aeb3, rimM: .95, glass: .55, lamp: 1.8 }); dust(mats.paint, ins === 'eco' ? .3 : ins ? .05 : .06); if (LIVERY[ins]) livery(mats.paint, ins, w);
+  Object.assign(mats, { black: new P({ color: 0x070809, roughness: .42, clearcoat: .3, clearcoatRoughness: .22, envMapIntensity: .8, ...D }), silver: new S({ color: 0xa4a8ab, metalness: .9, roughness: .3 }), liner: new S({ color: 0x090909, roughness: .95, ...D }), chair: new S({ color: 0xb5473a, roughness: .8 }), stripe: ins === 'eco' ? new P({ color: 0x1d7a4a, roughness: .4, clearcoat: .8, clearcoatRoughness: .1, ...D }) : mats.paint, beacon: cop ? beacon() : new S({ color: 0xd8780c, emissive: 0xff8a14, emissiveIntensity: .55, roughness: .22 }) });
+  const k = packed(raw, ins ? 'f_' : 'i_'); return finish(k.body, mats, { wheel: k.wheel, track: .785, w: .905, box: [-2.24, 2.275], plate: { eco: '704-25-318', city: '106-40-215', police: '21-408' }[ins] || '362-81-405', il: cop ? 2 : 1, plateR: [0, .745, -2.196], plateF: [0, .462, 2.266], seat: [.38, .60, -.06], who: [ins ? 12 : 10, 1, ins ? null : [.66, .47, .37]], glassZ: .8, motor: 'quiet', pull: .9, top: 30, more: ins === 'eco' && (lean => { // the words on the front doors
     const c = document.createElement('canvas'); c.width = 512; c.height = 96; const x = c.getContext('2d'); x.fillStyle = '#14583a'; x.font = '700 66px Rubik, Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('פיקוח סביבתי', 256, 50, 500); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; const m = new S({ map: t, transparent: true, roughness: .5, polygonOffset: true, polygonOffsetFactor: -2 }), g = new T.PlaneGeometry(.80, .15); for (const e of [1, -1]) { const q = new T.Mesh(g, m); q.position.set(e * .896, .735, .42); q.rotation.y = e * Math.PI / 2; lean.add(q); } }) });
 }
+const OWN_WORDS = { city: { side: 'פיקוח עירוני', sub: 'מוקד 106', hood: 'פיקוח עירוני' }, police: { side: 'משטרה', sub: 'בשבילך', hood: 'משטרה' } };
+// the light bar of the police: two blue halves; lit = how bright each of them is now
+function beacon() { const lit = { value: new T.Vector2(1, 1) }, m = new T.MeshStandardMaterial({ color: 0x1c3f9c, emissive: 0xffffff, emissiveIntensity: 1, roughness: .22 }); m.onBeforeCompile = s => { s.uniforms.uLit = lit; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n varying float vBx;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vBx=position.x;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n varying float vBx; uniform vec2 uLit;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance=vec3(.04,.20,1.)*(vBx>0.?uLit.x:uLit.y)*5.;'); }; m.customProgramCacheKey = () => 'beacon'; m.userData.lit = lit.value; return m; }
 
 // put a car in the place of the present one
 export function swap(W, car) {

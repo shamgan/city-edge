@@ -1,20 +1,20 @@
 // Assembles the scene and renders it.
-import * as T from '../vendor/three.module.min.js?v=6bd219d';
-import { cityMaterial, loadSurfaces, SUN } from './materials.js?v=6bd219d';
-import { cityBaker, bake, bakeOnly, nightSign } from './light-look.js?v=6bd219d';
-import { makeDay } from './light-day.js?v=6bd219d';
-import { loadLeaves, wind, makeShrubs, shrubs } from './light-trees.js?v=6bd219d';
-import { Post } from './light-post.js?v=6bd219d';
-import { buildCity, buildFactory, PLOTS } from './city.js?v=6bd219d';
-import { makeSky, makeSea, makeTrees, Smoke } from './nature.js?v=6bd219d';
-import { loadTraffic } from './veh-body.js?v=6bd219d';
-import { loadCar } from './vehicles.js?v=6bd219d';
-import { Grid, Player } from './player.js?v=6bd219d';
-import { Traffic } from './traffic.js?v=6bd219d';
-import { Signals } from './signals.js?v=6bd219d';
-import { People } from './people.js?v=6bd219d';
-import { Props } from './props.js?v=6bd219d';
-import { Crash } from './crash.js?v=6bd219d';
+import * as T from '../vendor/three.module.min.js?v=c75fd63';
+import { cityMaterial, loadSurfaces, SUN } from './materials.js?v=c75fd63';
+import { cityBaker, bake, bakeOnly, nightSign } from './light-look.js?v=c75fd63';
+import { makeDay } from './light-day.js?v=c75fd63';
+import { loadLeaves, wind, makeShrubs, shrubs } from './light-trees.js?v=c75fd63';
+import { Post } from './light-post.js?v=c75fd63';
+import { buildCity, buildFactory, PLOTS } from './city.js?v=c75fd63';
+import { makeSky, makeSea, makeTrees, Smoke } from './nature.js?v=c75fd63';
+import { loadTraffic } from './veh-body.js?v=c75fd63';
+import { loadCar } from './vehicles.js?v=c75fd63';
+import { Grid, Player } from './player.js?v=c75fd63';
+import { Traffic } from './traffic.js?v=c75fd63';
+import { Signals } from './signals.js?v=c75fd63';
+import { People } from './people.js?v=c75fd63';
+import { Props } from './props.js?v=c75fd63';
+import { Crash } from './crash.js?v=c75fd63';
 
 const nextFrame = () => new Promise(r => setTimeout(r, 0));
 const tex = u => new Promise((ok, no) => new T.TextureLoader().load(u, ok, undefined, no));

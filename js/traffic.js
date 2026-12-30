@@ -1,11 +1,11 @@
 // Traffic: two-phase lights, lanes, junction rules, human-like driving, reactions to crashes. (owner: vehicles agent)
-import * as T from '../vendor/three.module.min.js?v=6bd219d';
-import { XS, ZS, HALF } from './city.js?v=6bd219d';
-import { KINDS, COLORS } from './vehicles.js?v=6bd219d';
-import { Fleet } from './veh-draw.js?v=6bd219d';
-import { SPEC } from './veh-body.js?v=6bd219d';
-import { live } from './veh-share.js?v=6bd219d';
-import { Rush } from './veh-rush.js?v=6bd219d';
+import * as T from '../vendor/three.module.min.js?v=c75fd63';
+import { XS, ZS, HALF } from './city.js?v=c75fd63';
+import { KINDS, COLORS } from './vehicles.js?v=c75fd63';
+import { Fleet } from './veh-draw.js?v=c75fd63';
+import { SPEC } from './veh-body.js?v=c75fd63';
+import { live } from './veh-share.js?v=c75fd63';
+import { Rush } from './veh-rush.js?v=c75fd63';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), R = Math.random, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]]; // east, south, west, north
 const G = 11, SEG = 120 - 2 * G, LAT = [1.65, 4.85], LINE = 10.7, NOSE = 2.3; // straight pieces start 11 m from a junction's centre; lane centres; stop line; player's half length
@@ -20,7 +20,7 @@ export class Traffic {
   // the queue of mission 2 has its own drivers (veh-rush.js); here it only borrows the car list, the lights and the drawing
   // draw only the vehicles near the camera and in front of it; the crowd is drawn from here too, because it needs the camera
   draw(cam, far = 230) { const e = cam.matrixWorld.elements, cx = e[12], cz = e[14], cy = e[13], L = [], fr = this.fr; fr.setFromProjectionMatrix(this.pv.multiplyMatrices(cam.projectionMatrix, this.vi.copy(cam.matrixWorld).invert())); this.eye = [cx, cy, cz];
-    for (const l of [this.cars, this.still]) for (const c of l) { if (!c.on) continue; const dx = c.x - cx, dz = c.z - cz, d = Math.hypot(dx, dz); if (d > (c.still ? far * .7 : c.rush ? 950 : far)) continue; c.q = Math.hypot(d, cy); this.ball.center.set(c.x, 1.2, c.z); this.ball.radius = c.len / 2 + 1.2; c.vis = !(d < 9 && this.inside(c, cx, cz, cy)) && fr.intersectsSphere(this.ball); if (c.vis || c.q < 130) L.push(c); } this.fleet.draw(L, this.fleet.phone ? 45 : 60); if (live.people) live.people.draw(cam); if (live.signals) live.signals.draw(cam); }
+    for (const l of [this.cars, this.still]) for (const c of l) { if (!c.on || c.ghost) continue; const dx = c.x - cx, dz = c.z - cz, d = Math.hypot(dx, dz); if (d > (c.still ? far * .7 : c.rush ? 950 : far)) continue; c.q = Math.hypot(d, cy); this.ball.center.set(c.x, 1.2, c.z); this.ball.radius = c.len / 2 + 1.2; c.vis = !(d < 9 && this.inside(c, cx, cz, cy)) && fr.intersectsSphere(this.ball); if (c.vis || c.q < 130) L.push(c); } this.fleet.draw(L, this.fleet.phone ? 45 : 60); if (live.people) live.people.draw(cam); if (live.signals) live.signals.draw(cam); }
   inside(c, x, z, y) { if (y > 3.4) return false; const s = Math.sin(c.h), q = Math.cos(c.h), dx = x - c.x, dz = z - c.z; return Math.abs(dx * s + dz * q) < SPEC[c.kd].len / 2 + .5 && Math.abs(dx * q - dz * s) < SPEC[c.kd].w + .3; } // the camera stands in this car (a bus queueing behind the player): do not draw it
 
   // ---- lights ----

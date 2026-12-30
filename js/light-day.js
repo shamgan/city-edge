@@ -1,7 +1,7 @@
 // The hour of the day: afternoon (mission 1), morning (the sun in the east), and the way of the sun between them; smog over the centre.
-import * as T from '../vendor/three.module.min.js?v=6bd219d';
-import { SUN } from './materials.js?v=6bd219d';
-import { look, PM, AM, bake } from './light-look.js?v=6bd219d';
+import * as T from '../vendor/three.module.min.js?v=c75fd63';
+import { SUN } from './materials.js?v=c75fd63';
+import { look, PM, AM, bake } from './light-look.js?v=c75fd63';
 
 const LAT = 32.1 * Math.PI / 180, sL = Math.sin(LAT), cL = Math.cos(LAT), PS = SUN.clone(), AS = new T.Vector3(-SUN.x, SUN.y, SUN.z);
 // The day whose sun stands at PS in the afternoon (about 15:00 on a day in October) has it at AS in the morning; between them it crosses the south at 50 degrees.
@@ -34,7 +34,7 @@ export function makeDay({ W, r, scene, sun, sky, baker, loadMorning, turn }) {
     if (k < .55) { sun.color.copy(L[0]).lerp(GOLD, a); sun.intensity = L[1] * (1 - ss(.08, .52, k)); } else { SUN.copy(TOP); sun.color.copy(COOL); sun.intensity = .24 * ss(.55, 1, k); }
     if (k < .5) scene.environmentIntensity = L[2] * (1 - .80 * ss(0, .5, k)); else { scene.environment = envE; scene.environmentIntensity = mix(.72, .98, ss(.5, 1, k)); } E.show(k); if (turn) turn();
   }
-  const prepareE = () => ready2 ||= import('./light-eve.js?v=6bd219d').then(m => { E = m.makeEve({ W, r, scene }); const d = day; set(1); look.set(EVE, 0); look[26] = 1; const pm = new T.PMREMGenerator(r); envE = pm.fromScene(sky.env, .02).texture; pm.dispose(); look[26] = 0; set(d); return E; });
+  const prepareE = () => ready2 ||= import('./light-eve.js?v=c75fd63').then(m => { E = m.makeEve({ W, r, scene }); const d = day; set(1); look.set(EVE, 0); look[26] = 1; const pm = new T.PMREMGenerator(r); envE = pm.fromScene(sky.env, .02).texture; pm.dispose(); look[26] = 0; set(d); return E; });
   const endE = () => { wantE = 0; if (swingE) { const s = swingE; swingE = null; s.ok(); } };
   D.evening = async (k, ms = 0) => { k = Math.max(0, Math.min(1, +k || 0)); stop(); endE(); wantE = k; want = 1; if (k > 0 || eve > 0) await prepareE(); if (wantE !== k || want !== 1) return; if (!(ms > 0) || eve === k || matchMedia('(prefers-reduced-motion:reduce)').matches) return night(k); return new Promise(ok => { swingE = { a: eve, b: k, ms, t0: 0, ok }; }); };
   D.cut = async rects => { if (E || rects?.length) (await prepareE()).cut(rects); };

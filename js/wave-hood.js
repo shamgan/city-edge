@@ -1,6 +1,6 @@
 // The new neighbourhood of mission 3, on the fields east of the railway: small houses that people built themselves, in five
 // steps from the railway outwards, and the services that arrive later. (owner: world builder)
-import { T, Geo, L, P, rnd, pick, strip, rod, wire, win, door, jar, drum, tank, dish, laundry, bench, plantPot, Signs, person, setClip, clamp, lerp, BRICK, BLOCK, CONC, WOOD, TIN, RUST, WHITE, STEEL, DARK, DOORS, CLOTHS, IRON } from './wave-kit.js?v=6bd219d';
+import { T, Geo, L, P, rnd, pick, strip, rod, wire, win, door, jar, drum, tank, dish, laundry, bench, plantPot, Signs, person, setClip, clamp, lerp, BRICK, BLOCK, CONC, WOOD, TIN, RUST, WHITE, STEEL, DARK, DOORS, CLOTHS, IRON } from './wave-kit.js?v=c75fd63';
 
 const PAINT = [[.30, .62, .62], [.93, .74, .36], [.86, .50, .40], [.90, .86, .74], [.56, .70, .46], [.80, .56, .62], [.50, .62, .78], [.95, .88, .60]], Y = .13;
 const RECT = [432, 40, 560, 184], ROWS = 10, PER = 14, MAIN = 111; // ten rows of houses along z, a main lane (z = 111) and two side lanes

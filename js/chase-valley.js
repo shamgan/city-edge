@@ -1,11 +1,11 @@
 // The stream valley of mission 4: a stream between fields and an old neighbourhood, the place where waste was dumped, and a
 // block cut out of the ground that shows where the poison goes. Local coordinates: (0, 0) here is (2600, 0) in the world.
 // North (-z) is upstream, south (+z) is downstream. The road runs beside the stream, on its eastern side.
-import { T, Geo, L, P, rnd, pick, strip, ridge, rod, wire, win, drum, laundry, bench, plantPot, place, Signs, person, setClip, clamp, lerp, CONC, WOOD, WHITE, STEEL, DARK, TIN, CLOTHS } from './wave-kit.js?v=6bd219d';
-import { house, hills } from './wave-village.js?v=6bd219d';
-import { buildFactory } from './city.js?v=6bd219d';
-import { CHASE as R } from './content-chase.js?v=6bd219d';
-import { SOUTH, NORTH, FROM_S, FROM_N, pace, buildRoad, tuft } from './chase-road.js?v=6bd219d';
+import { T, Geo, L, P, rnd, pick, strip, ridge, rod, wire, win, drum, laundry, bench, plantPot, place, Signs, person, setClip, clamp, lerp, CONC, WOOD, WHITE, STEEL, DARK, TIN, CLOTHS } from './wave-kit.js?v=c75fd63';
+import { house, hills } from './wave-village.js?v=c75fd63';
+import { buildFactory } from './city.js?v=c75fd63';
+import { CHASE as R } from './content-chase.js?v=c75fd63';
+import { SOUTH, NORTH, FROM_S, FROM_N, pace, buildRoad, tuft } from './chase-road.js?v=c75fd63';
 export const VX = 2600;
 
 export const sx = z => -34 + 9 * Math.sin(z / 62) + 4 * Math.sin(z / 27 + 1), rx = z => 2 + 7 * Math.sin(z / 85 + .6); // middle of the stream, middle of the road

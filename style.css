@@ -165,3 +165,10 @@ body.follow #file{display:none}#gauge{right:var(--r);top:calc(var(--t) + 78px);w
 .calm *,.calm :before,.calm :after{animation:none!important;transition:none!important}
 @media(max-width:480px),(max-height:480px){:is(.big1,.big2) :is(#goal,#tip){zoom:1.14!important}:is(.big1,.big2) #tip{max-width:75vw}}@media(orientation:portrait) and (max-width:480px){:is(.big1,.big2) #file{top:calc(var(--t) + 116px)}:is(.big1,.big2) #mute,:is(.big1,.big2) #hud .acb{top:calc(var(--t) + 160px)!important}#hud .acb{top:calc(var(--t) + 146px)}#hop{bottom:calc(248px + var(--s))}.keys #hop{bottom:calc(84px + var(--s))}}
 @media(orientation:landscape) and (max-height:480px){#title>.acb{min-height:40px;padding:4px 10px}}
+
+/* wild driving: the state of the car, the police, and the page that ends a mission */
+#fit{width:104px;margin:7px auto 0;background:rgba(16,38,44,.72);border-radius:8px;padding:4px 7px 6px;font-size:12.5px;font-weight:600;text-align:center;line-height:1.35;pointer-events:none;--c:#7fe0cf}#fit:before{content:"מצב הרכב"}#fit i{display:block;height:7px;border-radius:4px;background:linear-gradient(to left,var(--c) calc(var(--f,1)*100%),rgba(255,255,255,.28) 0)}#fit.mid{--c:#ffc53d}#fit.low{--c:#ff6a4d}#fit.low:before{color:#ffb3a1}
+body.cop #goal{background:#12307f;box-shadow:0 0 0 3px #fff;animation:cop 1.1s infinite}body.cop #goal span{color:#fff}@keyframes cop{50%{background:#2457d6}}body.cop #hud:before{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 70px 6px rgba(36,87,214,.85);animation:cope 1.1s infinite}@keyframes cope{50%{opacity:.25}}body.calm.cop #goal,body.calm.cop #hud:before{animation:none}
+#over{max-height:calc(100% - 28px);overflow:auto;border-top:6px solid var(--btn)}#over.held{border-top-color:#2457d6}#over h2{font-size:46px;line-height:.92}#over p{font-size:17.5px}#over p+p{margin-top:5px}#over .bt{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}#over .bt button{margin:0}
+@media(prefers-reduced-motion:reduce){body.cop #goal,body.cop #hud:before{animation:none}}
+@media(orientation:portrait){#hud:has(#fit:not([hidden])) #tip{top:calc(var(--t) + 276px)!important}}

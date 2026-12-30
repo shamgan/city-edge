@@ -1,7 +1,7 @@
 // Reads the people's words aloud with the Hebrew voice of the device. Every person has a pitch and a pace of their own.
 // Without a Hebrew voice on the device the buttons stay hidden, and the game is the same without them.
-import { kept } from './keep.js?v=6bd219d';
-import { ACC } from './content-access.js?v=6bd219d';
+import { kept } from './keep.js?v=c75fd63';
+import { ACC } from './content-access.js?v=c75fd63';
 const S = typeof speechSynthesis === 'undefined' ? null : speechSynthesis;
 const MAN = /asaf|avri|\bmale|גבר/i, WOMAN = /carmit|hila|female|אישה/i;
 const WHO = { // woman, pitch, pace
