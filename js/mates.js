@@ -1,7 +1,7 @@
 // Whoever sits beside the driver (or talks on the phone) says something about the driving. Never while something more important is on the screen.
-import { $, el, show, face } from './ui.js?v=3a89209';
-import { MATES as T } from './content-extra.js?v=3a89209';
-import { voice } from './voice.js?v=3a89209';
+import { $, el, show, face } from './ui.js?v=d85abd8';
+import { MATES as T } from './content-extra.js?v=d85abd8';
+import { voice } from './voice.js?v=d85abd8';
 const MAP = { hit: 'crash', prop: 'crash', people: 'people', speed: 'speed', over: 'speed', side: 'side', walk: 'walk', close: 'close', brake: 'brake', turn: 'turn', red: 'red' };
 export function mates(K) {
   const { G, P, cam, input, laws } = K, last = {}; let now = 0, next = 14, hide = 0, wait = null, good = 0, horns = [], paid = 0;

@@ -1,6 +1,6 @@
 // Cameras: chase view, flights to a point, title tour. Adds shake from crashes and from speed.
-import * as T from '../vendor/three.module.min.js?v=3a89209';
-import { acc } from './access.js?v=3a89209';
+import * as T from '../vendor/three.module.min.js?v=d85abd8';
+import { acc } from './access.js?v=d85abd8';
 export const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 export const tall = () => innerHeight > innerWidth;
 const calm = () => acc.calm, ang = a => Math.atan2(Math.sin(a), Math.cos(a));

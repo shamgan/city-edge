@@ -1,11 +1,11 @@
 // The edges of the world: promenade and beach in the west, railway, fields and a village in the east,
 // neighbourhoods north and south, hills all round. Seen from the car at street ends and from the drone.
-import * as T from '../vendor/three.module.min.js?v=3a89209';
-import { L, rnd, pick, setSeed } from './materials.js?v=3a89209';
-import { Geo } from './city-geo.js?v=3a89209';
-import { XS, HALF } from './city.js?v=3a89209';
-import { SUB } from './city-suburb.js?v=3a89209';
-import { W, DK, STEEL, CREAM, CONC, WALLS } from './city-kit.js?v=3a89209';
+import * as T from '../vendor/three.module.min.js?v=d85abd8';
+import { L, rnd, pick, setSeed } from './materials.js?v=d85abd8';
+import { Geo } from './city-geo.js?v=d85abd8';
+import { XS, HALF } from './city.js?v=d85abd8';
+import { SUB } from './city-suburb.js?v=d85abd8';
+import { W, DK, STEEL, CREAM, CONC, WALLS } from './city-kit.js?v=d85abd8';
 const P = L.plain, GREEN = [.40, .52, .30];
 
 export function edges(C, group, mat) {

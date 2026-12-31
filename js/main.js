@@ -1,31 +1,31 @@
 // Game loop and the "factory" mission.
-import * as T from '../vendor/three.module.min.js?v=3a89209';
-import { createWorld } from './world.js?v=3a89209';
-import { buildFactory } from './city.js?v=3a89209';
-import { stepWorld } from './step.js?v=3a89209';
-import { Rig, ease, tall } from './camera.js?v=3a89209';
-import { Laws } from './laws.js?v=3a89209';
-import { Sound } from './audio.js?v=3a89209';
-import { TEXT, MAX, textOf } from './content.js?v=3a89209';
-import { rush } from './mission-rush.js?v=3a89209';
-import { drawCert, weakest, faults } from './cert.js?v=3a89209';
-import * as mats from './materials.js?v=3a89209';
-import { kept } from './keep.js?v=3a89209';
-import { voice, speaker } from './voice.js?v=3a89209';
-import { openQuestion } from './open.js?v=3a89209';
-import { acc, settings, tell } from './access.js?v=3a89209';
-import { ACC } from './content-access.js?v=3a89209';
-import { lms } from './lms.js?v=3a89209';
-import { mail } from './mail.js?v=3a89209';
-import { trouble } from './trouble.js?v=3a89209';
-import { mates } from './mates.js?v=3a89209';
-import { radio } from './radio.js?v=3a89209';
-import { finds } from './finds.js?v=3a89209';
-import { weather } from './weather.js?v=3a89209';
-import { garage, outfit, news as opened } from './garage.js?v=3a89209';
-import { replay } from './replay.js?v=3a89209';
-import { DARE, CLIP, SKY, NAV, GARAGE } from './content-extra.js?v=3a89209';
-import { $, show, wait, input, bindInput, drawBase, route, minimap, bigMap, call, press, arrival, notebook, fileBoxes, chooseSite, pickReasons, pickFollow, pickCare, tip, goal, el, stepName, meet } from './ui.js?v=3a89209';
+import * as T from '../vendor/three.module.min.js?v=d85abd8';
+import { createWorld } from './world.js?v=d85abd8';
+import { buildFactory } from './city.js?v=d85abd8';
+import { stepWorld } from './step.js?v=d85abd8';
+import { Rig, ease, tall } from './camera.js?v=d85abd8';
+import { Laws } from './laws.js?v=d85abd8';
+import { Sound } from './audio.js?v=d85abd8';
+import { TEXT, MAX, textOf } from './content.js?v=d85abd8';
+import { rush } from './mission-rush.js?v=d85abd8';
+import { drawCert, weakest, faults } from './cert.js?v=d85abd8';
+import * as mats from './materials.js?v=d85abd8';
+import { kept } from './keep.js?v=d85abd8';
+import { voice, speaker } from './voice.js?v=d85abd8';
+import { openQuestion } from './open.js?v=d85abd8';
+import { acc, settings, tell } from './access.js?v=d85abd8';
+import { ACC } from './content-access.js?v=d85abd8';
+import { lms } from './lms.js?v=d85abd8';
+import { mail } from './mail.js?v=d85abd8';
+import { trouble } from './trouble.js?v=d85abd8';
+import { mates } from './mates.js?v=d85abd8';
+import { radio } from './radio.js?v=d85abd8';
+import { finds } from './finds.js?v=d85abd8';
+import { weather } from './weather.js?v=d85abd8';
+import { garage, outfit, news as opened } from './garage.js?v=d85abd8';
+import { replay } from './replay.js?v=d85abd8';
+import { DARE, CLIP, SKY, NAV, GARAGE } from './content-extra.js?v=d85abd8';
+import { $, show, wait, input, bindInput, drawBase, route, minimap, bigMap, call, press, arrival, notebook, fileBoxes, chooseSite, pickReasons, pickFollow, pickCare, tip, goal, el, stepName, meet } from './ui.js?v=d85abd8';
 
 const KEY = 'city-edge-2', U = TEXT.ui, KS = ['A', 'B', 'C', 'D'], fill = t => t.replaceAll('{name}', G.name);
 let M = null; // the running mission: where its stops are, what the HUD says, how it runs
@@ -264,7 +264,7 @@ async function begin() {
   window.focus(); sound.start(); voice.wake(); oops(''); show($('#title'), false); meet(CAST[G.mission] || []);
   if (G.mission !== 'factory') {
     const f = show($('#fade')); f.classList.add('on');
-    try { const id = G.mission, [, late] = await Promise.all([import('./veh-own.js?v=3a89209'), id === 'final' ? import('./mission-final.js?v=3a89209') : id === 'wave' ? import('./mission-wave.js?v=3a89209') : id === 'chase' ? import('./mission-chase.js?v=3a89209') : null]); await outfit(W, sound, id); if (id === 'rush' || id === 'chase') W.car.passenger.visible = true; M = late ? late[id](kit) : rush(kit); }
+    try { const id = G.mission, [, late] = await Promise.all([import('./veh-own.js?v=d85abd8'), id === 'final' ? import('./mission-final.js?v=d85abd8') : id === 'wave' ? import('./mission-wave.js?v=d85abd8') : id === 'chase' ? import('./mission-chase.js?v=d85abd8') : null]); await outfit(W, sound, id); if (id === 'rush' || id === 'chase') W.car.passenger.visible = true; M = late ? late[id](kit) : rush(kit); }
     catch (e) { console.error(e); f.classList.remove('on'); show(f, false); show($('#title')); oops(U.noNet); return; }
   } else M = factory;
   if (fit < 100) { W.crash.health = fit; P.hp = fit > 50 ? 1 : .55 + fit * .009; }

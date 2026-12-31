@@ -1,11 +1,11 @@
 // The fifth game: a shift at the city's hotline. Short calls about concepts of all four missions, and three drives without a route:
 // the student reads the land-use map, finds a fitting area and stops there. (K = what main.js lends to missions)
-import { $, show, wait, el, call, press, tip, goal, face } from './ui.js?v=3a89209';
-import { voice, speaker } from './voice.js?v=3a89209';
-import { TEXT, MAX } from './content.js?v=3a89209';
-import { ACC } from './content-access.js?v=3a89209';
-import { SKY, NAV } from './content-extra.js?v=3a89209';
-import { FINAL as R, FINAL_MAX as X } from './content-final.js?v=3a89209';
+import { $, show, wait, el, call, press, tip, goal, face } from './ui.js?v=d85abd8';
+import { voice, speaker } from './voice.js?v=d85abd8';
+import { TEXT, MAX } from './content.js?v=d85abd8';
+import { ACC } from './content-access.js?v=d85abd8';
+import { SKY, NAV } from './content-extra.js?v=d85abd8';
+import { FINAL as R, FINAL_MAX as X } from './content-final.js?v=d85abd8';
 const mix = l => { l = [...l]; for (let i = l.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [l[i], l[k]] = [l[k], l[i]]; } return l; };
 
 export function final(K) {

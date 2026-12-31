@@ -1,7 +1,7 @@
 // Pedestrians: walking, chatting, sitting, waiting at crossings; they get out of the way of any car. (owner: vehicles agent)
-import { XS, ZS, HALF } from './city.js?v=3a89209';
-import { Crowd, crowdData } from './veh-crowd.js?v=3a89209';
-import { live } from './veh-share.js?v=3a89209';
+import { XS, ZS, HALF } from './city.js?v=d85abd8';
+import { Crowd, crowdData } from './veh-crowd.js?v=d85abd8';
+import { live } from './veh-share.js?v=d85abd8';
 const R = Math.random, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const LINE = HALF + 2.25, CURB = HALF + .75, Y = .145; // walking line on the pavement, waiting line at a crossing, pavement height
 const OLD = [1, 2, 13], KID = [14, 15];

@@ -1,9 +1,9 @@
 // כל הטקסטים של המשחק. אפשר לערוך כאן בלי לגעת בקוד.
 // {name} שם השחקן, {plot} שם המגרש, {m} מטרים, {n} מספר, {v} מהירות, {max} המהירות המותרת.
-import { RUSH } from './content-rush.js?v=3a89209';
-import { WAVE } from './content-wave.js?v=3a89209';
-import { CHASE } from './content-chase.js?v=3a89209';
-import { FINAL } from './content-final.js?v=3a89209';
+import { RUSH } from './content-rush.js?v=d85abd8';
+import { WAVE } from './content-wave.js?v=d85abd8';
+import { CHASE } from './content-chase.js?v=d85abd8';
+import { FINAL } from './content-final.js?v=d85abd8';
 export const textOf = id => ({ rush: RUSH, wave: WAVE, chase: CHASE, final: FINAL }[id] || TEXT); // הטקסטים של כל משימה
 export const TEXT = {
   uses: { // שימושי קרקע: שם וצבע במפה
@@ -170,8 +170,8 @@ export const MAX = { survey: [5, 2, 0], site: { first: 30, second: 15, moved: 0 
 // חוקי התנועה: pts נקודות, warn בפעם הראשונה רק אזהרה, hold שניות רצופות עד שזה נספר
 export const LAWS = {
   max: 15, back: 1, first: 1, cool: 8, coolWild: 4, grace: 15, after: 4,
-  // נהיגה פרועה: כל עבירה מוסיפה את הנקודות שלה, ואחרי quiet שניות בלי עבירה יורד calm בכל שנייה. מעל wild הקנס כפול, מעל cops המשטרה יוצאת, ומחוץ לעיר, שבה יש פחות במה לפגוע, כבר מעל copsFar. held: קנס במעצר, למי שעצר ולמי שברח
-  wild: 6, cops: 10, copsFar: 7, calm: .1, quiet: 8, held: [3, 8], flee: { pts: 2 },
+  // נהיגה פרועה: כל עבירה מוסיפה את הנקודות שלה, ואחרי quiet שניות בלי עבירה יורד calm בכל שנייה. מעל wild הקנס כפול, מעל cops המשטרה יוצאת, ומחוץ לעיר, שבה יש פחות במה לפגוע, כבר מעל copsFar. risk: פראות שנמדדת כל הזמן, גם בשניות שבהן לא יורדות נקודות: hit מכה (בסיס, חלקי מהירות, מרבי), speed קמ"ש מעל הנסבל חלקי המספר הזה בכל שנייה, off נסיעה מחוץ לכביש, side בצד הנגדי, skid סיבוב חד. from: שניות חסד בהתחלה, cops: שניות נהיגה עד שהמשטרה יכולה לצאת. held: קנס במעצר, למי שעצר ולמי שברח
+  wild: 6, cops: 10, copsFar: 7, calm: .2, quiet: 6, risk: { from: 5, cops: 12, hit: [1, 6, 4], speed: 40, off: .5, side: .4, skid: .5 }, held: [3, 8], flee: { pts: 2 },
   // נהיגה חלקה: טעויות קטנות של מי ששומר על החוק. כל אחת נקודה, עד max. over: קמ"ש מעל התמרור ולכמה שניות, turn: כוח בסיבוב, near: שניות מהרכב שלפנים, brake: ירידת מהירות (מטר לשנייה) בתוך פרק זמן
   smooth: { max: 6, cool: 10, over: [3, 1.6], turn: [7.5, .3], near: [.75, 1.4], brake: [8.6, .75] },
   red: { pts: 3, since: .5 }, hit: { pts: 2, v: 4.5 }, prop: { pts: 1 },

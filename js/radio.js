@@ -1,8 +1,8 @@
 // The radio of the car: music (files in the radio folder) and the news of the city, which follow the mission and the driving. Off until somebody turns it on.
-import { $, el, tip } from './ui.js?v=3a89209';
-import { RADIO as T } from './content-extra.js?v=3a89209';
-import { voice } from './voice.js?v=3a89209';
-import { kept } from './keep.js?v=3a89209';
+import { $, el, tip } from './ui.js?v=d85abd8';
+import { RADIO as T } from './content-extra.js?v=d85abd8';
+import { voice } from './voice.js?v=d85abd8';
+import { kept } from './keep.js?v=d85abd8';
 const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v11H3z"/><path d="M6 9l10-5"/><circle cx="8" cy="14.5" r="2.6"/><path d="M14 13h4M14 16.5h4"/></svg>', MODES = ['off', 'music', 'news'];
 export function radio(K) {
   const { G, sound, mates } = K, b = $('#radio'); let mode = 'off', a = null, gain = null, n = Math.floor(Math.random() * T.tracks.length), t = 0, told = new Set(), extra = null;

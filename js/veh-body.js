@@ -1,6 +1,6 @@
 // Traffic vehicles built in code: a smooth lofted body (cross-sections along the car) plus one painted detail map per kind.
 // Local space: +x = left side, +y = up, +z = front, metres, wheels standing on y = 0. (owner: vehicles agent)
-import * as T from '../vendor/three.module.min.js?v=3a89209';
+import * as T from '../vendor/three.module.min.js?v=d85abd8';
 
 // ---- numbers of each kind --------------------------------------------------------------------------------------------
 // top = height of the centre line, belt = height of the window base, both [z, y] from tail to nose; w = half width; wb = axles; r = wheel radius
@@ -19,7 +19,7 @@ export const SPEC = [
 // ---- saloon, small car and SUV: modelled in Blender, with the same surfaces as the player's family car. The curves above stay for the parts that are added here ----
 const OWN = {}; // id -> { lod: [geometry data], map: canvas with one number per pixel }
 export async function loadTraffic() {
-  const [mod, im] = await Promise.all([import('../assets/veh-cars.js?v=3a89209'), new Promise((ok, no) => new T.ImageLoader().load(new URL('../assets/veh-cars.webp?v=3a89209', import.meta.url).href, ok, undefined, no))]);
+  const [mod, im] = await Promise.all([import('../assets/veh-cars.js?v=d85abd8'), new Promise((ok, no) => new T.ImageLoader().load(new URL('../assets/veh-cars.webp?v=d85abd8', import.meta.url).href, ok, undefined, no))]);
   const raw = atob(mod.default), u8 = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) u8[i] = raw.charCodeAt(i); const b = u8.buffer, n = new DataView(b).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n;
   H.forEach((h, k) => { const c = document.createElement('canvas'); c.width = 2048; c.height = 1024; c.getContext('2d', { willReadFrequently: true }).drawImage(im, 0, -1024 * k);
     OWN[h.k] = { map: c, lod: h.lod.map(l => { const g = new T.BufferGeometry(), P = new Int16Array(b, o + l.p, l.v * 3), N = new Int8Array(b, o + l.n, l.v * 4), U = new Uint16Array(b, o + l.u, l.v * 2), p = new Float32Array(l.v * 3), q = new Float32Array(l.v * 3), a = new Float32Array(l.v * 4); for (let i = 0; i < l.v; i++) { for (let e = 0; e < 3; e++) { p[i * 3 + e] = P[i * 3 + e] / 32767 * 4; q[i * 3 + e] = N[i * 4 + e] / 127; } a[i * 4 + 1] = N[i * 4 + 3]; } g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('normal', new T.BufferAttribute(q, 3)); g.setAttribute('uv', new T.BufferAttribute(Float32Array.from(U, v => v / 65535), 2)); g.setAttribute('aP', new T.BufferAttribute(a, 4)); g.setIndex([...new Uint16Array(b, o + l.x, l.i)]); return g; }) };

@@ -1,15 +1,15 @@
 // Mission 4, "המרדף": poison in a stream. Find where it came in, where it goes, follow the lorry to the factory that sent it,
 // see who is hurt; choose two actions that stop it. Words: content-chase.js. Places: chase-world.js. Loaded by main.js on demand.
-import { CHASE as R, CHASE_MAX as X } from './content-chase.js?v=3a89209';
-import { $, show, wait, el, call, press, tip, drawPlace, usePlace } from './ui.js?v=3a89209';
-import { tall } from './camera.js?v=3a89209';
-import { KS, fly, tools } from './mission-kit.js?v=3a89209';
-import { buildChase } from './chase-world.js?v=3a89209';
-import { VX } from './chase-valley.js?v=3a89209';
-import { roadCars } from './chase-road.js?v=3a89209';
-import { sx, rx } from './chase-valley.js?v=3a89209';
-import { SKY } from './content-extra.js?v=3a89209';
-import * as T3 from '../vendor/three.module.min.js?v=3a89209';
+import { CHASE as R, CHASE_MAX as X } from './content-chase.js?v=d85abd8';
+import { $, show, wait, el, call, press, tip, drawPlace, usePlace } from './ui.js?v=d85abd8';
+import { tall } from './camera.js?v=d85abd8';
+import { KS, fly, tools } from './mission-kit.js?v=d85abd8';
+import { buildChase } from './chase-world.js?v=d85abd8';
+import { VX } from './chase-valley.js?v=d85abd8';
+import { roadCars } from './chase-road.js?v=d85abd8';
+import { sx, rx } from './chase-valley.js?v=d85abd8';
+import { SKY } from './content-extra.js?v=d85abd8';
+import * as T3 from '../vendor/three.module.min.js?v=d85abd8';
 
 const YELLOW = [.86, .55, .03], EAST = 0, SOUTH = 1, NORTH = 3; // directions of the streets, as in traffic.js
 // the way of the lorry through the city: straight unless a junction is listed here; it stops beside the factory

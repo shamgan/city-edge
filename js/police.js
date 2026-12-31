@@ -1,14 +1,14 @@
 // The police: a car that is called when somebody drives wildly. It starts out of sight on the way the player came from, follows the same way,
 // pulls up beside a car that does not stop, and holds it. The rest of the traffic sees it as an ordinary car. (used by trouble.js)
-import { XS, ZS } from './city.js?v=3a89209';
-import { route } from './ui.js?v=3a89209';
-import { acc } from './access.js?v=3a89209';
+import { XS, ZS } from './city.js?v=d85abd8';
+import { route } from './ui.js?v=d85abd8';
+import { acc } from './access.js?v=d85abd8';
 const hyp = Math.hypot, ang = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), STEP = 2.5;
 export class Police {
   constructor(W) { this.W = W; this.state = 'off'; this.trail = []; this.path = []; this.i = 0; this.c = this.car = null; this.hold = false; this.far = 0; this.t = this.ran = this.grab = 0; this.time = 0; }
   get on() { return this.state !== 'off'; }
   // the car is fetched at the first offence, so that whoever drives well never loads it
-  async load(words) { if (this.car || this.loading) return; this.loading = true; try { const own = await import('./veh-own.js?v=3a89209'), car = await own.family('police', words); car.root.rotation.order = 'YXZ'; car.root.visible = false; car.passenger.visible = true; this.W.scene.add(car.root); this.car = car; } catch (e) { this.loading = false; } }
+  async load(words) { if (this.car || this.loading) return; this.loading = true; try { const own = await import('./veh-own.js?v=d85abd8'), car = await own.family('police', words); car.root.rotation.order = 'YXZ'; car.root.visible = false; car.passenger.visible = true; this.W.scene.add(car.root); this.car = car; } catch (e) { this.loading = false; } }
   call() { if (this.on) return; this.state = 'wait'; this.t = this.ran = this.grab = this.lost = 0; }
   off() { const c = this.c; if (c) { if (c.body) { const B = this.W.crash.bodies, i = B.indexOf(c.body); if (i >= 0) B.splice(i, 1); c.body = null; } c.vip = null; c.ghost = false; c.on = false; c.x = 0; c.z = -9999; c.v = 0; } this.c = null; this.state = 'off'; this.grab = 0; if (this.car) this.car.root.visible = false; }
 

@@ -1,7 +1,7 @@
 // Traffic laws: watches the player's driving and keeps the driving points. Fair by design:
 // first offence of the softer rules is a warning, nothing counts right after the start, after a crash or in reverse.
-import { XS, ZS, HALF } from './city.js?v=3a89209';
-import { LAWS as R, TEXT } from './content.js?v=3a89209';
+import { XS, ZS, HALF } from './city.js?v=d85abd8';
+import { LAWS as R, TEXT } from './content.js?v=d85abd8';
 const D = [[1, 0], [0, 1], [-1, 0], [0, -1]], near = (l, v) => l.reduce((b, q) => Math.abs(q - v) < Math.abs(b - v) ? q : b);
 const dirOf = h => ((Math.round((Math.PI / 2 - h) / (Math.PI / 2)) % 4) + 4) % 4; // 0 east, 1 south, 2 west, 3 north
 export class Laws {
@@ -12,7 +12,7 @@ export class Laws {
   get limit() { return this.rule[0]; }
   get live() { return this.on || this.loose; }
   get far() { const t = this.W.player.town; return t && t.far ? t : null; } // the village and the valley, outside the city
-  get cops() { return this.heat >= (this.far ? R.copsFar : R.cops); }
+  get cops() { return this.lived > R.risk.cops && this.heat >= (this.far ? R.copsFar : R.cops); }
   get wild() { return this.heat >= R.wild; }
   charge(n) { this.pts -= n; this.paid += n; }
   // 0 fine, 1 above the sign, 2 above what is tolerated
@@ -20,7 +20,7 @@ export class Laws {
   fault(k, data = {}) {
     if (!this.live || (this.cool[k] || 0) > this.time) return; const was = this.wild; this.cool[k] = this.time + (was ? R.coolWild : R.cool); const fill = s => s.replace('{v}', data.v).replace('{max}', data.max);
     if (R[k].warn && !this.warned[k]) { this.warned[k] = 1; this.heat += R[k].pts / 2; if (this.on) { this.lose(R.first); this.log[k] = (this.log[k] || 0) + 1; this.leg++; this.onNote(`${fill(TEXT.laws[k + 'Warn'])} ${this.said}`, 'warn', k); } return; } // the first time costs little, but it costs
-    this.heat += R[k].pts; if (!this.on) return; const L = TEXT.laws, now = this.wild, n = R[k].pts * (now ? 2 : 1), had = this.pts; this.log[k] = (this.log[k] || 0) + 1; this.leg++; this.lose(n); // whoever drives wildly loses double, and it goes on below the driving points
+    this.heat += k === 'people' ? 2 : R[k].pts; /* a fright costs three points, but an ordinary driver who missed somebody is not a wild one */ if (!this.on) return; const L = TEXT.laws, now = this.wild, n = R[k].pts * (now ? 2 : 1), had = this.pts; this.log[k] = (this.log[k] || 0) + 1; this.leg++; this.lose(n); // whoever drives wildly loses double, and it goes on below the driving points
     this.onNote(`${now && !was ? L.wild : had > 0 && this.pts <= 0 ? L.zero : fill(L[data.say || k])} ${this.said}`, 'bad', k);
   }
   // points go. The very first mistake costs one more: 100 is only for a drive without any
@@ -40,12 +40,19 @@ export class Laws {
   // people come first: also said when the driving points are gone and in free driving
   people() { if (this.on) { this.fault('people'); return; } if ((this.cool.people || 0) > this.time) return; this.cool.people = this.time + R.cool; if (this.loose) this.heat += 2; this.onNote(TEXT.laws.peopleWarn, 'warn', 'people'); }
   // an impact reported by the crash module
-  impact(e) { this.hold = Math.max(this.hold, this.wild ? 1 : R.after); if (e.first === false || e.fault === false) return; if (this.live && e.kind !== 'scrape' && e.v > R.hit.v) this.heat += Math.min(2, e.v / 9); /* every hard hit calls the police closer, also one that is not counted because it came right after another */ if (e.kind === 'prop' || e.prop) { if (e.v > 2.5) this.fault('prop'); } else if (e.kind !== 'scrape' && e.v > R.hit.v) this.fault('hit', e.kind === 'car' && !e.parked ? { say: 'hitCar' } : {}); }
+  impact(e) { this.hold = Math.max(this.hold, this.wild ? 1 : R.after); if (e.fault === false) return; if (this.live && e.kind !== 'scrape' && e.v > R.hit.v && (this.cool.heat || 0) < this.time) { this.cool.heat = this.time + 1.2; this.heat += Math.min(R.risk.hit[2], R.risk.hit[0] + e.v / R.risk.hit[1]); } /* every hard hit calls the police closer, also one that costs no points because it came right after another */ if (e.first === false) return; if (e.kind === 'prop' || e.prop) { if (e.v > 2.5) this.fault('prop'); } else if (e.kind !== 'scrape' && e.v > R.hit.v) this.fault('hit', e.kind === 'car' && !e.parked ? { say: 'hitCar' } : {}); }
   // reached a plot: a clean leg gives a point back, up to half of what was lost: an offence always costs something
   arrive() { const clean = !this.leg; this.leg = 0; const g = Math.min(R.back, Math.floor(this.paid / 2) - this.given, R.max - 2 - this.pts); if (!clean || g < 1) return null; this.pts += g; this.given += g; return TEXT.laws['clean' + g]; }
+  // how wild the driving is, all the time: also in the first seconds and right after a crash, when no points are lost
+  risk(p, dt) {
+    if (!this.live || (this.lived = (this.lived || 0) + dt) < R.risk.from || p.speed < 5) return; const K = R.risk, v = p.speed, T = this.far, over = v * 3.6 - this.rule[1]; let h = over > 0 ? over / K.speed : 0;
+    if (!this.near) { const nx = near(XS, p.x), nz = near(ZS, p.z), city = !T && p.x > -452 && p.x < 417 && Math.abs(p.z) < 330, off = T ? !p.onRoad() : city && Math.abs(p.x - nx) > HALF + .9 && Math.abs(p.z - nz) > HALF + .9 && !(p.extra && p.extra(p.x, p.z, .9)); if (off) h += K.off;
+      else if (T ? T.lane(p.x, p.z, p.h) < -.9 : this.t.side > .4) h += K.side; }
+    if (Math.abs(p.w * v) > R.smooth.turn[0]) h += K.skid; this.heat += h * dt;
+  }
   step(dt) {
     const p = this.W.player, tr = this.W.traffic; this.time += dt; if (this.heat > this.h0) this.h1 = this.time; /* an offence a moment ago */ if (this.time - this.h1 > R.quiet) this.heat = Math.max(0, this.heat - dt * R.calm); this.h0 = this.heat; this.hold = Math.max(0, this.hold - dt); this.watch(tr, dt); const x0 = this.px, z0 = this.pz; this.px = p.x; this.pz = p.z; if (!this.live || x0 === undefined || Math.hypot(p.x - x0, p.z - z0) > 6) return;
-    this.smooth(p, tr, dt); const v = Math.abs(p.speed), d = dirOf(p.h), [dx, dz] = D[d], along = p.vx * dx + p.vz * dz;
+    this.risk(p, dt); this.smooth(p, tr, dt); const v = Math.abs(p.speed), d = dirOf(p.h), [dx, dz] = D[d], along = p.vx * dx + p.vz * dz;
     if (along > 2) { // the nose crosses the stop line of a junction
       const line = HALF + 4.2, sg = dx + dz, a0 = (dx ? x0 : z0) * sg + 2.1, a1 = (dx ? p.x : p.z) * sg + 2.1, L = dx ? XS : ZS, C = dx ? ZS : XS, c = C.findIndex(q => Math.abs(q - (dx ? p.z : p.x)) < HALF + 1);
       if (c >= 0) L.forEach((q, k) => { const s = q * sg - line; if (a0 < s && a1 >= s && (this.redFor.get((dx ? k * 10 + c : c * 10 + k) * 10 + d) || 0) > R.red.since) this.fault('red'); }); }

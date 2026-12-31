@@ -1,6 +1,6 @@
 // The village of mission 3: houses along a dirt road, fields in strips, a well, animals, people at work. Local coordinates:
 // the group stands at x = VX, so (0, 0) here is (2600, 0) in the world. (owner: world builder)
-import { T, Geo, L, P, rnd, pick, strip, ridge, rod, wire, win, door, jar, drum, laundry, bench, plantPot, place, Signs, person, setClip, clamp, lerp, BRICK, BLOCK, CONC, WOOD, TIN, RUST, WHITE, STEEL, DARK, DOORS, PLASTER, CLOTHS } from './wave-kit.js?v=3a89209';
+import { T, Geo, L, P, rnd, pick, strip, ridge, rod, wire, win, door, jar, drum, laundry, bench, plantPot, place, Signs, person, setClip, clamp, lerp, BRICK, BLOCK, CONC, WOOD, TIN, RUST, WHITE, STEEL, DARK, DOORS, PLASTER, CLOTHS } from './wave-kit.js?v=d85abd8';
 export const VX = 2600;
 
 // ---- the road: centre line every 2 m, s = metres from its western end ----

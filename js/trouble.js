@@ -1,12 +1,12 @@
 // What wild driving leads to: the police, a car that is beyond repair, and a score that has reached zero. main.js lends what it owns as K.
-import { $, el, show, wait, tip, goal, press } from './ui.js?v=3a89209';
-import { TEXT, LAWS as R } from './content.js?v=3a89209';
-import { Police } from './police.js?v=3a89209';
-import { faults } from './cert.js?v=3a89209';
-import { tell } from './access.js?v=3a89209';
-import { voice, speaker } from './voice.js?v=3a89209';
-import { tall } from './camera.js?v=3a89209';
-import { XS, ZS } from './city.js?v=3a89209';
+import { $, el, show, wait, tip, goal, press } from './ui.js?v=d85abd8';
+import { TEXT, LAWS as R } from './content.js?v=d85abd8';
+import { Police } from './police.js?v=d85abd8';
+import { faults } from './cert.js?v=d85abd8';
+import { tell } from './access.js?v=d85abd8';
+import { voice, speaker } from './voice.js?v=d85abd8';
+import { tall } from './camera.js?v=d85abd8';
+import { XS, ZS } from './city.js?v=d85abd8';
 
 export function trouble(K) {
   const { W, P, cam, laws, G, input, sound } = K, T = TEXT.over, police = Object.assign(new Police(W), { way: K.way }), hyp = Math.hypot, crash = W.crash; let good = [], goodT = 0, busy = false, dead = 0, was = 100, last = [P.x, P.z];

@@ -1,7 +1,7 @@
 // Accessibility: the settings page (text size, strong colours, less motion, no driving, letter shortcuts), and the rules that every open page follows:
 // what is behind it cannot be reached, Escape closes it where that is allowed, and the focus goes back to where it was.
-import { kept } from './keep.js?v=3a89209';
-import { ACC as T } from './content-access.js?v=3a89209';
+import { kept } from './keep.js?v=d85abd8';
+import { ACC as T } from './content-access.js?v=d85abd8';
 const $ = s => document.querySelector(s), el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; };
 const S = Object.assign({ text: 0, strong: 0, calm: matchMedia('(prefers-reduced-motion:reduce)').matches ? 1 : 0, ride: 0, keys: 1 }, kept.habit('acc'));
 export const acc = { get calm() { return !!S.calm; }, get ride() { return !!S.ride; }, get letters() { return !!S.keys; }, get strong() { return !!S.strong; } };
